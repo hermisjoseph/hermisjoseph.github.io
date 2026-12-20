@@ -305,6 +305,40 @@
       border-top: 1px solid var(--border);
     }
 
+    /* Code Walkthrough Tabs */
+    .code-box {
+      background: rgba(2, 7, 6, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, Menlo, "SFMono-Regular", monospace;
+      font-size: 0.82rem;
+      line-height: 1.62;
+      color: #dbe6e1;
+      margin: 12px 0;
+      white-space: pre;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .copy-btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--mint);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--amber); color: var(--amber); }
+
     @media (max-width: 740px) {
       .grid-3, .grid-2, .stats { grid-template-columns: 1fr; }
     }
@@ -320,7 +354,7 @@
   </header>
 
   <main class="wrap">
-    <div class="badge">Deep Dive into LLMs • Part 5 • Finale</div>
+    <div class="badge">Deep Dive into LLMs • Part 5</div>
     <h1>From Base Model to Assistant: <span class="grad">Fine-Tuning, RLHF &amp; LoRA</span></h1>
     <p class="lead">
       A freshly pre-trained LLM is just a giant autocomplete engine. Here's how three training stages — <strong>Pre-Training, SFT, and RLHF/DPO</strong> — shape it into a helpful assistant, and how <strong>LoRA / QLoRA</strong> lets you fine-tune it on a laptop.
@@ -473,12 +507,67 @@
       </div>
     </section>
 
-    <!-- Section 4: Series Complete -->
+    <!-- Section 4: Hands-On Open-Model Fine-Tuning Walkthrough -->
+    <section class="section" id="hands-on">
+      <h2>4. Hands-On: Use Open-Model Weights to Train Your Simple Model</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          You don't start from random weights! Download a free open-weight backbone from Hugging Face, keep its knowledge locked in place, and train <strong>only a tiny slice</strong> on your own labeled data. Switch tabs to compare the 3 most practical patterns:
+        </p>
+
+        <div class="pill-row" id="codeTabs">
+          <button class="pill active" data-ct="head">1. Frozen Open Model + Tiny Head</button>
+          <button class="pill" data-ct="lora">2. LoRA (peft)</button>
+          <button class="pill" data-ct="qlora">3. QLoRA (4-bit on 1 GPU)</button>
+        </div>
+
+        <div class="code-head">
+          <span id="codeTitle" style="font-size:0.86rem; font-weight:700; color:var(--amber);">Pattern 1: Freeze the open model &amp; train just 1 tiny linear layer</span>
+          <button class="copy-btn" id="copyCodeBtn">Copy snippet</button>
+        </div>
+        <div class="code-box" id="codeBox"></div>
+        <div class="status-box" id="codeNote"></div>
+
+        <div class="quote">
+          <strong>Your data format (JSONL for chat/SFT fine-tuning):</strong> Keep it super clean — one JSON object per line:<br/>
+          <code style="color:var(--mint); font-size:0.82rem;">{"messages": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]}</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Practical Checklist & Common Traps -->
+    <section class="section">
+      <h2>5. Practical Checklist &amp; Common Fine-Tuning Traps</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">LEARNING RATE</div>
+          <h3>Go Much Smaller Than Pre-Training</h3>
+          <p>Use <code>1e-4</code> to <code>2e-4</code> for LoRA / tiny heads, and <code>1e-5</code> to <code>2e-5</code> for full fine-tuning. Too high wipes out what the open model already knows!</p>
+        </div>
+        <div class="mini">
+          <div class="k">EPOCHS &amp; DATA</div>
+          <h3>Quality Beats Quantity</h3>
+          <p>500–2,000 clean, diverse examples beat 50,000 noisy ones. Train for <strong>1–3 epochs</strong> and stop as soon as unseen validation loss stops dropping.</p>
+        </div>
+        <div class="mini">
+          <div class="k">TRAP 1 • CATASTROPHIC FORGETTING</div>
+          <h3>Losing Old Skills</h3>
+          <p>Over-training on one narrow dataset can make the model forget general reasoning. Lower LR, fewer epochs, or mix in 10% general examples.</p>
+        </div>
+        <div class="mini">
+          <div class="k">TRAP 2 • DATA LEAKAGE &amp; TEMPLATES</div>
+          <h3>Always Match the Chat Template</h3>
+          <p>Use the exact tokenizer chat template the base model was trained with, and keep test examples strictly separate (<code>0</code> duplicates!).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Series Complete -->
     <section class="section">
       <div class="card" style="text-align:center;">
-        <h2 style="margin-bottom:8px;">You Completed Deep Dive into LLMs!</h2>
+        <h2 style="margin-bottom:8px;">Keep Going in Deep Dive into LLMs!</h2>
         <p style="color:var(--muted); max-width:60ch; margin:0 auto;">
-          From raw text and BPE tokens → RoPE, RAG, KV Cache &amp; Quantization → Q/K/V Multi-Head Attention &amp; FFN → Decoding → Fine-Tuning &amp; LoRA. You now know the full modern LLM stack!
+          You've walked from raw text and BPE tokens → RoPE, RAG, KV Cache &amp; Quantization → Q/K/V Multi-Head Attention &amp; FFN → Decoding → Hands-On Fine-Tuning &amp; LoRA!
         </p>
         <div class="journey">
           <a class="j-pill" href="llm-deepdive-1-tokenization.html">1. Tokenization</a>
@@ -487,6 +576,7 @@
           <a class="j-pill" href="llm-deepdive-3-multi-head-attention.html">3. Q/K/V &amp; Block</a>
           <a class="j-pill" href="llm-deepdive-4-decoding.html">4. Decoding</a>
           <a class="j-pill" href="llm-deepdive-5-finetuning-lora.html" style="border-color:var(--amber); color:var(--amber);">5. Fine-Tuning &amp; LoRA</a>
+          <a class="j-pill" href="llm-deepdive-6-distillation-weight-space.html">6. Distillation &amp; Merging</a>
         </div>
       </div>
     </section>
@@ -555,6 +645,130 @@
 
     rSlider.addEventListener("input", render);
     render();
+
+    // ---- Section 4: Interactive Open-Model Fine-Tuning Code Tabs ----
+    const codeSnippets = {
+      head: {
+        title: "Pattern 1: Freeze an open model & train just 1 tiny linear head (PyTorch)",
+        note: "Fastest & safest starting point! Zero risk of breaking the pretrained model, trains in seconds on a laptop, and saves a tiny checkpoint file (just a few KB!).",
+        code: `import torch
+import torch.nn as nn
+from transformers import AutoTokenizer, AutoModel
+
+# 1. Load any free open-weight backbone
+model_name = "sentence-transformers/all-MiniLM-L6-v2"
+tokenizer = AutoTokenizer.from_pretrained(model_name)
+backbone = AutoModel.from_pretrained(model_name)
+
+# 2. Freeze EVERY base weight so we don't overwrite them
+for param in backbone.parameters():
+    param.requires_grad = False
+
+# 3. Attach your tiny trainable head (e.g. spam vs. not-spam)
+head = nn.Linear(backbone.config.hidden_size, 1)
+optimizer = torch.optim.AdamW(head.parameters(), lr=1e-3)
+loss_fn = nn.BCEWithLogitsLoss()
+
+# 4. Standard training loop (only the head updates!)
+for texts, labels in train_loader:
+    tokens = tokenizer(texts, padding=True, truncation=True, return_tensors="pt")
+    with torch.no_grad():
+        emb = backbone(**tokens).last_hidden_state.mean(dim=1)
+    logits = head(emb).squeeze(-1)
+    loss = loss_fn(logits, labels.float())
+    optimizer.zero_grad(); loss.backward(); optimizer.step()
+
+# 5. Save ONLY your tiny head weights!
+torch.save(head.state_dict(), "my_tiny_head.pt")`
+      },
+      lora: {
+        title: "Pattern 2: LoRA Fine-Tuning (HuggingFace peft)",
+        note: "Best when a single head isn't enough and you want the model to learn new phrasing, formatting, or domain skills — while still training under 1% of the weights.",
+        code: `from transformers import AutoModelForCausalLM, AutoTokenizer
+from peft import LoraConfig, get_peft_model
+
+model_id = "Qwen/Qwen2.5-1.5B-Instruct"  # any open causal LLM
+tokenizer = AutoTokenizer.from_pretrained(model_id)
+model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype="auto")
+
+# Attach skinny A & B adapters onto Q/V attention projections
+lora_config = LoraConfig(
+    r=16,                          # adapter rank (thickness)
+    lora_alpha=32,                 # scaling factor (often 2 * r)
+    target_modules=["q_proj", "v_proj"],
+    lora_dropout=0.05,
+    task_type="CAUSAL_LM"
+)
+model = get_peft_model(model, lora_config)
+model.print_trainable_parameters()
+# -> trainable params: ~2.1M || all params: 1.54B || trainable%: ~0.14%
+
+# Train with SFTTrainer / standard PyTorch loop, then save just the adapter!
+model.save_pretrained("./my_lora_adapter")`
+      },
+      qlora: {
+        title: "Pattern 3: QLoRA (4-bit Frozen Base + 16-bit LoRA)",
+        note: "Combines Part 2 (4-bit Quantization) + Part 5 (LoRA) so even a 7B–8B open model fits comfortably inside a single free Colab / consumer GPU.",
+        code: `import torch
+from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+
+# 1. Load frozen base weights in compact 4-bit NormalFloat (NF4)
+bnb_config = BitsAndBytesConfig(
+    load_in_4bit=True,
+    bnb_4bit_quant_type="nf4",
+    bnb_4bit_compute_dtype=torch.bfloat16,
+    bnb_4bit_use_double_quant=True
+)
+
+model = AutoModelForCausalLM.from_pretrained(
+    "meta-llama/Llama-3.1-8B-Instruct",
+    quantization_config=bnb_config,
+    device_map="auto"
+)
+model = prepare_model_for_kbit_training(model)
+
+# 2. Wrap with 16-bit LoRA adapters (only these train!)
+lora_config = LoraConfig(
+    r=16, lora_alpha=32, target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
+    lora_dropout=0.05, task_type="CAUSAL_LM"
+)
+model = get_peft_model(model, lora_config)
+model.print_trainable_parameters()  # ~0.1%–0.2% trainable!`
+      }
+    };
+
+    let activeCodeTab = "head";
+    const codeTitle = document.getElementById("codeTitle");
+    const codeBox = document.getElementById("codeBox");
+    const codeNote = document.getElementById("codeNote");
+    const copyCodeBtn = document.getElementById("copyCodeBtn");
+
+    function renderCodeTab() {
+      const s = codeSnippets[activeCodeTab];
+      codeTitle.textContent = s.title;
+      codeBox.textContent = s.code;
+      codeNote.textContent = s.note;
+      document.querySelectorAll("#codeTabs .pill").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-ct") === activeCodeTab);
+      });
+    }
+
+    document.querySelectorAll("#codeTabs .pill").forEach((b) => {
+      b.onclick = () => { activeCodeTab = b.getAttribute("data-ct"); renderCodeTab(); };
+    });
+
+    copyCodeBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(codeSnippets[activeCodeTab].code);
+        copyCodeBtn.textContent = "Copied!";
+        setTimeout(() => { copyCodeBtn.textContent = "Copy snippet"; }, 1400);
+      } catch (e) {
+        copyCodeBtn.textContent = "Select & copy";
+      }
+    };
+
+    renderCodeTab();
   </script>
 </body>
 </html>
