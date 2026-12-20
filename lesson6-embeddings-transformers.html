@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI From Zero — Lesson 6: Embeddings, FFNs &amp; Transformers</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 62ch;
+      margin-bottom: 42px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .emb-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .word-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .wpill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+    .wpill:hover { border-color: var(--mint); color: #fff; }
+    .wpill.active {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .toggle-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(252, 211, 77, 0.35);
+      background: rgba(245, 158, 11, 0.10);
+      color: var(--amber);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: background 0.16s ease;
+    }
+    .toggle-btn:hover { background: rgba(245, 158, 11, 0.18); }
+    .toggle-btn.active {
+      background: var(--amber);
+      color: #051310;
+    }
+
+    .neighbor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .n-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 42px;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+    .n-bar-bg {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .n-bar {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--amber));
+      transition: width 0.25s ease;
+    }
+    .n-pct {
+      font-family: ui-monospace, Menlo, monospace;
+      color: var(--mint);
+      text-align: right;
+      font-size: 0.78rem;
+    }
+
+    /* Attention tokens */
+    .sent-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tok-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 10px 0 18px;
+    }
+    .tok {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(11, 24, 20, 0.9);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .tok:hover { transform: translateY(-2px); border-color: var(--mint); }
+    .tok.selected {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.20);
+      color: var(--amber);
+    }
+
+    .attn-bars {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .a-card {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .a-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 5px;
+    }
+    .a-head strong { color: var(--mint); font-family: ui-monospace, Menlo, monospace; }
+
+    /* Pipeline boxes */
+    .pipe-note {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .pipe-card {
+      background: rgba(0, 0, 0, 0.30);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .pipe-card .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.75rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .pipe-card h3 { font-size: 1rem; margin-bottom: 4px; }
+    .pipe-card p { font-size: 0.87rem; color: var(--muted); }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.84em;
+    }
+
+    .journey {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .j-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--mint);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .j-pill:hover { border-color: var(--amber); color: var(--amber); }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 760px) {
+      .emb-grid, .grid-2, .pipe-note { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="lesson5-classification-metrics.html">← Lesson 5</a>
+      <a href="blog.html">All Posts</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">AI From Zero • Lesson 6</div>
+    <h1>How LLMs Think: <span class="grad">Embeddings, FFNs &amp; Transformers</span></h1>
+    <p class="lead">
+      Large Language Models don't read words like we do — they turn every piece of text into <strong>numbers on a meaning map</strong>, connect related words with <strong>attention</strong>, and process them through stacked <strong>Feed-Forward Networks (FFNs)</strong> to predict the next token.
+    </p>
+
+    <!-- Section 1: Embeddings -->
+    <section class="section">
+      <h2>1. Words Become Coordinates (Embeddings)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Before an AI can understand text, it converts each word into a list of numbers called an <strong>embedding</strong>. Words with similar meanings land near each other in space. Click any word below to inspect its closest neighbors — or reveal the famous vector analogy!
+        </p>
+
+        <div class="emb-grid">
+          <div class="svg-box">
+            <svg id="embSvg" viewBox="0 0 380 280" width="100%" aria-label="2D word embedding map">
+              <!-- Axes -->
+              <line x1="28" y1="246" x2="360" y2="246" stroke="rgba(148,163,184,0.25)" stroke-width="1.2"/>
+              <line x1="28" y1="22" x2="28" y2="246" stroke="rgba(148,163,184,0.25)" stroke-width="1.2"/>
+              <text x="194" y="268" text-anchor="middle" fill="#7c968d" font-size="10">Meaning Dimension 1 (e.g. living ↔ tech / royal)</text>
+              <text x="12" y="134" text-anchor="middle" fill="#7c968d" font-size="10" transform="rotate(-90 12 134)">Dimension 2</text>
+
+              <!-- Analogy arrows (hidden unless toggled) -->
+              <g id="analogyLayer" style="display:none;">
+                <line id="arrManKing" stroke="#6ee7b7" stroke-width="2" stroke-dasharray="4 3"/>
+                <line id="arrWomanQueen" stroke="#fcd34d" stroke-width="2.4" stroke-dasharray="4 3"/>
+                <text id="analogyLbl" x="122" y="64" fill="#fcd34d" font-size="9.5" font-weight="700">same "royalty" shift!</text>
+              </g>
+
+              <!-- Word points layer -->
+              <g id="embNodes"></g>
+            </svg>
+          </div>
+
+          <div>
+            <div class="word-pills" id="wordPills"></div>
+            <button class="toggle-btn" id="analogyBtn">Show: King − Man + Woman ≈ Queen</button>
+
+            <div style="font-size:0.8rem; color:var(--muted);">
+              Selected: <strong id="selWord" style="color:var(--amber);">King</strong>
+              <span id="selVec" style="font-family:ui-monospace,Menlo,monospace; color:var(--mint); margin-left:6px;">[0.82, 0.88]</span>
+            </div>
+            <div class="neighbor-list" id="neighborList"></div>
+          </div>
+        </div>
+        <div class="quote">
+          <strong>Fun fact:</strong> Real LLMs don't use 2 numbers per word — they use <strong>thousands</strong> (like 4,096 or 12,288 dimensions) to capture grammar, tone, facts, and relationships all at once.
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Self-Attention -->
+    <section class="section">
+      <h2>2. Context Through Self-Attention</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          What does the word <strong>"it"</strong> refer to? Switch the final word between <em>"tired"</em> and <em>"wide"</em> — and watch where <strong>"it"</strong> sends its attention!
+        </p>
+
+        <div class="sent-switch">
+          <button class="wpill active" id="sentTiredBtn">Sentence A: "...too tired."</button>
+          <button class="wpill" id="sentWideBtn">Sentence B: "...too wide."</button>
+        </div>
+
+        <div class="svg-box" style="margin-bottom:12px;">
+          <svg id="attnSvg" viewBox="0 0 740 124" width="100%" aria-label="Self-attention arc visualization"></svg>
+        </div>
+
+        <div class="tok-row" id="tokRow"></div>
+        <div class="attn-bars" id="attnBars"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Inside One Transformer Block (Attention + FFN) -->
+    <section class="section">
+      <h2>3. Inside a Transformer Block: Attention + FFN</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          This is where <strong>Feed-Forward Networks (FFNs)</strong> live! Remember the tiny neuron from Lesson 2? Stack thousands of them into two layers with a smooth switch in the middle — that's an FFN. Every Transformer layer runs two steps in sequence:
+        </p>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 760 156" width="100%" aria-label="Transformer block architecture showing Embeddings, Self-Attention, Feed-Forward Network, and Next Token output">
+            <!-- Arrows -->
+            <line x1="142" y1="78" x2="176" y2="78" stroke="#6ee7b7" stroke-width="2.2"/>
+            <polygon points="176,73 186,78 176,83" fill="#6ee7b7"/>
+
+            <line x1="336" y1="78" x2="370" y2="78" stroke="#6ee7b7" stroke-width="2.2"/>
+            <polygon points="370,73 380,78 370,83" fill="#6ee7b7"/>
+
+            <line x1="550" y1="78" x2="584" y2="78" stroke="#fcd34d" stroke-width="2.2"/>
+            <polygon points="584,73 594,78 584,83" fill="#fcd34d"/>
+
+            <!-- Block frame around Attention + FFN -->
+            <rect x="180" y="18" width="376" height="120" rx="18" fill="rgba(16,185,129,0.06)" stroke="rgba(110,231,183,0.32)" stroke-dasharray="6 4"/>
+            <text x="368" y="36" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">TRANSFORMER BLOCK (REPEATED 12× TO 100×)</text>
+
+            <!-- Box 1: Tokens -->
+            <rect x="18" y="48" width="124" height="60" rx="12" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.6"/>
+            <text x="80" y="74" text-anchor="middle" fill="#f3f7f5" font-size="12" font-weight="700">Tokens</text>
+            <text x="80" y="92" text-anchor="middle" fill="#98aea6" font-size="10">+ Embeddings</text>
+
+            <!-- Box 2: Self-Attention -->
+            <rect x="190" y="48" width="146" height="60" rx="12" fill="#0d261f" stroke="#10b981" stroke-width="2"/>
+            <text x="263" y="74" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">Self-Attention</text>
+            <text x="263" y="92" text-anchor="middle" fill="#98aea6" font-size="10">Gather context</text>
+
+            <!-- Box 3: FFN -->
+            <rect x="384" y="48" width="164" height="60" rx="12" fill="#1b1a0c" stroke="#fcd34d" stroke-width="2"/>
+            <text x="466" y="74" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="700">Feed-Forward (FFN)</text>
+            <text x="466" y="92" text-anchor="middle" fill="#98aea6" font-size="10">Process &amp; store facts</text>
+
+            <!-- Box 4: Next Token -->
+            <rect x="598" y="48" width="144" height="60" rx="12" fill="#0b1814" stroke="#fcd34d" stroke-width="1.6"/>
+            <text x="670" y="74" text-anchor="middle" fill="#f3f7f5" font-size="12" font-weight="700">Next Token</text>
+            <text x="670" y="92" text-anchor="middle" fill="#98aea6" font-size="10">Probabilities (0–100%)</text>
+          </svg>
+        </div>
+
+        <div class="pipe-note">
+          <div class="pipe-card">
+            <div class="k">HALF 1 • SELF-ATTENTION</div>
+            <h3>"Who Should I Listen To?"</h3>
+            <p>Lets tokens share information across the whole sentence — so pronouns like <em>"it"</em> grab meaning from the right noun.</p>
+          </div>
+          <div class="pipe-card" style="border-color:rgba(252,211,77,0.34);">
+            <div class="k">HALF 2 • FEED-FORWARD NETWORK (FFN / MLP)</div>
+            <h3>"What Does That Mean?"</h3>
+            <p>A classic multi-layer neural net (<code>Linear → Activation → Linear</code>) applied to each token. This is where most of an LLM's weights and factual memory actually live!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: 4 Core Words -->
+    <section class="section">
+      <h2>4. The 4 Words You Just Learned</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">TOKENS</div>
+          <h3>Bite-Sized Text Pieces</h3>
+          <p>LLMs split text into words or sub-word chunks (like <code>"un" + "believ" + "able"</code>) and turn each chunk into an integer ID.</p>
+        </div>
+        <div class="mini">
+          <div class="k">EMBEDDINGS</div>
+          <h3>Coordinates of Meaning</h3>
+          <p>Each token ID maps to a vector of numbers so similar ideas sit close together in geometric space.</p>
+        </div>
+        <div class="mini">
+          <div class="k">SELF-ATTENTION</div>
+          <h3>Smart Context Routing</h3>
+          <p>Computes relevance scores between every pair of tokens so words can pull helpful context from anywhere in the prompt.</p>
+        </div>
+        <div class="mini">
+          <div class="k">FEED-FORWARD NETWORK (FFN)</div>
+          <h3>The Thinking Layer</h3>
+          <p>Stacked layers of neurons (from Lesson 2!) with no loops, transforming each token's combined context into richer concepts.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Series Wrap-Up -->
+    <section class="section">
+      <div class="card" style="text-align:center;">
+        <h2 style="margin-bottom:8px;">You Completed AI From Zero!</h2>
+        <p style="color:var(--muted); max-width:58ch; margin:0 auto;">
+          From a single neuron to how modern LLMs predict the next token — you now know the core mental model behind every major machine learning system.
+        </p>
+        <div class="journey">
+          <a class="j-pill" href="lesson1-ai-basics.html">1. AI Basics</a>
+          <a class="j-pill" href="lesson2-neural-networks.html">2. Neurons</a>
+          <a class="j-pill" href="lesson3-loss-gradient-descent.html">3. Gradient Descent</a>
+          <a class="j-pill" href="lesson4-generalization-overfitting.html">4. Overfitting</a>
+          <a class="j-pill" href="lesson5-classification-metrics.html">5. ROC-AUC</a>
+          <a class="j-pill" href="lesson6-embeddings-transformers.html" style="border-color:var(--amber); color:var(--amber);">6. Transformers</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="lesson5-classification-metrics.html">← Lesson 5: ROC-AUC</a>
+      <a class="btn primary" href="blog.html">Back to All Posts →</a>
+    </div>
+
+    <footer>
+      AI From Zero • Lesson 6 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // ---- Section 1: 2D Word Embeddings ----
+    const words = [
+      { name: "King",   x: 0.30, y: 0.86, group: "royal" },
+      { name: "Queen",  x: 0.56, y: 0.84, group: "royal" },
+      { name: "Man",    x: 0.28, y: 0.56, group: "royal" },
+      { name: "Woman",  x: 0.54, y: 0.54, group: "royal" },
+      { name: "Dog",    x: 0.18, y: 0.22, group: "pet" },
+      { name: "Cat",    x: 0.34, y: 0.18, group: "pet" },
+      { name: "Apple",  x: 0.68, y: 0.22, group: "food" },
+      { name: "Banana", x: 0.82, y: 0.16, group: "food" },
+      { name: "Python", x: 0.78, y: 0.76, group: "tech" },
+      { name: "Code",   x: 0.88, y: 0.64, group: "tech" }
+    ];
+
+    const EX0 = 36, EX1 = 354, EY0 = 236, EY1 = 26;
+    const emX = (v) => EX0 + v * (EX1 - EX0);
+    const emY = (v) => EY0 - v * (EY0 - EY1);
+
+    const groupColors = {
+      royal: "#fcd34d",
+      pet: "#6ee7b7",
+      food: "#10b981",
+      tech: "#93c5fd"
+    };
+
+    const wordPills = document.getElementById("wordPills");
+    const embNodes = document.getElementById("embNodes");
+    const selWord = document.getElementById("selWord");
+    const selVec = document.getElementById("selVec");
+    const neighborList = document.getElementById("neighborList");
+    const analogyBtn = document.getElementById("analogyBtn");
+    const analogyLayer = document.getElementById("analogyLayer");
+
+    let activeWord = "King";
+    let showAnalogy = false;
+
+    // Position analogy arrows
+    const byName = (n) => words.find((w) => w.name === n);
+    function setArrow(id, a, b) {
+      const el = document.getElementById(id);
+      el.setAttribute("x1", emX(a.x).toFixed(1));
+      el.setAttribute("y1", emY(a.y).toFixed(1));
+      el.setAttribute("x2", emX(b.x).toFixed(1));
+      el.setAttribute("y2", emY(b.y).toFixed(1));
+    }
+    setArrow("arrManKing", byName("Man"), byName("King"));
+    setArrow("arrWomanQueen", byName("Woman"), byName("Queen"));
+
+    function renderEmb() {
+      const curr = byName(activeWord);
+      selWord.textContent = curr.name;
+      selVec.textContent = `[${curr.x.toFixed(2)}, ${curr.y.toFixed(2)}]`;
+      analogyLayer.style.display = showAnalogy ? "block" : "none";
+      analogyBtn.classList.toggle("active", showAnalogy);
+
+      wordPills.innerHTML = words.map((w) =>
+        `<button class="wpill ${w.name === activeWord ? "active" : ""}" data-w="${w.name}">${w.name}</button>`
+      ).join("");
+      wordPills.querySelectorAll(".wpill").forEach((b) => {
+        b.onclick = () => { activeWord = b.getAttribute("data-w"); renderEmb(); };
+      });
+
+      embNodes.innerHTML = words.map((w) => {
+        const cx = emX(w.x);
+        const cy = emY(w.y);
+        const isSel = w.name === activeWord;
+        const c = groupColors[w.group];
+        return `
+          <g class="enode" data-w="${w.name}" style="cursor:pointer;">
+            ${isSel ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="13" fill="rgba(252,211,77,0.22)"/>` : ""}
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isSel ? 7.5 : 5.5}" fill="${isSel ? "#fcd34d" : c}" stroke="#040807" stroke-width="1.5"/>
+            <text x="${cx.toFixed(1)}" y="${(cy - 10).toFixed(1)}" text-anchor="middle" fill="${isSel ? "#fcd34d" : "#dbe6e1"}" font-size="${isSel ? 11 : 10}" font-weight="${isSel ? 700 : 500}">${w.name}</text>
+          </g>
+        `;
+      }).join("");
+      embNodes.querySelectorAll(".enode").forEach((g) => {
+        g.onclick = () => { activeWord = g.getAttribute("data-w"); renderEmb(); };
+      });
+
+      // Nearest neighbors by distance converted to simple 0-100% closeness
+      const sims = words
+        .filter((w) => w.name !== activeWord)
+        .map((w) => {
+          const dist = Math.hypot(w.x - curr.x, w.y - curr.y);
+          const sim = Math.max(0.05, Math.min(0.99, 1 - dist * 0.95));
+          return { name: w.name, sim };
+        })
+        .sort((a, b) => b.sim - a.sim)
+        .slice(0, 4);
+
+      neighborList.innerHTML = sims.map((s) => `
+        <div class="n-row">
+          <span style="color:#dbe6e1; font-weight:600;">${s.name}</span>
+          <div class="n-bar-bg"><div class="n-bar" style="width:${Math.round(s.sim * 100)}%;"></div></div>
+          <span class="n-pct">${Math.round(s.sim * 100)}%</span>
+        </div>
+      `).join("");
+    }
+
+    analogyBtn.onclick = () => { showAnalogy = !showAnalogy; renderEmb(); };
+    renderEmb();
+
+    // ---- Section 2: Self-Attention ----
+    const scenarios = {
+      tired: {
+        tokens: ["The", "animal", "didn't", "cross", "the", "street", "because", "it", "was", "too", "tired"],
+        weights: {
+          1: { 0: 0.10, 1: 0.65, 3: 0.12, 10: 0.13 },
+          5: { 3: 0.28, 4: 0.12, 5: 0.50, 9: 0.10 },
+          7: { 1: 0.56, 5: 0.12, 7: 0.08, 10: 0.24 },
+          10: { 1: 0.42, 7: 0.36, 9: 0.14, 10: 0.08 }
+        }
+      },
+      wide: {
+        tokens: ["The", "animal", "didn't", "cross", "the", "street", "because", "it", "was", "too", "wide"],
+        weights: {
+          1: { 0: 0.10, 1: 0.66, 3: 0.16, 7: 0.08 },
+          5: { 3: 0.22, 5: 0.48, 7: 0.10, 10: 0.20 },
+          7: { 1: 0.11, 5: 0.57, 7: 0.08, 10: 0.24 },
+          10: { 5: 0.45, 7: 0.34, 9: 0.13, 10: 0.08 }
+        }
+      }
+    };
+
+    let activeScen = "tired";
+    let selTokIdx = 7; // "it"
+
+    const sentTiredBtn = document.getElementById("sentTiredBtn");
+    const sentWideBtn = document.getElementById("sentWideBtn");
+    const tokRow = document.getElementById("tokRow");
+    const attnSvg = document.getElementById("attnSvg");
+    const attnBars = document.getElementById("attnBars");
+
+    function getWeightsFor(idx) {
+      const sc = scenarios[activeScen];
+      if (sc.weights[idx]) return sc.weights[idx];
+      // Sensible fallback: mostly itself + neighbors
+      const w = {};
+      w[idx] = 0.56;
+      if (idx > 0) w[idx - 1] = 0.24;
+      if (idx < sc.tokens.length - 1) w[idx + 1] = 0.20;
+      return w;
+    }
+
+    function renderAttn() {
+      const sc = scenarios[activeScen];
+      sentTiredBtn.classList.toggle("active", activeScen === "tired");
+      sentWideBtn.classList.toggle("active", activeScen === "wide");
+
+      tokRow.innerHTML = sc.tokens.map((t, i) =>
+        `<button class="tok ${i === selTokIdx ? "selected" : ""}" data-i="${i}">${t}</button>`
+      ).join("");
+      tokRow.querySelectorAll(".tok").forEach((b) => {
+        b.onclick = () => { selTokIdx = parseInt(b.getAttribute("data-i"), 10); renderAttn(); };
+      });
+
+      const wMap = getWeightsFor(selTokIdx);
+      const count = sc.tokens.length;
+      const tx = (i) => 42 + (i / (count - 1)) * 656;
+
+      let arcs = "";
+      Object.entries(wMap).forEach(([targetStr, val]) => {
+        const ti = parseInt(targetStr, 10);
+        if (ti === selTokIdx) return;
+        const x1 = tx(selTokIdx);
+        const x2 = tx(ti);
+        const mid = (x1 + x2) / 2;
+        const lift = Math.min(82, 22 + Math.abs(x2 - x1) * 0.16);
+        const col = val >= 0.4 ? "#fcd34d" : "#6ee7b7";
+        arcs += `<path d="M${x1.toFixed(1)},92 Q${mid.toFixed(1)},${(92 - lift).toFixed(1)} ${x2.toFixed(1)},92" fill="none" stroke="${col}" stroke-width="${(1.5 + val * 6).toFixed(1)}" stroke-opacity="${(0.28 + val * 0.68).toFixed(2)}" stroke-linecap="round"/>`;
+      });
+
+      const labels = sc.tokens.map((t, i) => {
+        const isSel = i === selTokIdx;
+        const hasW = wMap[i] && !isSel;
+        return `
+          <circle cx="${tx(i).toFixed(1)}" cy="92" r="${isSel ? 6 : 4}" fill="${isSel ? "#fcd34d" : hasW ? "#6ee7b7" : "#475569"}"/>
+          <text x="${tx(i).toFixed(1)}" y="114" text-anchor="middle" fill="${isSel ? "#fcd34d" : hasW ? "#f3f7f5" : "#7c968d"}" font-size="11" font-weight="${isSel || hasW ? 700 : 400}">${t}</text>
+        `;
+      }).join("");
+
+      attnSvg.innerHTML = arcs + labels;
+
+      const sorted = Object.entries(wMap)
+        .map(([i, val]) => ({ tok: sc.tokens[parseInt(i, 10)], val }))
+        .sort((a, b) => b.val - a.val);
+
+      attnBars.innerHTML = sorted.map((s) => `
+        <div class="a-card">
+          <div class="a-head"><span>"${s.tok}"</span><strong>${Math.round(s.val * 100)}%</strong></div>
+          <div class="n-bar-bg"><div class="n-bar" style="width:${Math.round(s.val * 100)}%;"></div></div>
+        </div>
+      `).join("");
+    }
+
+    sentTiredBtn.onclick = () => { activeScen = "tired"; selTokIdx = 7; renderAttn(); };
+    sentWideBtn.onclick = () => { activeScen = "wide"; selTokIdx = 7; renderAttn(); };
+    renderAttn();
+  </script>
+</body>
+</html>
