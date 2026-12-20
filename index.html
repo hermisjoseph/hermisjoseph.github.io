@@ -222,7 +222,7 @@
     </nav>
   </header>
 
-  <div class="watermark">Evolution · Code · Time</div>
+  <div class="watermark">Stardust · Cells · Evolution · Code</div>
 
   <div class="overlay" id="overlay">
     <div class="panel">
@@ -632,6 +632,82 @@
       }
     }
 
+    function drawStardustAndCells(cx, cy) {
+      const s = Math.min(W, H) / (isMobile ? 620 : 760);
+      const baseY = H * (isMobile ? 0.89 : 0.88);
+      const cellY = H * (isMobile ? 0.82 : 0.81);
+
+      // Faint stardust nebula glow at bottom center (reuses cached halo sprite!)
+      const nebSize = Math.min(W, H) * (isMobile ? 0.42 : 0.34);
+      ctx.drawImage(haloCanvas, cx - nebSize * 0.5, baseY - nebSize * 0.48, nebSize, nebSize * 0.72);
+
+      // Swirling stardust specks rising toward the dividing cells
+      const dustCount = isMobile ? 12 : 18;
+      for (let i = 0; i < dustCount; i++) {
+        const u = ((t * 0.16 + i / dustCount) % 1);
+        const angle = i * 2.1 + t * 0.75;
+        const spread = (1 - u) * (isMobile ? 64 : 92) * s;
+        const dx = cx + Math.sin(angle) * spread;
+        const dy = baseY - u * (baseY - cellY + 26 * s);
+        const a = Math.sin(u * Math.PI) * 0.62;
+        ctx.fillStyle = i % 2 === 0
+          ? `rgba(252,211,77,${a.toFixed(2)})`
+          : `rgba(110,231,183,${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(dx, dy, (1.1 + (i % 3) * 0.55) * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Dividing protocells (mitosis loop: 1 cell gently stretches & splits into 2!)
+      const splitCycle = (Math.sin(t * 0.85) + 1) * 0.5; // 0 = unified, 1 = split
+      const sep = splitCycle * 22 * s;
+      const cellR = (15 - splitCycle * 2.5) * s;
+
+      // Soft connecting bridge when nearly together
+      if (splitCycle < 0.78) {
+        ctx.fillStyle = `rgba(16,185,129,${((1 - splitCycle) * 0.16).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, cellY, sep + cellR * 0.9, cellR * (0.95 - splitCycle * 0.35), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const dir of [-1, 1]) {
+        const px = cx + dir * sep;
+        const py = cellY + Math.sin(t * 1.4 + dir) * 2.2 * s;
+
+        // Cell membrane
+        ctx.fillStyle = "rgba(16,185,129,0.12)";
+        ctx.strokeStyle = "rgba(110,231,183,0.48)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(px, py, cellR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Warm golden nucleus
+        ctx.fillStyle = "rgba(252,211,77,0.62)";
+        ctx.beginPath();
+        ctx.arc(px + dir * 1.5 * s, py - 0.5 * s, cellR * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tiny organelle spark
+        ctx.fillStyle = "rgba(167,243,208,0.55)";
+        ctx.beginPath();
+        ctx.arc(px - dir * cellR * 0.48, py + cellR * 0.25, 1.4 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Faint side satellite protocell on the left floating up gently
+      const sx = cx - (isMobile ? 54 : 86) * s;
+      const sy = cellY + 12 * s + Math.sin(t * 1.1) * 4 * s;
+      ctx.fillStyle = "rgba(16,185,129,0.08)";
+      ctx.strokeStyle = "rgba(110,231,183,0.28)";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.arc(sx, sy, 8.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(252,211,77,0.42)";
+      ctx.beginPath(); ctx.arc(sx, sy, 2.8 * s, 0, Math.PI * 2); ctx.fill();
+    }
+
     function renderFrame() {
       ctx.clearRect(0, 0, W, H);
       mx += (tx - mx) * 0.05;
@@ -641,6 +717,7 @@
 
       drawHalo(cx, cy);
       drawStars();
+      drawStardustAndCells(cx, cy);
       drawEvolutionCreatures(cx, cy);
       drawYggdrasil(cx, cy);
       drawDNA(cx, cy);
