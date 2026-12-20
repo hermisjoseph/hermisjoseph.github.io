@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Dive into LLMs — Part 3: Multi-Head Attention &amp; Q / K / V</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.12), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(16, 185, 129, 0.15), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.34);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--amber), var(--mint));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 28px;
+    }
+
+    /* Color-coded Equation Hero */
+    .eq-card {
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(252, 211, 77, 0.32);
+      border-radius: 18px;
+      padding: 20px 22px;
+      text-align: center;
+      margin-bottom: 38px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: clamp(0.95rem, 2.3vw, 1.24rem);
+      line-height: 1.8;
+    }
+    .c-q { color: var(--amber); font-weight: 700; }
+    .c-k { color: var(--mint); font-weight: 700; }
+    .c-v { color: var(--sky); font-weight: 700; }
+    .c-s { color: var(--rose); font-weight: 700; }
+    .eq-sub {
+      font-family: "Inter", sans-serif;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.02rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.87rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.84em;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .pill:hover { border-color: var(--mint); color: #fff; }
+    .pill.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .tok-sentence {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      margin: 12px 0 18px;
+    }
+    .stok {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(11, 24, 20, 0.9);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .stok:hover { transform: translateY(-2px); border-color: var(--mint); }
+    .stok.focus {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.22);
+      color: var(--amber);
+    }
+    .stok.key-hi {
+      border-color: rgba(110, 231, 183, 0.55);
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--mint);
+    }
+
+    /* Animated Stepper Bar */
+    .step-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .step-tab {
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.30);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .step-tab.active {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber);
+    }
+
+    .action-btn {
+      padding: 8px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(11, 24, 20, 0.9);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .action-btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    .stage-panel {
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      min-height: 220px;
+    }
+    .stage-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .stage-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .math-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 78px;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      margin-bottom: 8px;
+      font-size: 0.83rem;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .math-row.winner {
+      border-color: rgba(252, 211, 77, 0.45);
+      background: rgba(245, 158, 11, 0.09);
+    }
+    .bar-bg {
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mono { font-family: ui-monospace, Menlo, monospace; }
+
+    /* Animated flow dash for active arrows */
+    @keyframes flowDash {
+      from { stroke-dashoffset: 18; }
+      to { stroke-dashoffset: 0; }
+    }
+    .flow-arc {
+      stroke-dasharray: 6 3;
+      animation: flowDash 0.9s linear infinite;
+    }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 16px;
+      font-size: 0.93rem;
+    }
+
+    .vec-table {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .vec-box {
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(11, 24, 20, 0.8);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.78rem;
+    }
+
+    /* Causal Matrix */
+    .matrix-grid {
+      display: inline-grid;
+      grid-template-columns: 76px repeat(6, 56px);
+      gap: 5px;
+      margin: 12px auto 0;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.74rem;
+    }
+    .m-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-weight: 700;
+      height: 30px;
+    }
+    .m-cell {
+      height: 38px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.28s ease;
+    }
+    .m-mask {
+      background: rgba(251, 113, 133, 0.12);
+      color: rgba(253, 164, 175, 0.72);
+      border-color: rgba(251, 113, 133, 0.22);
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 740px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .step-tabs { grid-template-columns: 1fr 1fr; }
+      .math-row { grid-template-columns: 72px 1fr 64px; font-size: 0.76rem; }
+      .matrix-grid { grid-template-columns: 58px repeat(6, 42px); font-size: 0.66rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="llm-deepdive-2-positions-rag-kv-quant.html">← Part 2</a>
+      <a href="blog.html#llm-deep-dive">LLM Deep Dive</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Deep Dive into LLMs • Part 3</div>
+    <h1>The Backbone of LLMs: <span class="grad">Multi-Head Attention &amp; Q / K / V</span></h1>
+    <p class="lead">
+      Every breakthrough in modern AI comes down to one equation. Let's walk through it step by step using the most famous sentence in AI: <strong>"The trophy wouldn't fit in the suitcase because <em>it</em> was too big."</strong>
+    </p>
+
+    <!-- Formula Hero -->
+    <div class="eq-card">
+      Attention(<span class="c-q">Q</span>, <span class="c-k">K</span>, <span class="c-v">V</span>) =
+      <span class="c-s">softmax</span>( (<span class="c-q">Q</span> · <span class="c-k">Kᵀ</span>) ÷ <span style="color:#fff;">√d<sub>k</sub></span> ) · <span class="c-v">V</span>
+      <div class="eq-sub">
+        Order matters! Multiply <span class="c-q">Q</span> · <span class="c-k">Kᵀ</span> first (to get match scores), divide by <strong>√d<sub>k</sub></strong>, turn into % with <span class="c-s">softmax</span>, and <em>then</em> multiply by <span class="c-v">V</span> (NOT <code>Q·(K·V)ᵀ</code>).
+      </div>
+    </div>
+
+    <!-- Section 1: Q / K / V Intuition -->
+    <section class="section">
+      <h2>1. What Are Q, K, and V? (Library Search Analogy)</h2>
+      <div class="grid-3">
+        <div class="mini" style="border-color:rgba(252,211,77,0.34);">
+          <div class="k c-q">Q = QUERY (x · W_Q)</div>
+          <h3>"What Am I Looking For?"</h3>
+          <p>The word <code>"it"</code> asks a question: <em>"Which earlier noun am I referring to right now?"</em></p>
+        </div>
+        <div class="mini" style="border-color:rgba(110,231,183,0.34);">
+          <div class="k c-k">K = KEY (x · W_K)</div>
+          <h3>"What Label Do I Have?"</h3>
+          <p>Every other word holds up a search tag: <code>"trophy"</code> says <em>"big solid object"</em>, <code>"suitcase"</code> says <em>"container"</em>.</p>
+        </div>
+        <div class="mini" style="border-color:rgba(125,211,252,0.34);">
+          <div class="k c-v">V = VALUE (x · W_V)</div>
+          <h3>"Here Is My Real Info"</h3>
+          <p>Once attention picks the best matches, the winning words hand over their <strong>Value</strong> vector to update <code>"it"</code>.</p>
+        </div>
+      </div>
+      <div class="quote">
+        <strong>Link to Part 2 (KV Cache):</strong> Remember why it's called a <strong>KV</strong> Cache? Earlier words never change their <strong>K</strong> (tag) or <strong>V</strong> (info) — so we save them and only compute a fresh <strong>Q</strong> for the newest word!
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Animated Trophy / Suitcase Lab -->
+    <section class="section">
+      <h2>2. Animated Step-by-Step: The Trophy &amp; Suitcase</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:12px;">
+          Switch the last word between <strong>"big"</strong> and <strong>"small"</strong> — then step through (or press <strong>Auto Play</strong>) to watch the exact math inside <code>softmax(QKᵀ / √d_k) · V</code> resolve what <strong>"it"</strong> means!
+        </p>
+
+        <div class="pill-row">
+          <button class="pill active" id="btnBig">Sentence A: "...because it was too big"</button>
+          <button class="pill" id="btnSmall">Sentence B: "...because it was too small"</button>
+          <button class="action-btn primary" id="autoPlayBtn" style="margin-left:auto;">▶ Auto Play Steps 1→4</button>
+        </div>
+
+        <div class="svg-box" style="margin-bottom:14px;">
+          <svg id="attnArcSvg" viewBox="0 0 780 120" width="100%" aria-label="Animated attention arcs for the trophy and suitcase sentence"></svg>
+        </div>
+
+        <div class="step-tabs" id="stepTabs">
+          <button class="step-tab active" data-step="1">1. Q, K, V Vectors</button>
+          <button class="step-tab" data-step="2">2. Dot Product (Q·Kᵀ)</button>
+          <button class="step-tab" data-step="3">3. ÷√d_k &amp; Softmax</button>
+          <button class="step-tab" data-step="4">4. Weighted Sum of V</button>
+        </div>
+
+        <div class="stage-panel" id="stagePanel"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Causal Masking Matrix -->
+    <section class="section">
+      <h2>3. Causal Masking: Stopping LLMs From Cheating</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          During training, a GPT-style LLM sees the entire sentence at once. To stop word 2 from peeking at word 5, we add <strong>−∞</strong> to every future cell in the upper triangle before Softmax (since <code>e⁻∞ = 0%</code>).
+        </p>
+
+        <div class="pill-row">
+          <button class="pill active" id="maskCausalBtn">Causal Mask (GPT / Claude)</button>
+          <button class="pill" id="maskBiBtn">Bidirectional (BERT / Encoders)</button>
+        </div>
+
+        <div style="overflow-x:auto; text-align:center;">
+          <div class="matrix-grid" id="maskGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Multi-Head Attention + GQA -->
+    <section class="section">
+      <h2>4. Why <em>Multi-Head</em> Attention? (+ GQA)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          One attention head can only focus on one kind of relationship at a time. So Transformers run <strong>dozens of heads in parallel</strong> (e.g. 32 or 64 heads), each with its own learned <code>W_Q, W_K, W_V</code> matrices, then concatenate their results!
+        </p>
+
+        <div class="pill-row" id="headPills">
+          <button class="pill active" data-h="pronoun">Head 1: Pronoun ("it" → noun)</button>
+          <button class="pill" data-h="action">Head 2: Action ("fit" → objects)</button>
+          <button class="pill" data-h="local">Head 3: Local Neighbors</button>
+        </div>
+
+        <div class="svg-box">
+          <svg id="headSvg" viewBox="0 0 780 116" width="100%" aria-label="Multi-head attention patterns on the same sentence"></svg>
+        </div>
+
+        <div id="headNote" style="margin-top:12px; font-size:0.89rem; color:var(--muted);"></div>
+
+        <div class="quote">
+          <strong>Modern Upgrade — GQA (Grouped-Query Attention):</strong> Newer LLMs (like Llama 3 &amp; Mistral) let groups of <strong>Q</strong> heads share the same <strong>K</strong> and <strong>V</strong> heads. Same smart reasoning, <strong>4×–8× smaller KV Cache</strong>!
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Recap -->
+    <section class="section">
+      <h2>5. Key Takeaway</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">WHY ÷ √d_k?</div>
+          <h3>Prevents Softmax Freezing</h3>
+          <p>When vectors have big dimensions (e.g. <code>d_k = 128</code>), dot products grow huge. Dividing by <code>√d_k</code> keeps Softmax smooth so gradients can still flow during training.</p>
+        </div>
+        <div class="mini">
+          <div class="k">THE COMPLETE BLOCK</div>
+          <h3>Attention + FFN</h3>
+          <p><strong>Multi-Head Attention</strong> mixes info across tokens. Then the <strong>Feed-Forward Network (FFN)</strong> processes each token individually — repeated layer after layer!</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="llm-deepdive-2-positions-rag-kv-quant.html">← Part 2: RoPE, RAG &amp; KV Cache</a>
+      <a class="btn primary" href="blog.html#llm-deep-dive">Back to LLM Deep Dive →</a>
+    </div>
+
+    <footer>
+      Deep Dive into LLMs • Part 3 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // ---- Section 2: Trophy / Suitcase Q·Kᵀ / √d_k Softmax V ----
+    // We use a clean 4-dimensional toy head (d_k = 4, so √d_k = 2.0)
+    // Dimensions roughly represent: [Object-ness, Big-fit-role, Small-fit-role, Pronoun-cue]
+    const scenarios = {
+      big: {
+        endWord: "big",
+        tokens: ["The", "trophy", "wouldn't", "fit", "in", "the", "suitcase", "because", "it", "was", "too", "big"],
+        // Query vector of "it" when context says "too big"
+        qIt: [1.8, 2.2, 0.2, 0.4],
+        candidates: [
+          { word: "trophy",   idx: 1, k: [2.1, 2.0, 0.1, 0.2], v: [0.95, 0.10, 0.88] },
+          { word: "suitcase", idx: 6, k: [1.6, 0.3, 2.0, 0.2], v: [0.12, 0.94, 0.32] },
+          { word: "big",      idx: 11, k: [0.2, 1.8, 0.0, 0.4], v: [0.30, 0.15, 0.98] },
+          { word: "it",       idx: 8, k: [0.4, 0.3, 0.3, 1.2], v: [0.40, 0.40, 0.40] }
+        ]
+      },
+      small: {
+        endWord: "small",
+        tokens: ["The", "trophy", "wouldn't", "fit", "in", "the", "suitcase", "because", "it", "was", "too", "small"],
+        // Query vector of "it" when context says "too small"
+        qIt: [1.7, 0.2, 2.3, 0.4],
+        candidates: [
+          { word: "trophy",   idx: 1, k: [2.1, 2.0, 0.1, 0.2], v: [0.95, 0.10, 0.88] },
+          { word: "suitcase", idx: 6, k: [1.6, 0.3, 2.0, 0.2], v: [0.12, 0.94, 0.32] },
+          { word: "small",    idx: 11, k: [0.2, 0.0, 1.9, 0.4], v: [0.18, 0.82, 0.20] },
+          { word: "it",       idx: 8, k: [0.4, 0.3, 0.3, 1.2], v: [0.40, 0.40, 0.40] }
+        ]
+      }
+    };
+
+    let activeScen = "big";
+    let activeStep = 1;
+    let useScale = true;
+    let playTimer = null;
+
+    const btnBig = document.getElementById("btnBig");
+    const btnSmall = document.getElementById("btnSmall");
+    const autoPlayBtn = document.getElementById("autoPlayBtn");
+    const attnArcSvg = document.getElementById("attnArcSvg");
+    const stagePanel = document.getElementById("stagePanel");
+    const stepTabs = document.querySelectorAll(".step-tab");
+
+    function dot(a, b) {
+      return a.reduce((s, x, i) => s + x * b[i], 0);
+    }
+
+    function softmax(arr) {
+      const m = Math.max(...arr);
+      const exps = arr.map((x) => Math.exp(x - m));
+      const sum = exps.reduce((a, b) => a + b, 0);
+      return exps.map((e) => e / sum);
+    }
+
+    function computeAttention(sc, scaleOn) {
+      const dk = 4;
+      const denom = scaleOn ? Math.sqrt(dk) : 1.0;
+      const rawScores = sc.candidates.map((c) => dot(sc.qIt, c.k));
+      const scaled = rawScores.map((s) => s / denom);
+      const probs = softmax(scaled);
+      const vOut = [0, 1, 2].map((dim) =>
+        sc.candidates.reduce((sum, c, i) => sum + probs[i] * c.v[dim], 0)
+      );
+      return { rawScores, scaled, probs, vOut, denom };
+    }
+
+    function renderArcs(sc, res) {
+      const n = sc.tokens.length;
+      const tx = (i) => 38 + (i / (n - 1)) * 704;
+      const itX = tx(8);
+      let arcs = "";
+      sc.candidates.forEach((c, i) => {
+        if (c.idx === 8) return;
+        const p = res.probs[i];
+        const x2 = tx(c.idx);
+        const mid = (itX + x2) / 2;
+        const lift = Math.min(78, 22 + Math.abs(x2 - itX) * 0.14);
+        const isWin = p === Math.max(...res.probs);
+        const col = isWin ? "#fcd34d" : "#6ee7b7";
+        const cls = activeStep >= 3 && isWin ? "flow-arc" : "";
+        arcs += `<path class="${cls}" d="M${itX.toFixed(1)},88 Q${mid.toFixed(1)},${(88 - lift).toFixed(1)} ${x2.toFixed(1)},88" fill="none" stroke="${col}" stroke-width="${(1.4 + p * 6.5).toFixed(1)}" stroke-opacity="${(0.24 + p * 0.76).toFixed(2)}" stroke-linecap="round"/>`;
+      });
+
+      const candIdx = new Set(sc.candidates.map((c) => c.idx));
+      const nodes = sc.tokens.map((t, i) => {
+        const isIt = i === 8;
+        const isC = candIdx.has(i);
+        return `
+          <circle cx="${tx(i).toFixed(1)}" cy="88" r="${isIt ? 6.5 : isC ? 5 : 3.5}" fill="${isIt ? "#fcd34d" : isC ? "#6ee7b7" : "#475569"}"/>
+          <text x="${tx(i).toFixed(1)}" y="110" text-anchor="middle" fill="${isIt ? "#fcd34d" : isC ? "#f3f7f5" : "#7c968d"}" font-size="11" font-weight="${isIt || isC ? 700 : 400}">${t}</text>
+        `;
+      }).join("");
+      attnArcSvg.innerHTML = arcs + nodes;
+    }
+
+    function renderStage() {
+      const sc = scenarios[activeScen];
+      const res = computeAttention(sc, useScale);
+      btnBig.classList.toggle("active", activeScen === "big");
+      btnSmall.classList.toggle("active", activeScen === "small");
+      stepTabs.forEach((b) => b.classList.toggle("active", parseInt(b.getAttribute("data-step"), 10) === activeStep));
+
+      renderArcs(sc, res);
+
+      if (activeStep === 1) {
+        stagePanel.innerHTML = `
+          <div class="stage-title">Step 1: Create <span class="c-q">Q</span>, <span class="c-k">K</span>, and <span class="c-v">V</span> Vectors (d<sub>k</sub> = 4)</div>
+          <div class="stage-sub">The word <strong>"it"</strong> builds a <span class="c-q">Query (Q)</span> reflecting the context (<em>"too ${sc.endWord}"</em>). Candidate words show their <span class="c-k">Key (K)</span> tags.</div>
+          <div class="vec-table">
+            <div class="vec-box" style="border-color:rgba(252,211,77,0.45);">
+              <div class="c-q" style="margin-bottom:4px;">Q("it")</div>
+              <div>[${sc.qIt.map((v) => v.toFixed(1)).join(", ")}]</div>
+            </div>
+            ${sc.candidates.map((c) => `
+              <div class="vec-box">
+                <div class="c-k" style="margin-bottom:4px;">K("${c.word}")</div>
+                <div>[${c.k.map((v) => v.toFixed(1)).join(", ")}]</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (activeStep === 2) {
+        const maxRaw = Math.max(...res.rawScores);
+        stagePanel.innerHTML = `
+          <div class="stage-title">Step 2: Multiply <span class="c-q">Q</span> · <span class="c-k">Kᵀ</span> (Raw Match Scores)</div>
+          <div class="stage-sub">We multiply each matching number pair and add them up. A bigger dot product means the <span class="c-k">Key</span> matches the <span class="c-q">Query</span> better!</div>
+          ${sc.candidates.map((c, i) => {
+            const raw = res.rawScores[i];
+            const isW = raw === maxRaw;
+            const terms = sc.qIt.map((q, d) => `${q.toFixed(1)}×${c.k[d].toFixed(1)}`).join(" + ");
+            return `
+              <div class="math-row ${isW ? "winner" : ""}">
+                <strong style="color:${isW ? "var(--amber)" : "var(--mint)"};">${c.word}</strong>
+                <div class="mono" style="font-size:0.74rem; color:var(--muted);">${terms}</div>
+                <strong class="mono" style="text-align:right; color:${isW ? "var(--amber)" : "#fff"};">${raw.toFixed(2)}</strong>
+              </div>
+            `;
+          }).join("")}
+        `;
+      } else if (activeStep === 3) {
+        const maxP = Math.max(...res.probs);
+        stagePanel.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+            <div class="stage-title" style="margin:0;">Step 3: Divide by √d<sub>k</sub> &amp; Apply <span class="c-s">Softmax</span></div>
+            <button class="pill ${useScale ? "active" : ""}" id="toggleScaleBtn" style="margin:0;">
+              ${useScale ? "✓ Scaling ON (÷ √4 = ÷ 2.0)" : "✕ Scaling OFF (÷ 1.0)"}
+            </button>
+          </div>
+          <div class="stage-sub">Dividing by <code>√d_k</code> stops big scores from saturating Softmax to <code>99% / 0%</code>. Softmax turns the scaled scores into attention percentages adding up to <strong>100%</strong>.</div>
+          ${sc.candidates.map((c, i) => {
+            const p = res.probs[i];
+            const pct = Math.round(p * 100);
+            const isW = p === maxP;
+            return `
+              <div class="math-row ${isW ? "winner" : ""}">
+                <strong style="color:${isW ? "var(--amber)" : "var(--mint)"};">${c.word}</strong>
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted); margin-bottom:4px;">
+                    <span class="mono">raw ${res.rawScores[i].toFixed(2)} ÷ ${res.denom.toFixed(1)} = ${res.scaled[i].toFixed(2)}</span>
+                  </div>
+                  <div class="bar-bg"><div class="bar-fill" style="width:${pct}%; background:${isW ? "linear-gradient(90deg,var(--emerald),var(--amber))" : "#6ee7b7"};"></div></div>
+                </div>
+                <strong class="mono" style="text-align:right; color:${isW ? "var(--amber)" : "var(--mint)"};">${pct}%</strong>
+              </div>
+            `;
+          }).join("")}
+        `;
+        document.getElementById("toggleScaleBtn").onclick = () => {
+          useScale = !useScale;
+          renderStage();
+        };
+      } else {
+        const winnerIdx = res.probs.indexOf(Math.max(...res.probs));
+        const winnerWord = sc.candidates[winnerIdx].word;
+        stagePanel.innerHTML = `
+          <div class="stage-title">Step 4: Weighted Sum of <span class="c-v">V</span> (Final Meaning of "it")</div>
+          <div class="stage-sub">Now we multiply each word's <strong>attention %</strong> by its <span class="c-v">Value vector (V)</span> and add them together. Because <strong>"${winnerWord}"</strong> won (${Math.round(res.probs[winnerIdx] * 100)}%), <strong>"it"</strong> absorbs its meaning!</div>
+          <div class="vec-table">
+            <div class="vec-box" style="border-color:rgba(125,211,252,0.45);">
+              <div class="c-v" style="margin-bottom:4px;">New Output("it")</div>
+              <div>[${res.vOut.map((x) => x.toFixed(2)).join(", ")}]</div>
+              <div style="color:var(--muted); font-size:0.7rem; margin-top:4px;">[trophy-ness, suitcase-ness, size-cue]</div>
+            </div>
+            ${sc.candidates.slice(0, 3).map((c, i) => `
+              <div class="vec-box">
+                <div style="color:var(--mint); margin-bottom:4px;">${Math.round(res.probs[i] * 100)}% × V("${c.word}")</div>
+                <div>[${c.v.map((x) => x.toFixed(2)).join(", ")}]</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+    }
+
+    function stopAuto() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      autoPlayBtn.textContent = "▶ Auto Play Steps 1→4";
+    }
+
+    autoPlayBtn.onclick = () => {
+      if (playTimer) { stopAuto(); return; }
+      activeStep = 1;
+      renderStage();
+      autoPlayBtn.textContent = "■ Stop";
+      playTimer = setInterval(() => {
+        if (activeStep >= 4) { stopAuto(); return; }
+        activeStep += 1;
+        renderStage();
+      }, 1700);
+    };
+
+    btnBig.onclick = () => { activeScen = "big"; renderStage(); };
+    btnSmall.onclick = () => { activeScen = "small"; renderStage(); };
+    stepTabs.forEach((b) => {
+      b.onclick = () => { stopAuto(); activeStep = parseInt(b.getAttribute("data-step"), 10); renderStage(); };
+    });
+    renderStage();
+
+    // ---- Section 3: Causal Mask Matrix ----
+    const maskToks = ["The", "trophy", "was", "too", "big", "."];
+    const maskGrid = document.getElementById("maskGrid");
+    const maskCausalBtn = document.getElementById("maskCausalBtn");
+    const maskBiBtn = document.getElementById("maskBiBtn");
+    let isCausal = true;
+
+    function renderMask() {
+      maskCausalBtn.classList.toggle("active", isCausal);
+      maskBiBtn.classList.toggle("active", !isCausal);
+      let html = `<div class="m-head"></div>` + maskToks.map((t) => `<div class="m-head">${t}</div>`).join("");
+      maskToks.forEach((rowT, r) => {
+        html += `<div class="m-head" style="justify-content:flex-end; padding-right:6px;">${rowT}</div>`;
+        maskToks.forEach((colT, c) => {
+          const masked = isCausal && c > r;
+          if (masked) {
+            html += `<div class="m-cell m-mask">-∞</div>`;
+          } else {
+            const val = r === c ? 0.52 : 0.24 / Math.max(1, Math.abs(r - c));
+            const alpha = Math.min(0.62, 0.14 + val);
+            html += `<div class="m-cell" style="background:rgba(16,185,129,${alpha.toFixed(2)}); color:#ecfdf5;">${Math.round(val * 100)}%</div>`;
+          }
+        });
+      });
+      maskGrid.innerHTML = html;
+    }
+    maskCausalBtn.onclick = () => { isCausal = true; renderMask(); };
+    maskBiBtn.onclick = () => { isCausal = false; renderMask(); };
+    renderMask();
+
+    // ---- Section 4: Multi-Head Attention Switcher ----
+    const headToks = ["The", "trophy", "wouldn't", "fit", "in", "the", "suitcase", "because", "it", "was", "big"];
+    const heads = {
+      pronoun: {
+        note: "<strong>Head 1 (Pronoun / Reference):</strong> Connects <em>\"it\"</em> straight back to <em>\"trophy\"</em> and the cue <em>\"big\"</em>.",
+        arcs: [[8, 1, 0.9, "#fcd34d"], [8, 10, 0.65, "#6ee7b7"], [10, 1, 0.5, "#6ee7b7"]]
+      },
+      action: {
+        note: "<strong>Head 2 (Action / Objects):</strong> Links the verb <em>\"fit\"</em> to both the object (<em>\"trophy\"</em>) and container (<em>\"suitcase\"</em>).",
+        arcs: [[3, 1, 0.85, "#fcd34d"], [3, 6, 0.85, "#6ee7b7"], [3, 2, 0.45, "#7dd3fc"]]
+      },
+      local: {
+        note: "<strong>Head 3 (Local Neighbors):</strong> Tracks short-range grammar pairs (determiners + nouns, adjectives + nouns).",
+        arcs: [[0, 1, 0.6, "#6ee7b7"], [5, 6, 0.6, "#6ee7b7"], [9, 10, 0.6, "#fcd34d"], [4, 6, 0.45, "#7dd3fc"]]
+      }
+    };
+
+    const headSvg = document.getElementById("headSvg");
+    const headNote = document.getElementById("headNote");
+    let activeHead = "pronoun";
+
+    function renderHead() {
+      const h = heads[activeHead];
+      const n = headToks.length;
+      const hx = (i) => 40 + (i / (n - 1)) * 700;
+      const arcs = h.arcs.map(([a, b, w, col]) => {
+        const x1 = hx(a), x2 = hx(b), mid = (x1 + x2) / 2;
+        const lift = Math.min(72, 20 + Math.abs(x2 - x1) * 0.14);
+        return `<path class="flow-arc" d="M${x1.toFixed(1)},86 Q${mid.toFixed(1)},${(86 - lift).toFixed(1)} ${x2.toFixed(1)},86" fill="none" stroke="${col}" stroke-width="${(1.8 + w * 4).toFixed(1)}" stroke-opacity="0.86" stroke-linecap="round"/>`;
+      }).join("");
+      const labels = headToks.map((t, i) => `
+        <circle cx="${hx(i).toFixed(1)}" cy="86" r="4" fill="#6ee7b7"/>
+        <text x="${hx(i).toFixed(1)}" y="106" text-anchor="middle" fill="#dbe6e1" font-size="11" font-weight="600">${t}</text>
+      `).join("");
+      headSvg.innerHTML = arcs + labels;
+      headNote.innerHTML = h.note;
+    }
+
+    document.querySelectorAll("#headPills .pill").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#headPills .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        activeHead = b.getAttribute("data-h");
+        renderHead();
+      };
+    });
+    renderHead();
+  </script>
+</body>
+</html>

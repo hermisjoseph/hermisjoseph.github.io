@@ -367,7 +367,7 @@
     <div class="nav">
       <a href="llm-deepdive-1-tokenization.html">← Part 1</a>
       <a href="blog.html#llm-deep-dive">LLM Deep Dive</a>
-      <a href="index.html">Welcome</a>
+      <a href="llm-deepdive-3-multi-head-attention.html">Part 3 →</a>
     </div>
   </header>
 
@@ -525,6 +525,12 @@
         <div class="status-box" id="kvStatus">
           At 16 tokens, KV Cache cuts redundant K/V work by 8.5×! The trade-off: storing that cache eats GPU memory as context length grows.
         </div>
+
+        <div class="quote">
+          <strong>Simple example — "I love eating pizza":</strong><br/>
+          • <strong>No KV Cache:</strong> reads <code>I</code> (1) + <code>I love</code> (2) + <code>I love eating</code> (3) + <code>I love eating pizza</code> (4) = <strong>10 reads</strong>. At 16 tokens, <code>1+2+…+16 = 136 ops</code>!<br/>
+          • <strong>With KV Cache:</strong> saves a sticky note (K &amp; V) for each old word, so each step computes only <strong>1 new word</strong> (<code>1+1+…+1 = 16 ops</code>).
+        </div>
       </div>
     </section>
 
@@ -609,7 +615,7 @@
 
     <div class="nav-bottom">
       <a class="btn" href="llm-deepdive-1-tokenization.html">← Part 1: Tokenization &amp; BPE</a>
-      <a class="btn primary" href="blog.html#llm-deep-dive">Back to LLM Deep Dive →</a>
+      <a class="btn primary" href="llm-deepdive-3-multi-head-attention.html">Next: Multi-Head Attention &amp; Q / K / V →</a>
     </div>
 
     <footer>
