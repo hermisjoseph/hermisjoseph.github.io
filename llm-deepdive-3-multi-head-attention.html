@@ -506,6 +506,9 @@
       <span class="c-s">softmax</span>( (<span class="c-q">Q</span> · <span class="c-k">Kᵀ</span>) ÷ <span style="color:#fff;">√d<sub>k</sub></span> ) · <span class="c-v">V</span>
       <div class="eq-sub">
         Order matters! Multiply <span class="c-q">Q</span> · <span class="c-k">Kᵀ</span> first (to get match scores), divide by <strong>√d<sub>k</sub></strong>, turn into % with <span class="c-s">softmax</span>, and <em>then</em> multiply by <span class="c-v">V</span> (NOT <code>Q·(K·V)ᵀ</code>).
+        <div style="margin-top:10px;">
+          <a href="neuron-to-attention.html" style="color:var(--mint); text-decoration:none; font-weight:700;">▶ Watch the visual animation: From 1 Neuron (x, w, b) → Attention →</a>
+        </div>
       </div>
     </div>
 
