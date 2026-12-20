@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Dive into LLMs — Part 1: Tokenization &amp; BPE</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.12), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(16, 185, 129, 0.15), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.34);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--amber), var(--mint));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 62ch;
+      margin-bottom: 42px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 84px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.38);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.96rem;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--amber); }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+    .preset-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease;
+    }
+    .preset-btn:hover { border-color: var(--mint); color: #fff; }
+
+    .token-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 62px;
+      align-items: center;
+    }
+    .tok {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.88rem;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      line-height: 1.25;
+    }
+    .tok .id {
+      font-size: 0.64rem;
+      color: rgba(243, 247, 245, 0.68);
+      margin-top: 2px;
+    }
+    .c0 { background: rgba(16, 185, 129, 0.22); border-color: rgba(110, 231, 183, 0.38); color: #ecfdf5; }
+    .c1 { background: rgba(245, 158, 11, 0.22); border-color: rgba(252, 211, 77, 0.38); color: #fef3c7; }
+    .c2 { background: rgba(56, 189, 248, 0.20); border-color: rgba(125, 211, 252, 0.35); color: #e0f2fe; }
+    .c3 { background: rgba(251, 113, 133, 0.18); border-color: rgba(251, 113, 133, 0.34); color: #ffe4e6; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .stat {
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat .val {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--mint);
+      margin-top: 2px;
+    }
+
+    /* BPE Stepper */
+    .bpe-corpus {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .bpe-word {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .bpe-word .wcount {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      width: 44px;
+    }
+    .bpe-piece {
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.88rem;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(110, 231, 183, 0.25);
+      color: var(--text);
+    }
+    .bpe-piece.merged {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .action-btn {
+      padding: 10px 18px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(11, 24, 20, 0.9);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .action-btn:hover { transform: translateY(-1px); border-color: var(--amber); }
+    .action-btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .status-box {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+    }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.84em;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .stats, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="lesson6-embeddings-transformers.html">← AI From Zero</a>
+      <a href="blog.html">All Sections</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Deep Dive into LLMs • Part 1</div>
+    <h1>How Text Becomes Numbers: <span class="grad">Tokenization &amp; BPE</span></h1>
+    <p class="lead">
+      LLMs never actually see letters or words — they see a stream of <strong>integer token IDs</strong>. Understanding tokenization immediately explains why models can write poetry effortlessly yet sometimes miscount the <em>"r"</em>s in <strong>strawberry</strong>.
+    </p>
+
+    <!-- Section 1: Live Tokenizer Sandbox -->
+    <section class="section">
+      <h2>1. Live Subword Tokenizer Sandbox</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:12px;">
+          Type anything below (this is a lightweight educational subword tokenizer demonstrating how BPE-style models split common words, prefixes/suffixes, spaces, and numbers):
+        </p>
+        <textarea id="tokInput">Unbelievable! Modern LLMs read strawberry as subword tokens, not letters.</textarea>
+
+        <div class="preset-row">
+          <button class="preset-btn" data-txt="Unbelievable! Modern LLMs read strawberry as subword tokens, not letters.">Strawberry</button>
+          <button class="preset-btn" data-txt="Tokenization turns 2026 text into integer IDs cleanly.">Numbers &amp; Suffixes</button>
+          <button class="preset-btn" data-txt="def hello_world(x): return x * 2">Python Code</button>
+          <button class="preset-btn" data-txt="Hello world! How are you doing today?">Simple English</button>
+        </div>
+
+        <div class="token-box" id="tokenBox"></div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Tokens</div>
+            <div class="val" id="tokCount">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Characters</div>
+            <div class="val" id="charCount">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">Chars / Token</div>
+            <div class="val" id="ratioVal">0.0</div>
+          </div>
+        </div>
+
+        <div class="quote">
+          <strong>Why "strawberry" trips models up:</strong> If <code>"strawberry"</code> gets split into <code>["straw", "berry"]</code> (or <code>["str", "aw", "berry"]</code>), the model sees 2–3 opaque ID numbers — <em>not</em> 10 individual letters!
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: BPE Merge Stepper -->
+    <section class="section">
+      <h2>2. How Tokenizers Learn: Byte Pair Encoding (BPE)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Real tokenizers (like GPT's <code>tiktoken</code>) start with raw characters/bytes and repeatedly <strong>merge the most frequent adjacent pair</strong> until they hit a target vocabulary size (e.g. 50,000–128,000 tokens). Click <strong>Merge Next Pair</strong> to watch it happen!
+        </p>
+
+        <div class="bpe-corpus" id="bpeCorpus"></div>
+
+        <div class="controls">
+          <button class="action-btn primary" id="mergeBtn">Merge Next Pair</button>
+          <button class="action-btn" id="resetBpeBtn">Reset</button>
+        </div>
+
+        <div class="status-box" id="bpeStatus">
+          Step 0: Starting from individual characters. Click "Merge Next Pair" to combine the most common neighbor pair.
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 4 Core Terms -->
+    <section class="section">
+      <h2>3. The 4 Deep-Dive Terms</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">TOKEN</div>
+          <h3>The Atomic Unit of an LLM</h3>
+          <p>A common word, word chunk, punctuation mark, or byte sequence mapped to one integer ID in the model's vocabulary table.</p>
+        </div>
+        <div class="mini">
+          <div class="k">SUBWORD SPLIT</div>
+          <h3>Best of Both Worlds</h3>
+          <p>Rare words break into reusable pieces (<code>"un" + "believ" + "able"</code>) so the vocabulary stays compact without ever failing on unknown words.</p>
+        </div>
+        <div class="mini">
+          <div class="k">BPE</div>
+          <h3>Byte Pair Encoding</h3>
+          <p>The simple greedy compression algorithm that builds most LLM vocabularies by repeatedly fusing the most frequent token pair.</p>
+        </div>
+        <div class="mini">
+          <div class="k">CONTEXT WINDOW</div>
+          <h3>Measured in Tokens</h3>
+          <p>A "128K context" model holds ~128,000 tokens (~95,000 English words). Code and rare languages use more tokens per word!</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="blog.html">← Back to Blog</a>
+      <a class="btn primary" href="blog.html#llm-deep-dive">See Deep Dive Roadmap →</a>
+    </div>
+
+    <footer>
+      Deep Dive into LLMs • Part 1 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // ---- Section 1: Educational Subword Tokenizer ----
+    const tokInput = document.getElementById("tokInput");
+    const tokenBox = document.getElementById("tokenBox");
+    const tokCount = document.getElementById("tokCount");
+    const charCount = document.getElementById("charCount");
+    const ratioVal = document.getElementById("ratioVal");
+
+    const suffixes = ["ization", "ation", "able", "ible", "ment", "ness", "ing", "tion", "berry", "world", "word", "ers", "er", "ed", "ly", "es", "s"];
+    const prefixes = ["un", "re", "pre", "sub", "dis", "non"];
+
+    function hashId(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h) % 99000 + 100;
+    }
+
+    function splitWord(word) {
+      if (word.length <= 5 || /^[0-9]+$/.test(word)) {
+        // Split long numbers into 3-digit chunks like tiktoken
+        if (/^[0-9]{4,}$/.test(word)) {
+          return word.match(/.{1,3}/g);
+        }
+        return [word];
+      }
+      const lower = word.toLowerCase();
+      for (const p of prefixes) {
+        if (lower.startsWith(p) && word.length - p.length >= 4) {
+          return [word.slice(0, p.length), ...splitWord(word.slice(p.length))];
+        }
+      }
+      for (const s of suffixes) {
+        if (lower.endsWith(s) && word.length - s.length >= 3) {
+          return [...splitWord(word.slice(0, word.length - s.length)), word.slice(word.length - s.length)];
+        }
+      }
+      if (word.length > 9) {
+        const mid = Math.ceil(word.length / 2);
+        return [word.slice(0, mid), word.slice(mid)];
+      }
+      return [word];
+    }
+
+    function tokenize(text) {
+      const chunks = text.match(/ ?[A-Za-z]+|[0-9]+|\s+|[^\sA-Za-z0-9]/g) || [];
+      const out = [];
+      for (const ch of chunks) {
+        if (/^ ?[A-Za-z]+$/.test(ch)) {
+          const hasSpace = ch.startsWith(" ");
+          const core = hasSpace ? ch.slice(1) : ch;
+          const parts = splitWord(core);
+          parts.forEach((p, idx) => {
+            out.push((idx === 0 && hasSpace ? "·" : "") + p);
+          });
+        } else if (/^[0-9]+$/.test(ch)) {
+          (ch.match(/.{1,3}/g) || [ch]).forEach((p) => out.push(p));
+        } else {
+          out.push(ch.replace(/ /g, "·").replace(/\n/g, "↵"));
+        }
+      }
+      return out;
+    }
+
+    function esc(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderTokens() {
+      const text = tokInput.value;
+      const tokens = tokenize(text);
+      tokenBox.innerHTML = tokens.map((t, i) =>
+        `<span class="tok c${i % 4}"><span>${esc(t)}</span><span class="id">#${hashId(t)}</span></span>`
+      ).join("") || `<span style="color:var(--muted); font-size:0.88rem;">Type some text above to see tokens…</span>`;
+
+      tokCount.textContent = String(tokens.length);
+      charCount.textContent = String(text.length);
+      ratioVal.textContent = tokens.length ? (text.length / tokens.length).toFixed(2) : "0.0";
+    }
+
+    tokInput.addEventListener("input", renderTokens);
+    document.querySelectorAll(".preset-btn").forEach((b) => {
+      b.onclick = () => {
+        tokInput.value = b.getAttribute("data-txt");
+        renderTokens();
+      };
+    });
+    renderTokens();
+
+    // ---- Section 2: Interactive BPE Merge Stepper ----
+    const baseCorpus = [
+      { freq: 5, tokens: ["l", "o", "w", "_"] },
+      { freq: 4, tokens: ["l", "o", "w", "e", "r", "_"] },
+      { freq: 3, tokens: ["n", "e", "w", "e", "s", "t", "_"] },
+      { freq: 6, tokens: ["w", "i", "d", "e", "s", "t", "_"] }
+    ];
+
+    let corpus = [];
+    let bpeStep = 0;
+    let lastMerged = "";
+
+    const bpeCorpusEl = document.getElementById("bpeCorpus");
+    const bpeStatus = document.getElementById("bpeStatus");
+    const mergeBtn = document.getElementById("mergeBtn");
+    const resetBpeBtn = document.getElementById("resetBpeBtn");
+
+    function resetBpe() {
+      corpus = baseCorpus.map((w) => ({ freq: w.freq, tokens: [...w.tokens] }));
+      bpeStep = 0;
+      lastMerged = "";
+      mergeBtn.disabled = false;
+      bpeStatus.textContent = 'Step 0: Starting from individual characters. Click "Merge Next Pair" to combine the most common neighbor pair.';
+      renderBpe();
+    }
+
+    function findBestPair() {
+      const counts = new Map();
+      for (const w of corpus) {
+        for (let i = 0; i < w.tokens.length - 1; i++) {
+          const key = w.tokens[i] + "\u0000" + w.tokens[i + 1];
+          counts.set(key, (counts.get(key) || 0) + w.freq);
+        }
+      }
+      let bestKey = null, bestCount = 0;
+      for (const [k, c] of counts.entries()) {
+        if (c > bestCount) { bestCount = c; bestKey = k; }
+      }
+      return bestKey ? { pair: bestKey.split("\u0000"), count: bestCount } : null;
+    }
+
+    function stepBpe() {
+      const best = findBestPair();
+      if (!best || best.count < 2) {
+        mergeBtn.disabled = true;
+        bpeStatus.textContent = "Done! No more repeated adjacent pairs left to merge in this tiny corpus.";
+        return;
+      }
+      const [a, b] = best.pair;
+      const merged = a + b;
+      for (const w of corpus) {
+        const next = [];
+        for (let i = 0; i < w.tokens.length; i++) {
+          if (i < w.tokens.length - 1 && w.tokens[i] === a && w.tokens[i + 1] === b) {
+            next.push(merged);
+            i++;
+          } else {
+            next.push(w.tokens[i]);
+          }
+        }
+        w.tokens = next;
+      }
+      bpeStep += 1;
+      lastMerged = merged;
+      bpeStatus.textContent = `Step ${bpeStep}: Merged "${a}" + "${b}" → "${merged}" (appeared ${best.count} times).`;
+      renderBpe();
+    }
+
+    function renderBpe() {
+      bpeCorpusEl.innerHTML = corpus.map((w) => `
+        <div class="bpe-word">
+          <span class="wcount">${w.freq}×</span>
+          ${w.tokens.map((t) => `<span class="bpe-piece ${t === lastMerged ? "merged" : ""}">${esc(t)}</span>`).join("")}
+        </div>
+      `).join("");
+    }
+
+    mergeBtn.onclick = stepBpe;
+    resetBpeBtn.onclick = resetBpe;
+    resetBpe();
+  </script>
+</body>
+</html>

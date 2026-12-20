@@ -181,6 +181,62 @@
       font-size: 0.9rem;
     }
 
+    /* Section Headers & Deep Dive Roadmap */
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 42px 0 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-head h2 {
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .sec-head .sec-sub {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .sec-head.gold { border-bottom-color: rgba(252, 211, 77, 0.34); }
+    .sec-head.gold h2 { color: var(--amber); }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .road-card {
+      background: var(--surface);
+      border: 1px dashed rgba(252, 211, 77, 0.24);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .road-card .r-tag {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .road-card h3 {
+      font-size: 0.98rem;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .road-card p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
     /* Filters */
     .filters {
       display: flex;
@@ -340,7 +396,8 @@
       <nav class="nav-tiles">
         <a class="tile" href="index.html">← Welcome</a>
         <a class="tile active" href="blog.html">Blog</a>
-        <a class="tile" href="lesson1-ai-basics.html">AI Lesson 1</a>
+        <a class="tile" href="#ai-from-zero">AI From Zero</a>
+        <a class="tile" href="#llm-deep-dive">LLM Deep Dive</a>
         <a class="tile" href="write.html">Write ✎</a>
       </nav>
     </div>
@@ -352,6 +409,50 @@
     <p class="subtitle">
       Everything I build, break, and learn — explained simply, from zero to real open-source experiments.
     </p>
+
+    <!-- Section 1: Deep Dive into LLMs -->
+    <div class="sec-head gold" id="llm-deep-dive" style="margin-top:8px;">
+      <h2>Deep Dive into LLMs</h2>
+      <span class="sec-sub">Track 2 • Under the hood of modern language models</span>
+    </div>
+
+    <a class="featured" href="llm-deepdive-1-tokenization.html" style="margin-bottom:16px;">
+      <div>
+        <div class="feat-tag">★ Deep Dive • Part 1 • Live</div>
+        <h2>Tokenization &amp; BPE: How Text Becomes Numbers</h2>
+        <p>Play with a live subword tokenizer sandbox, step through Byte Pair Encoding merges, and learn why LLMs struggle to count the letters in "strawberry".</p>
+      </div>
+      <span class="cta-pill">Start Part 1 →</span>
+    </a>
+
+    <div class="roadmap-grid" aria-label="Upcoming Deep Dive into LLMs lessons">
+      <div class="road-card">
+        <span class="r-tag">Part 2 • Coming Soon</span>
+        <h3>Positional Encoding (RoPE) &amp; KV Cache</h3>
+        <p>How Transformers track word order and generate replies fast without recomputing history.</p>
+      </div>
+      <div class="road-card">
+        <span class="r-tag">Part 3 • Coming Soon</span>
+        <h3>Multi-Head Attention &amp; Q / K / V</h3>
+        <p>Queries, Keys, Values, causal masking, and why multiple heads see grammar + meaning together.</p>
+      </div>
+      <div class="road-card">
+        <span class="r-tag">Part 4 • Coming Soon</span>
+        <h3>Decoding: Temperature, Top-K &amp; Top-P</h3>
+        <p>How LLMs sample the next token to stay factual, creative, or completely unhinged.</p>
+      </div>
+      <div class="road-card">
+        <span class="r-tag">Part 5 • Coming Soon</span>
+        <h3>Pre-Training, SFT, RLHF &amp; LoRA</h3>
+        <p>How a raw next-token predictor becomes a helpful assistant you can fine-tune on a laptop.</p>
+      </div>
+    </div>
+
+    <!-- Section 2: AI From Zero -->
+    <div class="sec-head" id="ai-from-zero">
+      <h2>AI From Zero (Lessons 1–6)</h2>
+      <span class="sec-sub">Track 1 • Beginner-friendly foundations</span>
+    </div>
 
     <!-- Featured Interactive Tutorials -->
     <a class="featured" href="lesson6-embeddings-transformers.html" style="margin-bottom:16px;">
