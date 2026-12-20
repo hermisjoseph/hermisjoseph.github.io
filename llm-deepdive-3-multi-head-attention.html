@@ -434,6 +434,48 @@
       border-top: 1px solid var(--border);
     }
 
+    /* Complete Block Animation */
+    .blk-node rect {
+      transition: stroke 0.25s ease, fill 0.25s ease, stroke-width 0.25s ease;
+    }
+    .blk-node { cursor: pointer; }
+    .blk-node.active rect {
+      stroke: #fcd34d !important;
+      stroke-width: 3 !important;
+      fill: rgba(245, 158, 11, 0.16) !important;
+    }
+    .blk-node.done rect {
+      stroke: #10b981 !important;
+      stroke-width: 2 !important;
+    }
+    .blk-detail {
+      margin-top: 14px;
+      padding: 18px 20px;
+      border-radius: 16px;
+      border: 1px solid rgba(252, 211, 77, 0.30);
+      background: rgba(0, 0, 0, 0.38);
+    }
+    .blk-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.74rem;
+    }
+    .blk-chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+    }
+    .blk-chip.w {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(252, 211, 77, 0.36);
+      color: var(--amber);
+    }
+
     @media (max-width: 740px) {
       .grid-3, .grid-2 { grid-template-columns: 1fr; }
       .step-tabs { grid-template-columns: 1fr 1fr; }
@@ -566,9 +608,133 @@
       </div>
     </section>
 
-    <!-- Section 5: Recap -->
+    <!-- Section 5: Complete Animated Transformer Block -->
+    <section class="section" id="complete-block">
+      <h2>5. Full Animation: One Complete Transformer Block (x &amp; W in Order)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Press <strong>▶ Play Full Block</strong> (or click any box!) to watch exactly where the input vector <strong><code>x</code></strong> enters, where every learned weight matrix (<strong><code>W_Q, W_K, W_V, W_O, W₁, W₂</code></strong>) multiplies in, and how the <strong>Residual (<code>+</code>)</strong> highway carries original meaning safely to the next layer.
+        </p>
+
+        <div class="pill-row" style="align-items:center;">
+          <button class="action-btn primary" id="blkPlayBtn">▶ Play Full Block (1 → 8)</button>
+          <button class="action-btn" id="blkPrevBtn">← Prev</button>
+          <button class="action-btn" id="blkNextBtn">Next →</button>
+          <span id="blkCounter" class="mono" style="font-size:0.82rem; color:var(--amber); margin-left:auto;">Step 1 / 8</span>
+        </div>
+
+        <div class="svg-box" style="overflow-x:auto;">
+          <svg id="blkSvg" viewBox="0 0 840 285" width="100%" aria-label="Animated complete Transformer block showing x, W_Q, W_K, W_V, W_O, residual add, RMSNorm, and FFN W1 W2">
+            <!-- Outer Block Frame -->
+            <rect x="116" y="18" width="626" height="236" rx="20" fill="rgba(16,185,129,0.04)" stroke="rgba(110,231,183,0.25)" stroke-dasharray="6 5"/>
+            <text x="429" y="36" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700" letter-spacing="1">ONE TRANSFORMER BLOCK (REPEATED 32× – 100×)</text>
+
+            <!-- Residual Highway 1: x -> Add 1 -->
+            <path id="resPath1" d="M 104 126 L 104 62 L 424 62 L 424 102" fill="none" stroke="rgba(110,231,183,0.34)" stroke-width="2" stroke-dasharray="5 4"/>
+            <text x="264" y="55" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="600">Residual highway (+ original x)</text>
+
+            <!-- Residual Highway 2: x' -> Add 2 -->
+            <path id="resPath2" d="M 442 126 L 442 62 L 716 62 L 716 102" fill="none" stroke="rgba(252,211,77,0.34)" stroke-width="2" stroke-dasharray="5 4"/>
+            <text x="579" y="55" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-weight="600">Residual highway (+ x')</text>
+
+            <!-- Main horizontal connectors -->
+            <line x1="92" y1="126" x2="128" y2="126" stroke="#6ee7b7" stroke-width="2"/>
+            <line x1="208" y1="126" x2="226" y2="126" stroke="#6ee7b7" stroke-width="2"/>
+            <line x1="312" y1="126" x2="328" y2="126" stroke="#6ee7b7" stroke-width="2"/>
+            <line x1="406" y1="126" x2="408" y2="126" stroke="#6ee7b7" stroke-width="2"/>
+            <line x1="440" y1="126" x2="462" y2="126" stroke="#6ee7b7" stroke-width="2"/>
+            <line x1="540" y1="126" x2="558" y2="126" stroke="#fcd34d" stroke-width="2"/>
+            <line x1="686" y1="126" x2="700" y2="126" stroke="#fcd34d" stroke-width="2"/>
+            <line x1="732" y1="126" x2="758" y2="126" stroke="#fcd34d" stroke-width="2"/>
+
+            <!-- Weight drop-in arrows -->
+            <line x1="269" y1="200" x2="269" y2="160" stroke="#fcd34d" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <line x1="367" y1="200" x2="367" y2="160" stroke="#fcd34d" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <line x1="622" y1="200" x2="622" y2="160" stroke="#fcd34d" stroke-width="1.8" stroke-dasharray="4 3"/>
+
+            <!-- Learned Weight Pills below boxes -->
+            <rect x="218" y="202" width="102" height="34" rx="10" fill="#1b1a0c" stroke="rgba(252,211,77,0.45)"/>
+            <text x="269" y="223" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700">W_Q · W_K · W_V</text>
+
+            <rect x="336" y="202" width="62" height="34" rx="10" fill="#1b1a0c" stroke="rgba(252,211,77,0.45)"/>
+            <text x="367" y="223" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700">W_O</text>
+
+            <rect x="570" y="202" width="104" height="34" rx="10" fill="#1b1a0c" stroke="rgba(252,211,77,0.45)"/>
+            <text x="622" y="223" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700">W₁ · act · W₂</text>
+
+            <text x="429" y="274" text-anchor="middle" fill="#98aea6" font-size="10">Amber pills underneath = learned weight matrices (W) updated during training via Gradient Descent</text>
+
+            <!-- Node 1: x enters -->
+            <g class="blk-node" data-bs="1">
+              <rect x="14" y="96" width="78" height="60" rx="12" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.6"/>
+              <text x="53" y="122" text-anchor="middle" fill="#f3f7f5" font-size="13" font-weight="700">x</text>
+              <text x="53" y="140" text-anchor="middle" fill="#98aea6" font-size="9">Emb + RoPE</text>
+            </g>
+
+            <!-- Node 2: Norm 1 -->
+            <g class="blk-node" data-bs="2">
+              <rect x="128" y="96" width="80" height="60" rx="12" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.4"/>
+              <text x="168" y="122" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700">RMSNorm</text>
+              <text x="168" y="139" text-anchor="middle" fill="#98aea6" font-size="9">Stabilize x</text>
+            </g>
+
+            <!-- Node 3: Q K V Projection -->
+            <g class="blk-node" data-bs="3">
+              <rect x="226" y="92" width="86" height="68" rx="12" fill="#0d261f" stroke="#10b981" stroke-width="1.6"/>
+              <text x="269" y="118" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">Q · K · V</text>
+              <text x="269" y="134" text-anchor="middle" fill="#f3f7f5" font-size="9.5">x × W</text>
+              <text x="269" y="148" text-anchor="middle" fill="#98aea6" font-size="8.5">Projections</text>
+            </g>
+
+            <!-- Node 4: Multi-Head Attn + W_O -->
+            <g class="blk-node" data-bs="4">
+              <rect x="328" y="92" width="78" height="68" rx="12" fill="#0d261f" stroke="#10b981" stroke-width="1.6"/>
+              <text x="367" y="118" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">Multi-Head</text>
+              <text x="367" y="133" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">Attention</text>
+              <text x="367" y="148" text-anchor="middle" fill="#98aea6" font-size="8.5">+ merge W_O</text>
+            </g>
+
+            <!-- Node 5: Add 1 -->
+            <g class="blk-node" data-bs="5">
+              <rect x="408" y="106" width="32" height="40" rx="10" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.8"/>
+              <text x="424" y="132" text-anchor="middle" fill="#6ee7b7" font-size="18" font-weight="700">+</text>
+            </g>
+
+            <!-- Node 6: Norm 2 -->
+            <g class="blk-node" data-bs="6">
+              <rect x="462" y="96" width="78" height="60" rx="12" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.4"/>
+              <text x="501" y="122" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700">RMSNorm</text>
+              <text x="501" y="139" text-anchor="middle" fill="#98aea6" font-size="9">Stabilize x'</text>
+            </g>
+
+            <!-- Node 7: FFN -->
+            <g class="blk-node" data-bs="7">
+              <rect x="558" y="92" width="128" height="68" rx="12" fill="#1b1a0c" stroke="#fcd34d" stroke-width="1.8"/>
+              <text x="622" y="118" text-anchor="middle" fill="#fcd34d" font-size="11.5" font-weight="700">FFN (MLP)</text>
+              <text x="622" y="134" text-anchor="middle" fill="#f3f7f5" font-size="9.5">d → 4d → d</text>
+              <text x="622" y="148" text-anchor="middle" fill="#98aea6" font-size="8.5">Per-token thinking</text>
+            </g>
+
+            <!-- Node 8: Add 2 -> x_out -->
+            <g class="blk-node" data-bs="8">
+              <rect x="700" y="106" width="32" height="40" rx="10" fill="#0b1814" stroke="#fcd34d" stroke-width="1.8"/>
+              <text x="716" y="132" text-anchor="middle" fill="#fcd34d" font-size="18" font-weight="700">+</text>
+            </g>
+
+            <!-- Output x_out -->
+            <rect x="758" y="96" width="70" height="60" rx="12" fill="#0b1814" stroke="#fcd34d" stroke-width="1.6"/>
+            <text x="793" y="122" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="700">x_out</text>
+            <text x="793" y="140" text-anchor="middle" fill="#98aea6" font-size="8.5">Next layer</text>
+          </svg>
+        </div>
+
+        <div class="blk-detail" id="blkDetail"></div>
+      </div>
+    </section>
+
+    <!-- Section 6: Recap -->
     <section class="section">
-      <h2>5. Key Takeaway</h2>
+      <h2>6. Key Takeaway</h2>
       <div class="grid-2">
         <div class="mini">
           <div class="k">WHY ÷ √d_k?</div>
@@ -893,6 +1059,131 @@
       };
     });
     renderHead();
+
+    // ---- Section 5: Complete Animated Transformer Block ----
+    const blkSteps = [
+      {
+        title: "1. Input Vector x Enters",
+        eq: "x = TokenEmbedding(id) + RoPE(position)",
+        weights: "Token Embedding Table (lookup)",
+        shape: "[tokens, d_model]",
+        desc: "Each token from Part 1 arrives as a vector of numbers (e.g. 4,096 numbers in an 8B model), already knowing its meaning and relative position from Part 2."
+      },
+      {
+        title: "2. Pre-Norm (RMSNorm / LayerNorm)",
+        eq: "x_norm = RMSNorm(x) × γ",
+        weights: "γ (tiny learned scale vector)",
+        shape: "[tokens, d_model]",
+        desc: "Rescales the numbers in x so they don't blow up or shrink to zero as data travels through 32+ stacked layers."
+      },
+      {
+        title: "3. Project into Q, K, V (Where W Enters!)",
+        eq: "Q = x_norm · W_Q   |   K = x_norm · W_K   |   V = x_norm · W_V",
+        weights: "W_Q, W_K, W_V (3 learned matrices)",
+        shape: "[tokens, d_head] per head",
+        desc: "This is the first big matrix multiply! The exact same x_norm is multiplied by three different learned weight matrices (W) to create each token's Question (Q), Key tag (K), and Value info (V)."
+      },
+      {
+        title: "4. Multi-Head Attention + Output Projection (W_O)",
+        eq: "AttnOut = Concat(head₁ … headₙ) · W_O",
+        weights: "W_O (learned output mixing matrix)",
+        shape: "[tokens, d_model]",
+        desc: "Every head runs softmax(QKᵀ / √d_k) · V in parallel (mixing info across tokens!). Then all heads are stitched together and multiplied by W_O back into size d_model."
+      },
+      {
+        title: "5. Residual Add #1 (Skip Highway)",
+        eq: "x' = x + AttnOut",
+        weights: "None (pure addition!)",
+        shape: "[tokens, d_model]",
+        desc: "Instead of overwriting x, we ADD the attention update onto the original x. This keeps the original word identity intact and lets gradients flow cleanly during training."
+      },
+      {
+        title: "6. Pre-Norm #2 (RMSNorm)",
+        eq: "x'_norm = RMSNorm(x') × γ₂",
+        weights: "γ₂ (tiny learned scale vector)",
+        shape: "[tokens, d_model]",
+        desc: "Before entering the Feed-Forward Network, we stabilize the numbers one more time — same clean trick as Step 2."
+      },
+      {
+        title: "7. Feed-Forward Network (FFN / MLP)",
+        eq: "FFN = GELU/SiLU(x'_norm · W₁) · W₂",
+        weights: "W₁ (expand d→4d) & W₂ (shrink 4d→d)",
+        shape: "[tokens, d_model]",
+        desc: "Now tokens stop talking to each other and think individually! W₁ expands the vector wider (e.g. 4,096 → 14,336), an activation gate fires selectively, and W₂ projects back down. Most of an LLM's factual memory lives in W₁ and W₂!"
+      },
+      {
+        title: "8. Residual Add #2 → Out to Layer N+1",
+        eq: "x_out = x' + FFN",
+        weights: "None (pure addition!)",
+        shape: "[tokens, d_model]",
+        desc: "Add the FFN's insights onto x' and pass x_out straight into the next identical Transformer Block. After the final block, one last matrix (lm_head) turns x_out into next-token probabilities!"
+      }
+    ];
+
+    let blkStep = 1;
+    let blkTimer = null;
+    const blkDetail = document.getElementById("blkDetail");
+    const blkCounter = document.getElementById("blkCounter");
+    const blkPlayBtn = document.getElementById("blkPlayBtn");
+    const blkPrevBtn = document.getElementById("blkPrevBtn");
+    const blkNextBtn = document.getElementById("blkNextBtn");
+    const resPath1 = document.getElementById("resPath1");
+    const resPath2 = document.getElementById("resPath2");
+
+    function stopBlkPlay() {
+      if (blkTimer) { clearInterval(blkTimer); blkTimer = null; }
+      blkPlayBtn.textContent = "▶ Play Full Block (1 → 8)";
+    }
+
+    function renderBlk() {
+      const s = blkSteps[blkStep - 1];
+      blkCounter.textContent = `Step ${blkStep} / 8`;
+
+      document.querySelectorAll(".blk-node").forEach((n) => {
+        const idx = parseInt(n.getAttribute("data-bs"), 10);
+        n.classList.toggle("active", idx === blkStep);
+        n.classList.toggle("done", idx < blkStep);
+      });
+
+      resPath1.classList.toggle("flow-arc", blkStep === 5);
+      resPath1.setAttribute("stroke", blkStep === 5 ? "#6ee7b7" : "rgba(110,231,183,0.34)");
+      resPath2.classList.toggle("flow-arc", blkStep === 8);
+      resPath2.setAttribute("stroke", blkStep === 8 ? "#fcd34d" : "rgba(252,211,77,0.34)");
+
+      blkDetail.innerHTML = `
+        <div class="blk-meta">
+          <span class="blk-chip w">Weights: ${s.weights}</span>
+          <span class="blk-chip">Shape: ${s.shape}</span>
+        </div>
+        <div style="font-size:1.06rem; font-weight:700; color:#fff; margin-bottom:4px;">${s.title}</div>
+        <div class="mono" style="font-size:0.82rem; color:var(--amber); background:rgba(0,0,0,0.42); padding:8px 12px; border-radius:9px; margin:8px 0 10px; border:1px solid rgba(255,255,255,0.06);">${s.eq}</div>
+        <p style="font-size:0.9rem; color:var(--muted); margin:0;">${s.desc}</p>
+      `;
+    }
+
+    document.querySelectorAll(".blk-node").forEach((n) => {
+      n.addEventListener("click", () => {
+        stopBlkPlay();
+        blkStep = parseInt(n.getAttribute("data-bs"), 10);
+        renderBlk();
+      });
+    });
+
+    blkPrevBtn.onclick = () => { stopBlkPlay(); blkStep = blkStep > 1 ? blkStep - 1 : 8; renderBlk(); };
+    blkNextBtn.onclick = () => { stopBlkPlay(); blkStep = blkStep < 8 ? blkStep + 1 : 1; renderBlk(); };
+    blkPlayBtn.onclick = () => {
+      if (blkTimer) { stopBlkPlay(); return; }
+      blkStep = 1;
+      renderBlk();
+      blkPlayBtn.textContent = "■ Stop";
+      blkTimer = setInterval(() => {
+        if (blkStep >= 8) { stopBlkPlay(); return; }
+        blkStep += 1;
+        renderBlk();
+      }, 2100);
+    };
+
+    renderBlk();
   </script>
 </body>
 </html>
