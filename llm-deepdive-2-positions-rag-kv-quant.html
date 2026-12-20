@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Dive into LLMs — Part 2: Positions, RAG, KV Cache &amp; Quantization</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.12), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(16, 185, 129, 0.15), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.34);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.05rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--amber), var(--mint));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 36px;
+    }
+
+    .recap {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 36px;
+      font-size: 0.92rem;
+      color: #dbe6e1;
+    }
+    .recap strong { color: var(--mint); }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.02rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.87rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.84em;
+    }
+
+    .rope-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 20px;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .slider-row { margin: 10px 0 14px; }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .slider-row label strong { color: var(--amber); font-family: ui-monospace, Menlo, monospace; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 16px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .pill:hover { border-color: var(--mint); color: #fff; }
+    .pill.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat .label {
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat .val {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--mint);
+      margin-top: 3px;
+    }
+    .stat .val.amber { color: var(--amber); }
+    .stat .val.bad { color: var(--rose); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 12px;
+    }
+    .action-btn {
+      padding: 9px 16px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(11, 24, 20, 0.9);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .action-btn:hover { border-color: var(--amber); }
+    .action-btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    .kv-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 128px 1fr 82px;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.84rem;
+    }
+    .bar-bg {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 16px;
+      font-size: 0.93rem;
+    }
+
+    .status-box {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+      margin-top: 12px;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 760px) {
+      .rope-grid, .grid-2, .grid-3, .stats { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 100px 1fr 70px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="llm-deepdive-1-tokenization.html">← Part 1</a>
+      <a href="blog.html#llm-deep-dive">LLM Deep Dive</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Deep Dive into LLMs • Part 2</div>
+    <h1>Scaling Context &amp; Speed: <span class="grad">Embeddings, RAG, KV Cache &amp; Quantization</span></h1>
+    <p class="lead">
+      In Part 1, text turned into token IDs. Now let's see how models know <strong>word order</strong>, pull in <strong>outside knowledge (RAG)</strong>, avoid wasted math (<strong>KV Cache</strong>), and shrink floating-point numbers into fewer bits (<strong>Quantization</strong>) so longer contexts actually fit in memory.
+    </p>
+
+    <div class="recap">
+      <strong>Quick Recap (What We Learned So Far):</strong>
+      Text → <strong>Tokens &amp; BPE</strong> (Part 1) → <strong>Embeddings</strong> → <strong>Self-Attention</strong> ("gather context") + <strong>Feed-Forward Network / FFN</strong> ("process &amp; store facts") → Next-Token Probabilities.
+    </div>
+
+    <!-- Section 1: Types of Embeddings & RoPE -->
+    <section class="section">
+      <h2>1. The 3 Types of Embeddings (+ Interactive RoPE)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Self-Attention compares all tokens at once — so without extra info, <em>"dog bites man"</em> and <em>"man bites dog"</em> look identical! That's why modern LLMs combine different embeddings:
+        </p>
+
+        <div class="grid-3">
+          <div class="mini" style="background:rgba(0,0,0,0.28);">
+            <div class="k">1. TOKEN EMBEDDING</div>
+            <h3>"What Word Is This?"</h3>
+            <p>Maps each token ID from Part 1 to a meaning vector (e.g. 4,096 numbers).</p>
+          </div>
+          <div class="mini" style="background:rgba(0,0,0,0.28); border-color:rgba(252,211,77,0.34);">
+            <div class="k">2. POSITIONAL (RoPE)</div>
+            <h3>"Where Is It?"</h3>
+            <p>Encodes word order! Modern LLMs use <strong>RoPE</strong> (Rotary Positional Embedding), rotating vector pairs by an angle.</p>
+          </div>
+          <div class="mini" style="background:rgba(0,0,0,0.28);">
+            <div class="k">3. SEGMENT / TYPE</div>
+            <h3>"Which Part Is It?"</h3>
+            <p>Labels chunks like <em>Sentence A vs. B</em> (in BERT) or <em>System / User / Assistant</em> roles in chat models.</p>
+          </div>
+        </div>
+
+        <div class="rope-grid">
+          <div class="svg-box">
+            <svg id="ropeSvg" viewBox="0 0 280 240" width="100%" aria-label="RoPE vector rotation visualization">
+              <circle cx="140" cy="120" r="82" fill="rgba(16,185,129,0.05)" stroke="rgba(110,231,183,0.24)" stroke-dasharray="4 4"/>
+              <line x1="42" y1="120" x2="238" y2="120" stroke="rgba(148,163,184,0.25)"/>
+              <line x1="140" y1="22" x2="140" y2="218" stroke="rgba(148,163,184,0.25)"/>
+
+              <!-- Angle arc -->
+              <path id="ropeArc" fill="none" stroke="rgba(252,211,77,0.55)" stroke-width="2"/>
+
+              <!-- Vector A -->
+              <line id="vecA" x1="140" y1="120" x2="222" y2="120" stroke="#6ee7b7" stroke-width="3" stroke-linecap="round"/>
+              <circle id="dotA" cx="222" cy="120" r="6" fill="#6ee7b7"/>
+              <text id="lblA" x="228" y="114" fill="#6ee7b7" font-size="10" font-weight="700">Pos A</text>
+
+              <!-- Vector B -->
+              <line id="vecB" x1="140" y1="120" x2="180" y2="48" stroke="#fcd34d" stroke-width="3" stroke-linecap="round"/>
+              <circle id="dotB" cx="180" cy="48" r="6" fill="#fcd34d"/>
+              <text id="lblB" x="188" y="45" fill="#fcd34d" font-size="10" font-weight="700">Pos B</text>
+
+              <circle cx="140" cy="120" r="4" fill="#f3f7f5"/>
+            </svg>
+          </div>
+
+          <div>
+            <div class="slider-row">
+              <label><span>Token A Position</span><strong id="posAVal">2</strong></label>
+              <input type="range" id="posASlider" min="0" max="12" step="1" value="2" />
+            </div>
+            <div class="slider-row">
+              <label><span>Token B Position</span><strong id="posBVal">5</strong></label>
+              <input type="range" id="posBSlider" min="0" max="12" step="1" value="5" />
+            </div>
+            <div class="status-box" id="ropeStatus">
+              Relative distance: |B − A| = 3 tokens → angle difference = 45°
+            </div>
+            <p style="font-size:0.86rem; color:var(--muted); margin-top:10px;">
+              <strong>Why RoPE beats old positional IDs:</strong> Move <em>both</em> tokens forward (e.g. `2 &amp; 5` → `8 &amp; 11`) — the <strong>gap between the two arrows stays identical</strong>! That makes handling long documents dramatically easier.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Where RAG Fits In -->
+    <section class="section">
+      <h2>2. Where Does RAG Fit In?</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          An LLM's weights freeze the day training finishes — it doesn't know your private files or today's news. <strong>RAG (Retrieval-Augmented Generation)</strong> reuses <em>embeddings</em> to search an external library first, then pastes the best matches straight into the LLM's context window!
+        </p>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 760 148" width="100%" aria-label="RAG pipeline flow diagram">
+            <line x1="150" y1="74" x2="180" y2="74" stroke="#6ee7b7" stroke-width="2"/>
+            <polygon points="180,69 190,74 180,79" fill="#6ee7b7"/>
+
+            <line x1="340" y1="74" x2="370" y2="74" stroke="#6ee7b7" stroke-width="2"/>
+            <polygon points="370,69 380,74 370,79" fill="#6ee7b7"/>
+
+            <line x1="546" y1="74" x2="576" y2="74" stroke="#fcd34d" stroke-width="2"/>
+            <polygon points="576,69 586,74 576,79" fill="#fcd34d"/>
+
+            <rect x="16" y="42" width="134" height="64" rx="12" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.6"/>
+            <text x="83" y="70" text-anchor="middle" fill="#f3f7f5" font-size="12" font-weight="700">1. Question</text>
+            <text x="83" y="88" text-anchor="middle" fill="#98aea6" font-size="10">Turned into embedding</text>
+
+            <rect x="192" y="42" width="148" height="64" rx="12" fill="#0d261f" stroke="#10b981" stroke-width="1.8"/>
+            <text x="266" y="70" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">2. Vector DB</text>
+            <text x="266" y="88" text-anchor="middle" fill="#98aea6" font-size="10">Find closest doc chunks</text>
+
+            <rect x="382" y="42" width="164" height="64" rx="12" fill="#1b1a0c" stroke="#fcd34d" stroke-width="1.8"/>
+            <text x="464" y="70" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="700">3. Context Window</text>
+            <text x="464" y="88" text-anchor="middle" fill="#98aea6" font-size="10">Docs + Question prompt</text>
+
+            <rect x="588" y="42" width="156" height="64" rx="12" fill="#0b1814" stroke="#fcd34d" stroke-width="1.6"/>
+            <text x="666" y="70" text-anchor="middle" fill="#f3f7f5" font-size="12" font-weight="700">4. LLM Answer</text>
+            <text x="666" y="88" text-anchor="middle" fill="#98aea6" font-size="10">Grounded in real sources</text>
+          </svg>
+        </div>
+
+        <div class="quote">
+          <strong>Key connection:</strong> <strong>Embeddings</strong> power the search step of RAG (finding docs close in meaning), and a <strong>longer context window</strong> lets you paste more retrieved documents in — with <strong>zero retraining</strong>!
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: KV Cache -->
+    <section class="section">
+      <h2>3. Why LLMs Need a KV Cache</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:10px;">
+          LLMs generate text <strong>one token at a time</strong>. Without caching, every new word forces the model to recompute the <strong>Key (K)</strong> and <strong>Value (V)</strong> vectors for <em>every previous word</em>. The <strong>KV Cache</strong> saves those old K/V vectors in memory so each new step only computes <strong>1 token</strong>!
+        </p>
+
+        <div class="slider-row">
+          <label><span>Tokens Generated So Far</span><strong id="kvLenVal">16</strong></label>
+          <input type="range" id="kvSlider" min="4" max="64" step="1" value="16" />
+        </div>
+
+        <div class="kv-bars">
+          <div class="bar-row">
+            <span style="color:#fda4af; font-weight:600;">No KV Cache</span>
+            <div class="bar-bg"><div class="bar-fill" id="barNoKv" style="width:100%; background:#fb7185;"></div></div>
+            <span id="txtNoKv" style="font-family:ui-monospace,Menlo,monospace; text-align:right;">136 ops</span>
+          </div>
+          <div class="bar-row">
+            <span style="color:#6ee7b7; font-weight:600;">With KV Cache</span>
+            <div class="bar-bg"><div class="bar-fill" id="barKv" style="width:12%; background:#10b981;"></div></div>
+            <span id="txtKv" style="font-family:ui-monospace,Menlo,monospace; text-align:right;">16 ops</span>
+          </div>
+        </div>
+
+        <div class="status-box" id="kvStatus">
+          At 16 tokens, KV Cache cuts redundant K/V work by 8.5×! The trade-off: storing that cache eats GPU memory as context length grows.
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Quantization (Fewer Bits -> Smaller Model + Longer Context) -->
+    <section class="section">
+      <h2>4. Quantization: Ditching Heavy Floating-Point Bits</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Normally, every weight and KV-cache number is stored as a heavy floating-point value (<strong>FP32</strong> = 32 bits, or <strong>FP16/BF16</strong> = 16 bits). <strong>Quantization</strong> rounds those numbers into compact fewer-bit formats — like <strong>FP8, INT8, or INT4 (4-bit)</strong> — dramatically shrinking the model <em>and</em> freeing up memory for much longer contexts!
+        </p>
+
+        <div style="font-size:0.82rem; color:var(--muted); margin-bottom:4px;">Model Size:</div>
+        <div class="pill-row" id="sizePills">
+          <button class="pill active" data-b="8">8B Parameters (Laptop / Small GPU)</button>
+          <button class="pill" data-b="70">70B Parameters (Large Model)</button>
+        </div>
+
+        <div style="font-size:0.82rem; color:var(--muted); margin-bottom:4px;">Precision Format (Weights + KV Cache):</div>
+        <div class="pill-row" id="precPills">
+          <button class="pill" data-bits="32">FP32 (32-bit float)</button>
+          <button class="pill active" data-bits="16">FP16 / BF16 (16-bit)</button>
+          <button class="pill" data-bits="8">INT8 / FP8 (8-bit)</button>
+          <button class="pill" data-bits="4">INT4 / 4-bit (GPTQ · AWQ · GGUF)</button>
+        </div>
+
+        <div class="slider-row">
+          <label><span>Context Length (tokens)</span><strong id="ctxVal">32K</strong></label>
+          <input type="range" id="ctxSlider" min="4" max="128" step="4" value="32" />
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Model Weights</div>
+            <div class="val" id="memWeights">16.0 GB</div>
+          </div>
+          <div class="stat">
+            <div class="label">KV Cache</div>
+            <div class="val amber" id="memKv">4.0 GB</div>
+          </div>
+          <div class="stat">
+            <div class="label">Total Memory</div>
+            <div class="val" id="memTotal">20.0 GB</div>
+          </div>
+        </div>
+
+        <div class="status-box" id="quantStatus">
+          At 16-bit (FP16/BF16), an 8B model with 32K context needs ~20.0 GB of VRAM.
+        </div>
+
+        <div class="quote">
+          <strong>Why it works so well:</strong> You rarely need 7 decimal places of precision for every single weight! Techniques like <strong>INT4 / FP8 quantization</strong> (plus <strong>KV-cache quantization</strong> and <strong>FlashAttention</strong>) cut memory by <strong>2× to 8×</strong> with minimal quality loss — letting a 128K context window run on far cheaper hardware.
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: 4 Core Terms -->
+    <section class="section">
+      <h2>5. Quick Summary of Part 2</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">POSITIONAL EMBEDDING (RoPE)</div>
+          <h3>Relative Word Order</h3>
+          <p>Rotates token vectors so attention knows exact spacing between words — even across huge documents.</p>
+        </div>
+        <div class="mini">
+          <div class="k">RAG</div>
+          <h3>Open-Book LLMs</h3>
+          <p>Uses embeddings to fetch relevant docs from a vector DB and injects them into the context window at query time.</p>
+        </div>
+        <div class="mini">
+          <div class="k">KV CACHE</div>
+          <h3>No Recomputing History</h3>
+          <p>Saves past Key/Value vectors during generation, turning quadratic recomputation into linear speed.</p>
+        </div>
+        <div class="mini">
+          <div class="k">QUANTIZATION</div>
+          <h3>Fewer Bits, Longer Context</h3>
+          <p>Compresses FP32/FP16 weights &amp; KV caches to 8-bit or 4-bit (<code>INT8</code>, <code>INT4</code>, <code>FP8</code>) to slash memory.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="llm-deepdive-1-tokenization.html">← Part 1: Tokenization &amp; BPE</a>
+      <a class="btn primary" href="blog.html#llm-deep-dive">Back to LLM Deep Dive →</a>
+    </div>
+
+    <footer>
+      Deep Dive into LLMs • Part 2 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // ---- 1. RoPE Interactive Visualizer ----
+    const posASlider = document.getElementById("posASlider");
+    const posBSlider = document.getElementById("posBSlider");
+    const posAVal = document.getElementById("posAVal");
+    const posBVal = document.getElementById("posBVal");
+    const ropeStatus = document.getElementById("ropeStatus");
+    const vecA = document.getElementById("vecA");
+    const dotA = document.getElementById("dotA");
+    const lblA = document.getElementById("lblA");
+    const vecB = document.getElementById("vecB");
+    const dotB = document.getElementById("dotB");
+    const lblB = document.getElementById("lblB");
+    const ropeArc = document.getElementById("ropeArc");
+
+    function polar(deg, r) {
+      const rad = (deg * Math.PI) / 180;
+      return { x: 140 + r * Math.cos(rad), y: 120 - r * Math.sin(rad) };
+    }
+
+    function renderRope() {
+      const a = parseInt(posASlider.value, 10);
+      const b = parseInt(posBSlider.value, 10);
+      posAVal.textContent = String(a);
+      posBVal.textContent = String(b);
+
+      const degPerStep = 15;
+      const angA = a * degPerStep;
+      const angB = b * degPerStep;
+      const pA = polar(angA, 82);
+      const pB = polar(angB, 82);
+      const lA = polar(angA, 99);
+      const lB = polar(angB, 99);
+
+      vecA.setAttribute("x2", pA.x.toFixed(1));
+      vecA.setAttribute("y2", pA.y.toFixed(1));
+      dotA.setAttribute("cx", pA.x.toFixed(1));
+      dotA.setAttribute("cy", pA.y.toFixed(1));
+      lblA.setAttribute("x", lA.x.toFixed(1));
+      lblA.setAttribute("y", lA.y.toFixed(1));
+      lblA.setAttribute("text-anchor", "middle");
+      lblA.textContent = `A (${a})`;
+
+      vecB.setAttribute("x2", pB.x.toFixed(1));
+      vecB.setAttribute("y2", pB.y.toFixed(1));
+      dotB.setAttribute("cx", pB.x.toFixed(1));
+      dotB.setAttribute("cy", pB.y.toFixed(1));
+      lblB.setAttribute("x", lB.x.toFixed(1));
+      lblB.setAttribute("y", lB.y.toFixed(1));
+      lblB.setAttribute("text-anchor", "middle");
+      lblB.textContent = `B (${b})`;
+
+      const arcA = polar(Math.min(angA, angB), 38);
+      const arcB = polar(Math.max(angA, angB), 38);
+      const diff = Math.abs(b - a);
+      const diffDeg = diff * degPerStep;
+      if (diffDeg > 0 && diffDeg < 360) {
+        const large = diffDeg > 180 ? 1 : 0;
+        ropeArc.setAttribute("d", `M${arcA.x.toFixed(1)},${arcA.y.toFixed(1)} A38,38 0 ${large},0 ${arcB.x.toFixed(1)},${arcB.y.toFixed(1)}`);
+      } else {
+        ropeArc.setAttribute("d", "");
+      }
+
+      ropeStatus.textContent = `Relative distance: |B − A| = ${diff} token${diff === 1 ? "" : "s"} → angle difference = ${diffDeg}°`;
+    }
+
+    posASlider.addEventListener("input", renderRope);
+    posBSlider.addEventListener("input", renderRope);
+    renderRope();
+
+    // ---- 2. KV Cache Compute Comparison ----
+    const kvSlider = document.getElementById("kvSlider");
+    const kvLenVal = document.getElementById("kvLenVal");
+    const barKv = document.getElementById("barKv");
+    const txtNoKv = document.getElementById("txtNoKv");
+    const txtKv = document.getElementById("txtKv");
+    const kvStatus = document.getElementById("kvStatus");
+
+    function renderKv() {
+      const n = parseInt(kvSlider.value, 10);
+      kvLenVal.textContent = String(n);
+      const noCache = (n * (n + 1)) / 2;
+      const withCache = n;
+      const pct = Math.max(2, (withCache / noCache) * 100);
+      barKv.style.width = pct.toFixed(1) + "%";
+      txtNoKv.textContent = `${noCache} ops`;
+      txtKv.textContent = `${withCache} ops`;
+      const speedup = (noCache / withCache).toFixed(1);
+      kvStatus.textContent = `At ${n} tokens, KV Cache cuts redundant K/V work by ${speedup}×! The trade-off: storing that cache eats GPU memory as context length grows.`;
+    }
+    kvSlider.addEventListener("input", renderKv);
+    renderKv();
+
+    // ---- 3. Quantization & Context Memory Calculator ----
+    let modelB = 8;
+    let bits = 16;
+
+    const ctxSlider = document.getElementById("ctxSlider");
+    const ctxVal = document.getElementById("ctxVal");
+    const memWeights = document.getElementById("memWeights");
+    const memKv = document.getElementById("memKv");
+    const memTotal = document.getElementById("memTotal");
+    const quantStatus = document.getElementById("quantStatus");
+
+    function renderQuant() {
+      const ctxK = parseInt(ctxSlider.value, 10);
+      ctxVal.textContent = `${ctxK}K`;
+
+      // Realistic rule-of-thumb VRAM numbers:
+      // Weights: params(B) * (bits / 8) GB
+      // KV cache at 16-bit (approx): 8B ~ 0.125 GB per 1K tokens; 70B ~ 0.3125 GB per 1K tokens
+      const bytesPerParam = bits / 8;
+      const weightsGB = modelB * bytesPerParam;
+      const kv16Per1K = modelB === 8 ? 0.125 : 0.3125;
+      const kvGB = ctxK * kv16Per1K * (bits / 16);
+      const totalGB = weightsGB + kvGB;
+
+      memWeights.textContent = weightsGB.toFixed(1) + " GB";
+      memKv.textContent = kvGB.toFixed(1) + " GB";
+      memTotal.textContent = totalGB.toFixed(1) + " GB";
+      memTotal.className = "val " + (totalGB <= 16 ? "" : totalGB <= 48 ? "amber" : "bad");
+
+      const baseTotal = modelB * 2 + ctxK * kv16Per1K;
+      const diffPct = Math.round((1 - totalGB / baseTotal) * 100);
+      const label = bits === 32 ? "FP32 (32-bit)" : bits === 16 ? "FP16/BF16 (16-bit)" : bits === 8 ? "INT8/FP8 (8-bit)" : "INT4 (4-bit)";
+      if (diffPct > 0) {
+        quantStatus.textContent = `${label} cuts total memory by ${diffPct}% vs FP16 (${baseTotal.toFixed(1)} GB → ${totalGB.toFixed(1)} GB) — leaving huge headroom for longer context!`;
+      } else if (diffPct < 0) {
+        quantStatus.textContent = `${label} doubles memory vs FP16 (${baseTotal.toFixed(1)} GB → ${totalGB.toFixed(1)} GB) — rarely used for serving LLMs.`;
+      } else {
+        quantStatus.textContent = `At ${label}, a ${modelB}B model with ${ctxK}K context needs ~${totalGB.toFixed(1)} GB of VRAM.`;
+      }
+    }
+
+    document.querySelectorAll("#sizePills .pill").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#sizePills .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        modelB = parseInt(b.getAttribute("data-b"), 10);
+        renderQuant();
+      };
+    });
+
+    document.querySelectorAll("#precPills .pill").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#precPills .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        bits = parseInt(b.getAttribute("data-bits"), 10);
+        renderQuant();
+      };
+    });
+
+    ctxSlider.addEventListener("input", renderQuant);
+    renderQuant();
+  </script>
+</body>
+</html>
