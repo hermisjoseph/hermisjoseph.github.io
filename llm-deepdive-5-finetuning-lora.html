@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Dive into LLMs — Part 5: Fine-Tuning, SFT, RLHF &amp; LoRA</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.12), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(16, 185, 129, 0.15), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.34);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.05rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--amber), var(--mint));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.02rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.87rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.84em;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 16px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .pill:hover { border-color: var(--mint); color: #fff; }
+    .pill.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .slider-row { margin: 8px 0 16px; }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .slider-row label strong { color: var(--amber); font-family: ui-monospace, Menlo, monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--emerald); cursor: pointer; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat .label {
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat .val {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--mint);
+      margin-top: 3px;
+    }
+    .stat .val.amber { color: var(--amber); }
+
+    .status-box {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+    }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 16px;
+      font-size: 0.93rem;
+    }
+
+    .journey {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .j-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--mint);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .j-pill:hover { border-color: var(--amber); color: var(--amber); }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 740px) {
+      .grid-3, .grid-2, .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="llm-deepdive-4-decoding.html">← Part 4</a>
+      <a href="blog.html#llm-deep-dive">LLM Deep Dive</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Deep Dive into LLMs • Part 5 • Finale</div>
+    <h1>From Base Model to Assistant: <span class="grad">Fine-Tuning, RLHF &amp; LoRA</span></h1>
+    <p class="lead">
+      A freshly pre-trained LLM is just a giant autocomplete engine. Here's how three training stages — <strong>Pre-Training, SFT, and RLHF/DPO</strong> — shape it into a helpful assistant, and how <strong>LoRA / QLoRA</strong> lets you fine-tune it on a laptop.
+    </p>
+
+    <!-- Section 1: 3-Stage Training Pipeline -->
+    <section class="section">
+      <h2>1. The 3 Stages of Building a Chat LLM</h2>
+      <div class="svg-box">
+        <svg viewBox="0 0 780 128" width="100%" aria-label="Three stages of LLM training: Pre-training, SFT, and RLHF or DPO">
+          <line x1="238" y1="64" x2="274" y2="64" stroke="#6ee7b7" stroke-width="2.2"/>
+          <polygon points="274,59 284,64 274,69" fill="#6ee7b7"/>
+          <line x1="504" y1="64" x2="540" y2="64" stroke="#fcd34d" stroke-width="2.2"/>
+          <polygon points="540,59 550,64 540,69" fill="#fcd34d"/>
+
+          <rect x="18" y="24" width="220" height="80" rx="16" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.8"/>
+          <text x="128" y="54" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">1. Pre-Training</text>
+          <text x="128" y="74" text-anchor="middle" fill="#f3f7f5" font-size="10.5">Trillions of tokens • Predict next word</text>
+          <text x="128" y="91" text-anchor="middle" fill="#98aea6" font-size="9.5">Result: Base Model (huge compute)</text>
+
+          <rect x="286" y="24" width="218" height="80" rx="16" fill="#0d261f" stroke="#10b981" stroke-width="2"/>
+          <text x="395" y="54" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">2. SFT (Fine-Tuning)</text>
+          <text x="395" y="74" text-anchor="middle" fill="#f3f7f5" font-size="10.5">Curated (Prompt → Ideal Answer) pairs</text>
+          <text x="395" y="91" text-anchor="middle" fill="#98aea6" font-size="9.5">Result: Follows instructions</text>
+
+          <rect x="552" y="24" width="210" height="80" rx="16" fill="#1b1a0c" stroke="#fcd34d" stroke-width="2"/>
+          <text x="657" y="54" text-anchor="middle" fill="#fcd34d" font-size="13" font-weight="700">3. RLHF / DPO</text>
+          <text x="657" y="74" text-anchor="middle" fill="#f3f7f5" font-size="10.5">Prefer "better" reply over "worse"</text>
+          <text x="657" y="91" text-anchor="middle" fill="#98aea6" font-size="9.5">Result: Helpful, safe, aligned</text>
+        </svg>
+      </div>
+      <div class="grid-3">
+        <div class="mini">
+          <div class="k">PRE-TRAINING</div>
+          <h3>Learns the World</h3>
+          <p>Reads web, books, and code using pure next-token prediction. Costs millions of dollars and thousands of GPUs.</p>
+        </div>
+        <div class="mini">
+          <div class="k">SFT (SUPERVISED FT)</div>
+          <h3>Learns the Format</h3>
+          <p>Trains on thousands of clean Q&amp;A examples so the model stops rambling and answers like a real assistant.</p>
+        </div>
+        <div class="mini">
+          <div class="k">RLHF / DPO</div>
+          <h3>Learns Preferences</h3>
+          <p>Ranks chosen vs. rejected responses so the model prefers honest, concise, safe answers. <strong>DPO</strong> does this without a separate reward model!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive LoRA Calculator -->
+    <section class="section">
+      <h2>2. Interactive LoRA Explorer: Freeze W, Train Tiny A &amp; B</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Updating every number inside a giant matrix <strong><code>W</code></strong> (<strong>Full Fine-Tuning</strong>) eats massive memory. <strong>LoRA (Low-Rank Adaptation)</strong> freezes <code>W</code> and bolts on two tiny skinny matrices <strong><code>A</code></strong> and <strong><code>B</code></strong> such that <code>W_new = W + (B · A)</code>!
+        </p>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 740 164" width="100%" aria-label="LoRA diagram showing frozen W matrix plus tiny trainable matrices A and B">
+            <!-- Frozen W -->
+            <rect x="64" y="24" width="124" height="116" rx="14" fill="rgba(100,116,139,0.16)" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5 4"/>
+            <text x="126" y="72" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="700">Frozen W</text>
+            <text x="126" y="92" text-anchor="middle" fill="#98aea6" font-size="10">d × d (untouched!)</text>
+            <text x="126" y="110" text-anchor="middle" fill="#7dd3fc" font-size="9.5">4-bit in QLoRA</text>
+
+            <text x="234" y="88" text-anchor="middle" fill="#fcd34d" font-size="26" font-weight="700">+</text>
+
+            <!-- Trainable B (d x r) -->
+            <rect id="loraB" x="282" y="24" width="38" height="116" rx="10" fill="rgba(245,158,11,0.22)" stroke="#fcd34d" stroke-width="2"/>
+            <text x="301" y="78" text-anchor="middle" fill="#fcd34d" font-size="13" font-weight="700">B</text>
+            <text x="301" y="96" text-anchor="middle" fill="#f3f7f5" font-size="9">d×r</text>
+
+            <text x="358" y="88" text-anchor="middle" fill="#6ee7b7" font-size="22" font-weight="700">×</text>
+
+            <!-- Trainable A (r x d) -->
+            <rect id="loraA" x="394" y="64" width="124" height="36" rx="10" fill="rgba(16,185,129,0.24)" stroke="#6ee7b7" stroke-width="2"/>
+            <text x="456" y="86" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">A (r × d)</text>
+
+            <text x="556" y="88" text-anchor="middle" fill="#f3f7f5" font-size="22" font-weight="700">=</text>
+
+            <!-- Output -->
+            <rect x="590" y="34" width="122" height="96" rx="14" fill="#0d261f" stroke="#10b981" stroke-width="2"/>
+            <text x="651" y="75" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">Adapted W</text>
+            <text x="651" y="95" text-anchor="middle" fill="#f3f7f5" font-size="10">W + (B · A)</text>
+          </svg>
+        </div>
+
+        <div style="font-size:0.82rem; color:var(--muted);">Matrix Dimension (<code>d</code>):</div>
+        <div class="pill-row" id="dimPills">
+          <button class="pill" data-d="1024">d = 1,024</button>
+          <button class="pill active" data-d="4096">d = 4,096 (8B LLM)</button>
+          <button class="pill" data-d="8192">d = 8,192 (70B LLM)</button>
+        </div>
+
+        <div class="slider-row">
+          <label><span>LoRA Rank (r) — adapter thickness</span><strong id="rVal">16</strong></label>
+          <input type="range" id="rSlider" min="4" max="64" step="4" value="16" />
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Full FT Params (d²)</div>
+            <div class="val" id="fullParams">16.78M</div>
+          </div>
+          <div class="stat">
+            <div class="label">LoRA Params (2·d·r)</div>
+            <div class="val amber" id="loraParams">131K</div>
+          </div>
+          <div class="stat">
+            <div class="label">Parameters Saved</div>
+            <div class="val" id="savedPct">99.2%</div>
+          </div>
+        </div>
+
+        <div class="status-box" id="loraStatus">
+          LoRA trains just 0.78% of the weights — tiny checkpoint files (a few MBs) you can swap in seconds!
+        </div>
+
+        <div class="quote">
+          <strong>QLoRA Bonus (Tie-back to Part 2):</strong> Combine <strong>4-bit Quantization</strong> (shrink frozen <code>W</code>) + <strong>LoRA</strong> (train tiny 16-bit <code>A</code> and <code>B</code> adapters) = <strong>QLoRA</strong>, letting you fine-tune big models on a single consumer GPU!
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Which Tool Should I Use? -->
+    <section class="section">
+      <h2>3. Prompting vs. RAG vs. LoRA vs. Full Fine-Tuning</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">1. PROMPTING</div>
+          <h3>Start Here (Zero Cost)</h3>
+          <p>Best when clear instructions and a few examples inside the prompt already get the answer right.</p>
+        </div>
+        <div class="mini">
+          <div class="k">2. RAG (PART 2)</div>
+          <h3>New or Private Facts</h3>
+          <p>Best when knowledge changes daily (docs, PDFs, databases) and you want citations with zero retraining.</p>
+        </div>
+        <div class="mini" style="border-color:rgba(252,211,77,0.34);">
+          <div class="k">3. LoRA / QLoRA</div>
+          <h3>New Style, Format or Skill</h3>
+          <p>Best for teaching strict output formats, domain jargon, tone, or specialized tasks cheaply on 1 GPU.</p>
+        </div>
+        <div class="mini">
+          <div class="k">4. FULL FINE-TUNING</div>
+          <h3>Deep Domain Shift</h3>
+          <p>Updates 100% of weights. Only needed when you have huge curated datasets and big multi-GPU clusters.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Series Complete -->
+    <section class="section">
+      <div class="card" style="text-align:center;">
+        <h2 style="margin-bottom:8px;">You Completed Deep Dive into LLMs!</h2>
+        <p style="color:var(--muted); max-width:60ch; margin:0 auto;">
+          From raw text and BPE tokens → RoPE, RAG, KV Cache &amp; Quantization → Q/K/V Multi-Head Attention &amp; FFN → Decoding → Fine-Tuning &amp; LoRA. You now know the full modern LLM stack!
+        </p>
+        <div class="journey">
+          <a class="j-pill" href="llm-deepdive-1-tokenization.html">1. Tokenization</a>
+          <a class="j-pill" href="llm-deepdive-2-positions-rag-kv-quant.html">2. RoPE, RAG &amp; KV</a>
+          <a class="j-pill" href="neuron-to-attention.html">⚡ Neuron → Attn</a>
+          <a class="j-pill" href="llm-deepdive-3-multi-head-attention.html">3. Q/K/V &amp; Block</a>
+          <a class="j-pill" href="llm-deepdive-4-decoding.html">4. Decoding</a>
+          <a class="j-pill" href="llm-deepdive-5-finetuning-lora.html" style="border-color:var(--amber); color:var(--amber);">5. Fine-Tuning &amp; LoRA</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="llm-deepdive-4-decoding.html">← Part 4: Decoding</a>
+      <a class="btn primary" href="blog.html">Back to All Tracks →</a>
+    </div>
+
+    <footer>
+      Deep Dive into LLMs • Part 5 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    let dim = 4096;
+    const rSlider = document.getElementById("rSlider");
+    const rVal = document.getElementById("rVal");
+    const fullParams = document.getElementById("fullParams");
+    const loraParams = document.getElementById("loraParams");
+    const savedPct = document.getElementById("savedPct");
+    const loraStatus = document.getElementById("loraStatus");
+    const loraB = document.getElementById("loraB");
+    const loraA = document.getElementById("loraA");
+
+    function fmt(n) {
+      if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+      if (n >= 1e3) return (n / 1e3).toFixed(0) + "K";
+      return String(n);
+    }
+
+    function render() {
+      const r = parseInt(rSlider.value, 10);
+      rVal.textContent = String(r);
+
+      const full = dim * dim;
+      const lora = 2 * dim * r;
+      const frac = (lora / full) * 100;
+      const saved = 100 - frac;
+
+      fullParams.textContent = fmt(full);
+      loraParams.textContent = fmt(lora);
+      savedPct.textContent = saved.toFixed(1) + "%";
+      loraStatus.textContent = `LoRA trains just ${frac.toFixed(2)}% of this matrix (${fmt(lora)} vs ${fmt(full)} weights) — tiny adapters you can train cheaply and swap in seconds!`;
+
+      // Subtle thickness animation on A & B rectangles
+      const thick = 18 + (r / 64) * 34;
+      loraB.setAttribute("width", thick.toFixed(0));
+      loraA.setAttribute("height", thick.toFixed(0));
+      loraA.setAttribute("y", (82 - thick / 2).toFixed(0));
+    }
+
+    document.querySelectorAll("#dimPills .pill").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#dimPills .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        dim = parseInt(b.getAttribute("data-d"), 10);
+        render();
+      };
+    });
+
+    rSlider.addEventListener("input", render);
+    render();
+  </script>
+</body>
+</html>
