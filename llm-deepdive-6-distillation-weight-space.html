@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Dive into LLMs — Part 6: Distillation &amp; Weight-Space Updates</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.12), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(16, 185, 129, 0.15), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.34);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.05rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--amber), var(--mint));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .slider-row { margin: 10px 0 14px; }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .slider-row label strong { color: var(--amber); font-family: ui-monospace, Menlo, monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--emerald); cursor: pointer; }
+
+    .prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .p-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 56px;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.84rem;
+    }
+    .bar-bg {
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .mono { font-family: ui-monospace, Menlo, monospace; }
+
+    .ws-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .eq-box {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.84rem;
+      color: var(--amber);
+      background: rgba(0, 0, 0, 0.44);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin: 10px 0 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.02rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.87rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.84em;
+    }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 16px;
+      font-size: 0.93rem;
+    }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 760px) {
+      .ws-grid, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="llm-deepdive-5-finetuning-lora.html">← Part 5</a>
+      <a href="blog.html#llm-deep-dive">LLM Deep Dive</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Deep Dive into LLMs • Part 6</div>
+    <h1>Compressing &amp; Merging Brains: <span class="grad">Distillation &amp; Weight-Space Updates</span></h1>
+    <p class="lead">
+      You don't always need to train from scratch or run giant models. <strong>Model Distillation</strong> transfers knowledge from a huge Teacher into a fast Student — and <strong>Weight-Space Updates</strong> let you <em>add, average, or subtract</em> learned skills directly on the weights!
+    </p>
+
+    <!-- Section 1: Model Distillation -->
+    <section class="section">
+      <h2>1. Model Distillation (Teacher → Student)</h2>
+      <div class="card">
+        <div class="svg-box">
+          <svg viewBox="0 0 760 124" width="100%" aria-label="Knowledge distillation flow from huge Teacher model to compact Student model">
+            <line x1="214" y1="62" x2="262" y2="62" stroke="#fcd34d" stroke-width="2.2"/>
+            <polygon points="262,57 272,62 262,67" fill="#fcd34d"/>
+            <line x1="484" y1="62" x2="532" y2="62" stroke="#6ee7b7" stroke-width="2.2"/>
+            <polygon points="532,57 542,62 532,67" fill="#6ee7b7"/>
+
+            <rect x="18" y="24" width="196" height="76" rx="16" fill="#1b1a0c" stroke="#fcd34d" stroke-width="2"/>
+            <text x="116" y="54" text-anchor="middle" fill="#fcd34d" font-size="13" font-weight="700">Teacher (70B)</text>
+            <text x="116" y="74" text-anchor="middle" fill="#98aea6" font-size="10">Slow, expensive, super smart</text>
+
+            <rect x="274" y="24" width="210" height="76" rx="16" fill="#0d261f" stroke="#10b981" stroke-width="2"/>
+            <text x="379" y="54" text-anchor="middle" fill="#6ee7b7" font-size="12.5" font-weight="700">Soft Probabilities (T &gt; 1)</text>
+            <text x="379" y="74" text-anchor="middle" fill="#f3f7f5" font-size="10">cat 68% · tiger 20% · dog 9%</text>
+
+            <rect x="544" y="24" width="198" height="76" rx="16" fill="#0b1814" stroke="#6ee7b7" stroke-width="2"/>
+            <text x="643" y="54" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">Student (3B)</text>
+            <text x="643" y="74" text-anchor="middle" fill="#98aea6" font-size="10">Tiny, fast, runs on a laptop</text>
+          </svg>
+        </div>
+
+        <p style="color:var(--muted); margin-bottom:10px;">
+          A hard label only says <code>cat = 100%, everything else = 0%</code>. Raising the <strong>Distillation Temperature (T)</strong> reveals the Teacher's <em>"dark knowledge"</em> — showing the Student that a <strong>cat</strong> is way closer to a <strong>tiger</strong> than to a <strong>car</strong>!
+        </p>
+
+        <div class="slider-row">
+          <label><span>Distillation Temperature (T)</span><strong id="distTVal">2.5</strong></label>
+          <input type="range" id="distTSlider" min="1.0" max="6.0" step="0.25" value="2.5" />
+        </div>
+
+        <div class="prob-list" id="distProbList"></div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="mini" style="background:rgba(0,0,0,0.28);">
+            <div class="k">LOGIT DISTILLATION</div>
+            <h3>Match Soft Probabilities</h3>
+            <p>Student minimizes KL divergence between its output distribution and the Teacher's softened logits at every token.</p>
+          </div>
+          <div class="mini" style="background:rgba(0,0,0,0.28);">
+            <div class="k">DATA / TRACE DISTILLATION</div>
+            <h3>Learn From Teacher Replies</h3>
+            <p>Ask a giant frontier model to generate step-by-step reasoning traces, then fine-tune a small Student with SFT/LoRA on them.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Weight-Space Updates -->
+    <section class="section">
+      <h2>2. Weight-Space Updates &amp; Task Arithmetic</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Every fine-tuned model lives at a point <strong><code>θ</code></strong> in weight space. Subtract the starting base model to get a <strong>Task Vector</strong> (a pure skill direction): <code>ΔSkill = θ_tuned − θ_base</code>. Now mix skills directly with math — <strong>no retraining!</strong>
+        </p>
+
+        <div class="ws-grid">
+          <div class="svg-box" style="margin-bottom:0;">
+            <svg id="wsSvg" viewBox="0 0 360 280" width="100%" aria-label="Interactive 2D weight space task vector mixer">
+              <line x1="40" y1="236" x2="334" y2="236" stroke="rgba(148,163,184,0.24)"/>
+              <line x1="40" y1="24" x2="40" y2="236" stroke="rgba(148,163,184,0.24)"/>
+              <text x="188" y="264" text-anchor="middle" fill="#7c968d" font-size="10">Coding Skill Direction (ΔCoding)</text>
+              <text x="16" y="130" text-anchor="middle" fill="#7c968d" font-size="10" transform="rotate(-90 16 130)">Math Skill (ΔMath)</text>
+
+              <!-- Vector arrows from base -->
+              <line id="vecCode" x1="80" y1="200" x2="260" y2="190" stroke="#6ee7b7" stroke-width="2.5" stroke-dasharray="5 4"/>
+              <line id="vecMath" x1="80" y1="200" x2="104" y2="54" stroke="#7dd3fc" stroke-width="2.5" stroke-dasharray="5 4"/>
+              <line id="vecMerged" x1="80" y1="200" x2="182" y2="122" stroke="#fcd34d" stroke-width="3.2" stroke-linecap="round"/>
+
+              <!-- Anchor dots -->
+              <circle cx="80" cy="200" r="7" fill="#cbd5e1" stroke="#040807" stroke-width="2"/>
+              <text x="80" y="222" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="700">θ_base</text>
+
+              <circle cx="260" cy="190" r="6" fill="#6ee7b7"/>
+              <text x="274" y="182" fill="#6ee7b7" font-size="10" font-weight="700">+Coding</text>
+
+              <circle cx="104" cy="54" r="6" fill="#7dd3fc"/>
+              <text x="116" y="50" fill="#7dd3fc" font-size="10" font-weight="700">+Math</text>
+
+              <!-- Merged model point -->
+              <circle id="mergedRing" cx="182" cy="122" r="14" fill="rgba(252,211,77,0.20)"/>
+              <circle id="mergedDot" cx="182" cy="122" r="8" fill="#fcd34d" stroke="#040807" stroke-width="2"/>
+              <text id="mergedLbl" x="182" y="102" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700">θ_merged</text>
+            </svg>
+          </div>
+
+          <div>
+            <div class="eq-box" id="wsEq">θ_new = θ_base + 0.50·ΔCode + 0.50·ΔMath</div>
+
+            <div class="slider-row">
+              <label><span>Coding Vector Weight (α)</span><strong id="alphaVal">0.50</strong></label>
+              <input type="range" id="alphaSlider" min="-0.3" max="1.2" step="0.05" value="0.50" />
+            </div>
+            <div class="slider-row">
+              <label><span>Math Vector Weight (β)</span><strong id="betaVal">0.50</strong></label>
+              <input type="range" id="betaSlider" min="-0.3" max="1.2" step="0.05" value="0.50" />
+            </div>
+
+            <div class="prob-list">
+              <div class="p-row">
+                <strong style="color:var(--mint);">Coding</strong>
+                <div class="bar-bg"><div class="bar-fill" id="codeBar" style="width:70%; background:#6ee7b7;"></div></div>
+                <span class="mono" id="codePct" style="text-align:right; color:var(--mint);">70%</span>
+              </div>
+              <div class="p-row">
+                <strong style="color:var(--sky);">Math</strong>
+                <div class="bar-bg"><div class="bar-fill" id="mathBar" style="width:70%; background:#7dd3fc;"></div></div>
+                <span class="mono" id="mathPct" style="text-align:right; color:var(--sky);">70%</span>
+              </div>
+              <div class="p-row">
+                <strong style="color:var(--amber);">Stability</strong>
+                <div class="bar-bg"><div class="bar-fill" id="stabBar" style="width:88%; background:#fcd34d;"></div></div>
+                <span class="mono" id="stabPct" style="text-align:right; color:var(--amber);">88%</span>
+              </div>
+            </div>
+
+            <div class="status-box" id="wsStatus">
+              Balanced merge! Both skills improve while staying safely close to θ_base.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 3 Real Weight-Space Techniques -->
+    <section class="section">
+      <h2>3. Three Real Weight-Space Tricks Used Today</h2>
+      <div class="grid-3">
+        <div class="mini">
+          <div class="k">MODEL SOUP</div>
+          <h3>Weight Averaging</h3>
+          <p>Average weights of multiple checkpoints trained from the same base (<code>(W₁ + W₂ + W₃) / 3</code>) for smoother generalization at zero extra inference cost.</p>
+        </div>
+        <div class="mini">
+          <div class="k">TASK ARITHMETIC</div>
+          <h3>Add or Subtract Skills</h3>
+          <p>Add <code>+ΔSkill</code> to inject a capability — or even <code>−ΔToxic</code> to steer away from unwanted behavior directly in weight space!</p>
+        </div>
+        <div class="mini">
+          <div class="k">TIES / SLERP</div>
+          <h3>Smart Merging</h3>
+          <p>Resolves sign conflicts between two fine-tuned models before merging, preventing weights from canceling each other out.</p>
+        </div>
+      </div>
+      <div class="quote">
+        <strong>Why this connects to LoRA (Part 5):</strong> Every LoRA adapter <code>B · A</code> <em>is</em> literally a low-rank weight-space update <code>ΔW</code> — which is why you can merge, scale, or swap multiple LoRA adapters right on top of one frozen base model!
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="llm-deepdive-5-finetuning-lora.html">← Part 5: Fine-Tuning &amp; LoRA</a>
+      <a class="btn primary" href="blog.html#llm-deep-dive">Back to LLM Deep Dive →</a>
+    </div>
+
+    <footer>
+      Deep Dive into LLMs • Part 6 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // ---- Section 1: Distillation Temperature ----
+    const teacherLogits = [
+      { label: "cat",   z: 4.5, col: "#6ee7b7" },
+      { label: "tiger", z: 3.1, col: "#fcd34d" },
+      { label: "dog",   z: 2.3, col: "#7dd3fc" },
+      { label: "car",   z: -0.8, col: "#fb7185" }
+    ];
+
+    const distTSlider = document.getElementById("distTSlider");
+    const distTVal = document.getElementById("distTVal");
+    const distProbList = document.getElementById("distProbList");
+
+    function renderDist() {
+      const T = parseFloat(distTSlider.value);
+      distTVal.textContent = T.toFixed(2);
+      const scaled = teacherLogits.map((x) => x.z / T);
+      const m = Math.max(...scaled);
+      const exps = scaled.map((s) => Math.exp(s - m));
+      const sum = exps.reduce((a, b) => a + b, 0);
+
+      distProbList.innerHTML = teacherLogits.map((x, i) => {
+        const pct = (exps[i] / sum) * 100;
+        return `
+          <div class="p-row">
+            <strong style="color:${x.col};">${x.label}</strong>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${x.col};"></div></div>
+            <span class="mono" style="text-align:right; color:${x.col};">${pct.toFixed(1)}%</span>
+          </div>
+        `;
+      }).join("");
+    }
+    distTSlider.addEventListener("input", renderDist);
+    renderDist();
+
+    // ---- Section 2: Weight-Space Task Vector Mixer ----
+    const alphaSlider = document.getElementById("alphaSlider");
+    const betaSlider = document.getElementById("betaSlider");
+    const alphaVal = document.getElementById("alphaVal");
+    const betaVal = document.getElementById("betaVal");
+    const wsEq = document.getElementById("wsEq");
+    const vecMerged = document.getElementById("vecMerged");
+    const mergedDot = document.getElementById("mergedDot");
+    const mergedRing = document.getElementById("mergedRing");
+    const mergedLbl = document.getElementById("mergedLbl");
+    const codeBar = document.getElementById("codeBar");
+    const codePct = document.getElementById("codePct");
+    const mathBar = document.getElementById("mathBar");
+    const mathPct = document.getElementById("mathPct");
+    const stabBar = document.getElementById("stabBar");
+    const stabPct = document.getElementById("stabPct");
+    const wsStatus = document.getElementById("wsStatus");
+
+    const basePt = { x: 80, y: 200 };
+    const dCode = { x: 180, y: -10 };
+    const dMath = { x: 24, y: -146 };
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function renderWs() {
+      const a = parseFloat(alphaSlider.value);
+      const b = parseFloat(betaSlider.value);
+      alphaVal.textContent = a.toFixed(2);
+      betaVal.textContent = b.toFixed(2);
+      const fmtS = (v) => (v >= 0 ? "+ " : "− ") + Math.abs(v).toFixed(2);
+      wsEq.textContent = `θ_new = θ_base ${fmtS(a)}·ΔCode ${fmtS(b)}·ΔMath`;
+
+      const mx = clamp(basePt.x + a * dCode.x + b * dMath.x, 30, 336);
+      const my = clamp(basePt.y + a * dCode.y + b * dMath.y, 26, 232);
+
+      vecMerged.setAttribute("x2", mx.toFixed(1));
+      vecMerged.setAttribute("y2", my.toFixed(1));
+      mergedDot.setAttribute("cx", mx.toFixed(1));
+      mergedDot.setAttribute("cy", my.toFixed(1));
+      mergedRing.setAttribute("cx", mx.toFixed(1));
+      mergedRing.setAttribute("cy", my.toFixed(1));
+      mergedLbl.setAttribute("x", mx.toFixed(1));
+      mergedLbl.setAttribute("y", Math.max(20, my - 16).toFixed(1));
+
+      const codeScore = clamp(Math.round(45 + a * 52 - Math.max(0, b - 0.85) * 18), 5, 99);
+      const mathScore = clamp(Math.round(42 + b * 55 - Math.max(0, a - 0.85) * 18), 5, 99);
+      const dist = Math.hypot(a, b);
+      const stabScore = clamp(Math.round(100 - Math.max(0, dist - 0.6) * 52), 15, 99);
+
+      codeBar.style.width = codeScore + "%";
+      codePct.textContent = codeScore + "%";
+      mathBar.style.width = mathScore + "%";
+      mathPct.textContent = mathScore + "%";
+      stabBar.style.width = stabScore + "%";
+      stabPct.textContent = stabScore + "%";
+
+      if (a < 0 || b < 0) {
+        wsStatus.textContent = "Negative weight! You're subtracting a skill direction (unlearning / steering away).";
+      } else if (dist > 1.25) {
+        wsStatus.textContent = "Too far from θ_base — pushing weights too aggressively can hurt stability & coherence!";
+      } else {
+        wsStatus.textContent = "Balanced merge! Both skills improve while staying safely close to θ_base.";
+      }
+    }
+
+    alphaSlider.addEventListener("input", renderWs);
+    betaSlider.addEventListener("input", renderWs);
+    renderWs();
+  </script>
+</body>
+</html>
