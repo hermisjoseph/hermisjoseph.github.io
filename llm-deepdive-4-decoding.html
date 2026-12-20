@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Dive into LLMs — Part 4: Decoding (Temperature, Top-K &amp; Top-P)</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.12), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(16, 185, 129, 0.15), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.34);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.05rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--amber), var(--mint));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .recap {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 20px;
+      margin-bottom: 34px;
+      font-size: 0.92rem;
+      color: #dbe6e1;
+    }
+    .recap strong { color: var(--mint); }
+
+    .section {
+      margin: 42px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .prompt-box {
+      background: rgba(0, 0, 0, 0.40);
+      border: 1px solid rgba(252, 211, 77, 0.32);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 1.08rem;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .picked-tok {
+      padding: 2px 10px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      font-family: ui-monospace, Menlo, monospace;
+      font-weight: 700;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .pill:hover { border-color: var(--mint); color: #fff; }
+    .pill.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .s-card {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(110, 231, 183, 0.16);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .s-card label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .s-card label strong { color: var(--amber); font-family: ui-monospace, Menlo, monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--emerald); cursor: pointer; }
+    .s-hint { font-size: 0.72rem; color: #7c968d; margin-top: 4px; }
+
+    .prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .p-row {
+      display: grid;
+      grid-template-columns: 82px 62px 1fr 58px;
+      gap: 10px;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+      font-size: 0.85rem;
+    }
+    .p-row.cut {
+      opacity: 0.34;
+    }
+    .p-row.chosen {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .mono { font-family: ui-monospace, Menlo, monospace; }
+    .bar-bg {
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.22s ease;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .action-btn {
+      padding: 10px 18px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(11, 24, 20, 0.9);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .action-btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    .status-box {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.02rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.87rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.84em;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 740px) {
+      .sliders-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .p-row { grid-template-columns: 74px 50px 1fr 48px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="llm-deepdive-3-multi-head-attention.html">← Part 3</a>
+      <a href="blog.html#llm-deep-dive">LLM Deep Dive</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Deep Dive into LLMs • Part 4</div>
+    <h1>Choosing the Next Word: <span class="grad">Temperature, Top-K &amp; Top-P</span></h1>
+    <p class="lead">
+      After all 32+ Transformer blocks finish, the model doesn't pick a single word automatically — it outputs a score (<strong>logit</strong>) for every token in its vocabulary. <strong>Decoding settings</strong> decide whether the AI plays it safe or gets creative.
+    </p>
+
+    <div class="recap">
+      <strong>Quick Recap:</strong>
+      After <code>Attention + FFN</code> produces <code>x_out</code> (Part 3), one final linear layer (<code>lm_head</code>) scores all ~100K vocabulary tokens. Now we turn those raw scores into probabilities and <strong>sample 1 next token</strong>.
+    </div>
+
+    <!-- Section 1: Interactive Sampler -->
+    <section class="section">
+      <h2>1. Interactive Next-Token Sampler</h2>
+      <div class="card">
+        <div class="prompt-box">
+          <span>"The quick brown fox jumped over the</span>
+          <span class="picked-tok" id="pickedTok">___</span>
+          <span>"</span>
+        </div>
+
+        <div class="preset-row">
+          <button class="pill" data-t="0.1" data-k="1" data-p="1.0">Greedy (T=0.1, K=1)</button>
+          <button class="pill active" data-t="0.8" data-k="8" data-p="0.9">Balanced (T=0.8, P=0.9)</button>
+          <button class="pill" data-t="1.2" data-k="8" data-p="0.95">Creative (T=1.2, P=0.95)</button>
+          <button class="pill" data-t="1.9" data-k="8" data-p="1.0">Unhinged (T=1.9)</button>
+        </div>
+
+        <div class="sliders-grid">
+          <div class="s-card">
+            <label><span>Temperature (T)</span><strong id="tVal">0.80</strong></label>
+            <input type="range" id="tSlider" min="0.1" max="2.0" step="0.05" value="0.8" />
+            <div class="s-hint">Lower = sharper &amp; safer · Higher = flatter</div>
+          </div>
+          <div class="s-card">
+            <label><span>Top-K</span><strong id="kVal">8</strong></label>
+            <input type="range" id="kSlider" min="1" max="8" step="1" value="8" />
+            <div class="s-hint">Keep only the K highest tokens</div>
+          </div>
+          <div class="s-card">
+            <label><span>Top-P (Nucleus)</span><strong id="pVal">0.90</strong></label>
+            <input type="range" id="pSlider" min="0.2" max="1.0" step="0.05" value="0.9" />
+            <div class="s-hint">Keep smallest set summing to P</div>
+          </div>
+        </div>
+
+        <div class="prob-list" id="probList"></div>
+
+        <div class="action-row">
+          <button class="action-btn primary" id="sampleBtn">🎲 Sample Next Token</button>
+          <div class="status-box" id="statusBox">
+            Click "Sample Next Token" to roll the dice on the active (highlighted) tokens!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: 4 Core Terms -->
+    <section class="section">
+      <h2>2. The 4 Decoding Controls</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">LOGITS</div>
+          <h3>Raw Unscaled Scores</h3>
+          <p>The raw numbers coming out of the final layer before Softmax. Higher logit = model thinks this token fits better.</p>
+        </div>
+        <div class="mini">
+          <div class="k">TEMPERATURE (T)</div>
+          <h3><code>softmax(logits ÷ T)</code></h3>
+          <p>Dividing by a tiny <code>T</code> (e.g. <code>0.2</code>) exaggerates the winner. Dividing by a big <code>T</code> (e.g. <code>1.6</code>) flattens scores so weird words get a chance.</p>
+        </div>
+        <div class="mini">
+          <div class="k">TOP-K</div>
+          <h3>Hard Count Cutoff</h3>
+          <p>Keeps only the top <code>K</code> candidate tokens (e.g. <code>K=40</code>) and throws out the noisy long tail of 100,000 unlikely tokens.</p>
+        </div>
+        <div class="mini">
+          <div class="k">TOP-P (NUCLEUS)</div>
+          <h3>Adaptive Probability Cutoff</h3>
+          <p>Instead of a fixed count, keeps just enough top tokens to reach probability <code>P</code> (e.g. <code>0.90</code>). Adapts automatically to certainty!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Cheat Sheet -->
+    <section class="section">
+      <h2>3. Practical Cheat Sheet</h2>
+      <div class="grid-3">
+        <div class="mini">
+          <div class="k">T = 0.0 – 0.3</div>
+          <h3>Code, Math &amp; Extraction</h3>
+          <p>Best when there is one right answer — JSON output, factual Q&amp;A, classification, and debugging.</p>
+        </div>
+        <div class="mini">
+          <div class="k">T = 0.6 – 0.8</div>
+          <h3>Everyday Chat</h3>
+          <p>Natural, varied phrasing that stays accurate and avoids robotic repetition.</p>
+        </div>
+        <div class="mini">
+          <div class="k">T = 1.0+</div>
+          <h3>Brainstorming &amp; Stories</h3>
+          <p>Creative writing and idea generation — just pair with <code>Top-P ≈ 0.9–0.95</code> so grammar stays coherent.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="llm-deepdive-3-multi-head-attention.html">← Part 3: Multi-Head Attention</a>
+      <a class="btn primary" href="blog.html#llm-deep-dive">Back to LLM Deep Dive →</a>
+    </div>
+
+    <footer>
+      Deep Dive into LLMs • Part 4 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    const candidates = [
+      { tok: "lazy",    logit: 4.2 },
+      { tok: "fence",   logit: 3.8 },
+      { tok: "dog",     logit: 3.2 },
+      { tok: "log",     logit: 2.5 },
+      { tok: "stream",  logit: 1.9 },
+      { tok: "sleepy",  logit: 1.4 },
+      { tok: "moon",    logit: 0.6 },
+      { tok: "toaster", logit: -0.2 }
+    ];
+
+    const tSlider = document.getElementById("tSlider");
+    const kSlider = document.getElementById("kSlider");
+    const pSlider = document.getElementById("pSlider");
+    const tVal = document.getElementById("tVal");
+    const kVal = document.getElementById("kVal");
+    const pVal = document.getElementById("pVal");
+    const probList = document.getElementById("probList");
+    const pickedTok = document.getElementById("pickedTok");
+    const statusBox = document.getElementById("statusBox");
+    const sampleBtn = document.getElementById("sampleBtn");
+
+    let activeDist = [];
+    let lastPicked = null;
+
+    function computeDist(T, K, P) {
+      const scaled = candidates.map((c) => c.logit / T);
+      const maxS = Math.max(...scaled);
+      const exps = scaled.map((s) => Math.exp(s - maxS));
+      const sumE = exps.reduce((a, b) => a + b, 0);
+      const baseProbs = exps.map((e) => e / sumE);
+
+      // Apply Top-K first
+      let rows = candidates.map((c, i) => ({
+        tok: c.tok,
+        logit: c.logit,
+        rawProb: baseProbs[i],
+        kept: i < K
+      }));
+
+      // Re-normalize after Top-K
+      const sumK = rows.filter((r) => r.kept).reduce((s, r) => s + r.rawProb, 0) || 1;
+      rows.forEach((r) => { r.pAfterK = r.kept ? r.rawProb / sumK : 0; });
+
+      // Apply Top-P (nucleus) cumulatively
+      let cum = 0;
+      rows.forEach((r, idx) => {
+        if (!r.kept) return;
+        if (idx === 0 || cum < P) {
+          cum += r.pAfterK;
+        } else {
+          r.kept = false;
+        }
+      });
+
+      const sumFinal = rows.filter((r) => r.kept).reduce((s, r) => s + r.pAfterK, 0) || 1;
+      rows.forEach((r) => { r.finalProb = r.kept ? r.pAfterK / sumFinal : 0; });
+      return rows;
+    }
+
+    function render() {
+      const T = parseFloat(tSlider.value);
+      const K = parseInt(kSlider.value, 10);
+      const P = parseFloat(pSlider.value);
+
+      tVal.textContent = T.toFixed(2);
+      kVal.textContent = String(K);
+      pVal.textContent = P.toFixed(2);
+
+      activeDist = computeDist(T, K, P);
+      const keptCount = activeDist.filter((r) => r.kept).length;
+
+      probList.innerHTML = activeDist.map((r) => {
+        const pct = Math.round(r.finalProb * 1000) / 10;
+        const barW = Math.min(100, pct);
+        const isChosen = lastPicked === r.tok;
+        return `
+          <div class="p-row ${r.kept ? "" : "cut"} ${isChosen ? "chosen" : ""}">
+            <strong style="color:${isChosen ? "var(--amber)" : r.kept ? "#f3f7f5" : "var(--muted)"};">${r.tok}</strong>
+            <span class="mono" style="font-size:0.74rem; color:var(--muted);">z=${r.logit.toFixed(1)}</span>
+            <div class="bar-bg">
+              <div class="bar-fill" style="width:${barW}%; background:${isChosen ? "#fcd34d" : r.kept ? "linear-gradient(90deg,var(--emerald),var(--amber))" : "#475569"};"></div>
+            </div>
+            <span class="mono" style="text-align:right; color:${r.kept ? "var(--mint)" : "var(--muted)"};">${r.kept ? pct.toFixed(1) + "%" : "cut"}</span>
+          </div>
+        `;
+      }).join("");
+
+      if (!lastPicked) {
+        statusBox.textContent = `${keptCount} of 8 tokens active after Top-K & Top-P filtering. Click "Sample Next Token"!`;
+      }
+    }
+
+    sampleBtn.onclick = () => {
+      let r = Math.random();
+      let pick = activeDist.find((x) => x.kept) || activeDist[0];
+      for (const item of activeDist) {
+        if (!item.kept) continue;
+        r -= item.finalProb;
+        if (r <= 0) { pick = item; break; }
+      }
+      lastPicked = pick.tok;
+      pickedTok.textContent = pick.tok;
+      statusBox.textContent = `Sampled "${pick.tok}" (${(pick.finalProb * 100).toFixed(1)}% chance under current settings)!`;
+      render();
+    };
+
+    document.querySelectorAll(".preset-row .pill").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll(".preset-row .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        tSlider.value = b.getAttribute("data-t");
+        kSlider.value = b.getAttribute("data-k");
+        pSlider.value = b.getAttribute("data-p");
+        lastPicked = null;
+        render();
+      };
+    });
+
+    [tSlider, kSlider, pSlider].forEach((el) => {
+      el.addEventListener("input", () => {
+        document.querySelectorAll(".preset-row .pill").forEach((x) => x.classList.remove("active"));
+        lastPicked = null;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
