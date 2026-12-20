@@ -278,6 +278,35 @@
       border-top: 1px solid var(--border);
     }
 
+    /* Comparison Table */
+    .cmp-wrap {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.30);
+    }
+    table.cmp {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      min-width: 600px;
+    }
+    table.cmp th, table.cmp td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid rgba(110, 231, 183, 0.12);
+      vertical-align: top;
+    }
+    table.cmp th {
+      color: var(--amber);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    table.cmp tr:last-child td { border-bottom: none; }
+    table.cmp td:first-child { font-weight: 700; color: var(--mint); white-space: nowrap; }
+
     @media (max-width: 760px) {
       .ws-grid, .grid-3, .grid-2 { grid-template-columns: 1fr; }
     }
@@ -448,6 +477,72 @@
       </div>
       <div class="quote">
         <strong>Why this connects to LoRA (Part 5):</strong> Every LoRA adapter <code>B · A</code> <em>is</em> literally a low-rank weight-space update <code>ΔW</code> — which is why you can merge, scale, or swap multiple LoRA adapters right on top of one frozen base model!
+      </div>
+    </section>
+
+    <!-- Section 4: Side-by-Side Comparison & Simple Examples -->
+    <section class="section" id="compare">
+      <h2>4. Fine-Tuning vs. Distillation vs. Weight-Space Updates</h2>
+      <div class="cmp-wrap">
+        <table class="cmp">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>What You Train From</th>
+              <th>Needs Gradient Descent?</th>
+              <th>Changes Model Size?</th>
+              <th>Main Goal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Fine-Tuning<br/><span style="color:var(--muted); font-weight:400; font-size:0.78rem;">(Full / LoRA / QLoRA)</span></td>
+              <td>Your own labeled dataset (Q&amp;A, pairs, classes)</td>
+              <td>Yes (updates weights or A/B adapters)</td>
+              <td>No (same size; LoRA adds tiny KB–MB adapters)</td>
+              <td>Teach a <strong>new skill, style, or task</strong></td>
+            </tr>
+            <tr>
+              <td>Model Distillation<br/><span style="color:var(--muted); font-weight:400; font-size:0.78rem;">(Teacher → Student)</span></td>
+              <td>A giant <strong>Teacher model's</strong> soft probabilities or answers</td>
+              <td>Yes (trains the smaller Student)</td>
+              <td><strong>Yes!</strong> Big 70B → small 3B–8B</td>
+              <td>Make a model <strong>much smaller &amp; faster</strong></td>
+            </tr>
+            <tr>
+              <td>Weight-Space Update<br/><span style="color:var(--muted); font-weight:400; font-size:0.78rem;">(Soup / Task Arithmetic)</span></td>
+              <td>Already-trained model weights (<code>W₁, W₂, ΔW</code>)</td>
+              <td><strong>No!</strong> Pure math on weights</td>
+              <td>No (same architecture)</td>
+              <td><strong>Combine, balance, or subtract</strong> skills in seconds</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-3" style="margin-top:16px;">
+        <div class="mini" style="border-color:rgba(110,231,183,0.34);">
+          <div class="k">EXAMPLE 1 • FINE-TUNING</div>
+          <h3>The Legal Email Assistant</h3>
+          <p>Take an open 8B LLM and LoRA-train it on 1,000 real contract-review examples so it always replies in your firm's exact bullet format.</p>
+        </div>
+        <div class="mini" style="border-color:rgba(252,211,77,0.34);">
+          <div class="k">EXAMPLE 2 • DISTILLATION</div>
+          <h3>Smart Phone-Sized Tutor</h3>
+          <p>Use a slow 70B Teacher to generate soft probabilities &amp; step-by-step math explanations, then train a tiny 3B Student that runs offline on a phone.</p>
+        </div>
+        <div class="mini" style="border-color:rgba(125,211,252,0.34);">
+          <div class="k">EXAMPLE 3 • WEIGHT UPDATE</div>
+          <h3>Zero-Training Skill Mashup</h3>
+          <p>Take a <code>Base</code> model, add <code>+0.5 × ΔCoding</code> and <code>+0.5 × ΔMath</code> (or average 3 checkpoints into a Model Soup) — done in 10 seconds with <strong>no GPU training</strong>!</p>
+        </div>
+      </div>
+
+      <div class="quote">
+        <strong>1-line memory trick:</strong><br/>
+        • <strong>Fine-Tuning</strong> = <em>"Teach this model from new examples."</em><br/>
+        • <strong>Distillation</strong> = <em>"Shrink a genius teacher into a fast student."</em><br/>
+        • <strong>Weight-Space Update</strong> = <em>"Do math directly on already-trained weights (no training loop!)."</em>
       </div>
     </section>
 
