@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI From Zero — Lesson 5: Classification &amp; ROC-AUC</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --rose: #fb7185;
+      --slate: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 62ch;
+      margin-bottom: 42px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .slider-row { margin: 18px 0 12px; }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .slider-row label strong { color: var(--amber); font-family: ui-monospace, Menlo, monospace; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .preset-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+    .preset-btn:hover { border-color: var(--mint); color: #fff; }
+    .preset-btn.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--mint);
+      color: var(--mint);
+    }
+
+    /* Confusion + ROC row */
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-top: 10px;
+    }
+
+    .cm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .cm-cell {
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.34);
+    }
+    .cm-cell .tag {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .cm-cell .num {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.48rem;
+      font-weight: 700;
+      margin: 2px 0;
+    }
+    .cm-cell .desc { font-size: 0.76rem; color: var(--muted); }
+    .cm-tp { border-color: rgba(110, 231, 183, 0.38); }
+    .cm-tp .tag, .cm-tp .num { color: var(--mint); }
+    .cm-fp { border-color: rgba(252, 211, 77, 0.38); }
+    .cm-fp .tag, .cm-fp .num { color: var(--amber); }
+    .cm-fn { border-color: rgba(251, 113, 133, 0.38); }
+    .cm-fn .tag, .cm-fn .num { color: var(--rose); }
+    .cm-tn .tag, .cm-tn .num { color: #cbd5e1; }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .stat {
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat .label {
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat .val {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 3px;
+    }
+    .stat .val.mint { color: var(--mint); }
+    .stat .val.amber { color: var(--amber); }
+
+    .status-box {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+    }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.84em;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 760px) {
+      .split-2, .grid-2 { grid-template-columns: 1fr; }
+      .metrics-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="lesson4-generalization-overfitting.html">← Lesson 4</a>
+      <a href="blog.html">All Posts</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">AI From Zero • Lesson 5</div>
+    <h1>Drawing the Line: <span class="grad">Classification, Thresholds &amp; ROC-AUC</span></h1>
+    <p class="lead">
+      A classifier rarely spits out a hard "YES" or "NO" — it outputs a <strong>probability between 0 and 1</strong>. Where you place the cutoff line changes <em>everything</em> about which mistakes your model makes.
+    </p>
+
+    <!-- Section 1: Interactive Threshold Explorer -->
+    <section class="section">
+      <h2>1. Slide the Decision Threshold</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Suppose a <strong>spam filter</strong> scored 24 emails: <strong>12 real Spam</strong> (top row) and <strong>12 Not-Spam</strong> (bottom row). Any email scoring <strong>at or above</strong> the golden cutoff line gets flagged as Spam. Slide it left or right to see the Precision vs. Recall trade-off!
+        </p>
+
+        <div class="svg-box">
+          <svg id="dotPlot" viewBox="0 0 760 176" width="100%" aria-label="Interactive probability threshold explorer for spam classification">
+            <!-- Predicted background zones -->
+            <rect id="zoneNeg" x="64" y="20" width="320" height="122" fill="rgba(100,116,139,0.08)" rx="8"/>
+            <rect id="zonePos" x="384" y="20" width="340" height="122" fill="rgba(16,185,129,0.09)" rx="8"/>
+
+            <!-- Zone labels -->
+            <text x="150" y="15" fill="#98aea6" font-size="10" font-weight="600">PREDICTED: NOT SPAM</text>
+            <text x="615" y="15" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="600">PREDICTED: SPAM</text>
+
+            <!-- Row dividers -->
+            <line x1="64" y1="81" x2="724" y2="81" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 4"/>
+            <text x="56" y="57" text-anchor="end" fill="#f3f7f5" font-size="11" font-weight="700">Spam</text>
+            <text x="56" y="116" text-anchor="end" fill="#98aea6" font-size="11" font-weight="600">Not</text>
+
+            <!-- Axis ticks -->
+            <line x1="64" y1="146" x2="724" y2="146" stroke="rgba(148,163,184,0.32)" stroke-width="1.2"/>
+            <text x="64" y="164" text-anchor="middle" fill="#7c968d" font-size="10">0.0</text>
+            <text x="196" y="164" text-anchor="middle" fill="#7c968d" font-size="10">0.2</text>
+            <text x="328" y="164" text-anchor="middle" fill="#7c968d" font-size="10">0.4</text>
+            <text x="460" y="164" text-anchor="middle" fill="#7c968d" font-size="10">0.6</text>
+            <text x="592" y="164" text-anchor="middle" fill="#7c968d" font-size="10">0.8</text>
+            <text x="724" y="164" text-anchor="middle" fill="#7c968d" font-size="10">1.0</text>
+
+            <!-- Dots layer -->
+            <g id="dotsLayer"></g>
+
+            <!-- Threshold line -->
+            <line id="threshLine" x1="394" y1="18" x2="394" y2="148" stroke="#fcd34d" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <text id="threshTag" x="394" y="172" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">t = 0.50</text>
+          </svg>
+          <div class="legend">
+            <span><i class="swatch" style="background:#6ee7b7;"></i> TP (caught spam)</span>
+            <span><i class="swatch" style="background:#fcd34d;"></i> FP (false alarm)</span>
+            <span><i class="swatch" style="background:#fb7185;"></i> FN (missed spam)</span>
+            <span><i class="swatch" style="background:#94a3b8;"></i> TN (clean email kept)</span>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <label><span>Decision Threshold (t)</span><strong id="tVal">0.50</strong></label>
+          <input type="range" id="tSlider" min="0.05" max="0.95" step="0.01" value="0.50" />
+        </div>
+
+        <div class="preset-row">
+          <button class="preset-btn" data-t="0.25">Catch Everything (0.25)</button>
+          <button class="preset-btn active" data-t="0.50">Balanced (0.50)</button>
+          <button class="preset-btn" data-t="0.80">Super Strict (0.80)</button>
+        </div>
+
+        <div class="split-2">
+          <div>
+            <div class="cm-grid">
+              <div class="cm-cell cm-tp">
+                <div class="tag">True Positive (TP)</div>
+                <div class="num" id="cmTP">0</div>
+                <div class="desc">Real spam flagged</div>
+              </div>
+              <div class="cm-cell cm-fp">
+                <div class="tag">False Positive (FP)</div>
+                <div class="num" id="cmFP">0</div>
+                <div class="desc">Good email flagged</div>
+              </div>
+              <div class="cm-cell cm-fn">
+                <div class="tag">False Negative (FN)</div>
+                <div class="num" id="cmFN">0</div>
+                <div class="desc">Spam slipped through</div>
+              </div>
+              <div class="cm-cell cm-tn">
+                <div class="tag">True Negative (TN)</div>
+                <div class="num" id="cmTN">0</div>
+                <div class="desc">Good email kept safe</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="svg-box">
+            <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); margin-bottom:4px; padding:0 4px;">
+              <span>ROC Curve (All Thresholds)</span>
+              <strong style="color:var(--amber);" id="aucMini">AUC = —</strong>
+            </div>
+            <svg id="rocSvg" viewBox="0 0 280 212" width="100%" aria-label="ROC curve with moving threshold marker">
+              <!-- Axes -->
+              <line x1="42" y1="176" x2="256" y2="176" stroke="rgba(148,163,184,0.3)" stroke-width="1.4"/>
+              <line x1="42" y1="18" x2="42" y2="176" stroke="rgba(148,163,184,0.3)" stroke-width="1.4"/>
+
+              <!-- Diagonal random baseline -->
+              <line x1="42" y1="176" x2="256" y2="18" stroke="rgba(148,163,184,0.32)" stroke-dasharray="4 4" stroke-width="1.2"/>
+
+              <!-- Area under curve fill -->
+              <path id="rocArea" fill="rgba(16,185,129,0.13)"/>
+              <!-- Curve line -->
+              <path id="rocLine" fill="none" stroke="#10b981" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+
+              <!-- Current threshold marker -->
+              <circle id="rocDotRing" cx="100" cy="60" r="10" fill="rgba(252,211,77,0.22)"/>
+              <circle id="rocDot" cx="100" cy="60" r="5.5" fill="#fcd34d" stroke="#040807" stroke-width="1.5"/>
+
+              <text x="149" y="201" text-anchor="middle" fill="#98aea6" font-size="10">False Positive Rate (FPR)</text>
+              <text x="14" y="98" text-anchor="middle" fill="#98aea6" font-size="10" transform="rotate(-90 14 98)">True Positive Rate (Recall)</text>
+              <text x="42" y="189" text-anchor="middle" fill="#7c968d" font-size="9">0</text>
+              <text x="256" y="189" text-anchor="middle" fill="#7c968d" font-size="9">1</text>
+              <text x="36" y="179" text-anchor="end" fill="#7c968d" font-size="9">0</text>
+              <text x="36" y="22" text-anchor="end" fill="#7c968d" font-size="9">1</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="metrics-row">
+          <div class="stat">
+            <div class="label">Precision</div>
+            <div class="val mint" id="precVal">—</div>
+          </div>
+          <div class="stat">
+            <div class="label">Recall</div>
+            <div class="val mint" id="recVal">—</div>
+          </div>
+          <div class="stat">
+            <div class="label">Accuracy</div>
+            <div class="val" id="accVal">—</div>
+          </div>
+          <div class="stat">
+            <div class="label">ROC-AUC</div>
+            <div class="val amber" id="aucVal">—</div>
+          </div>
+        </div>
+
+        <div class="status-box" id="statusBox">
+          Notice how ROC-AUC stays constant even when you slide the threshold — it grades the model's ranking quality across every cutoff at once!
+        </div>
+
+        <div class="quote">
+          <strong>Aha moment:</strong> Choosing a threshold is a <strong>product decision, not a math law</strong>. A cancer screen prefers high <em>Recall</em> (don't miss real cases). A spam filter often prefers high <em>Precision</em> (don't throw away your boss's email!).
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: 4 Core Words -->
+    <section class="section">
+      <h2>2. The 4 Words You Just Learned</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">THRESHOLD (t)</div>
+          <h3>The Decision Cutoff</h3>
+          <p>The probability score where "maybe" turns into "yes". Lowering <code>t</code> catches more positives but creates more false alarms.</p>
+        </div>
+        <div class="mini">
+          <div class="k">PRECISION</div>
+          <h3>When It Says Yes, Is It Right?</h3>
+          <p><code>TP / (TP + FP)</code>. High precision means very few false alarms — crucial when falsely flagging something is costly.</p>
+        </div>
+        <div class="mini">
+          <div class="k">RECALL</div>
+          <h3>Of All Real Positives, How Many Found?</h3>
+          <p><code>TP / (TP + FN)</code>. High recall means very few missed cases — crucial when missing a real positive is risky.</p>
+        </div>
+        <div class="mini">
+          <div class="k">ROC-AUC</div>
+          <h3>The Ranking Score (0.5 → 1.0)</h3>
+          <p>Measures how cleanly the model ranks real positives above real negatives across <strong>every threshold</strong>. <code>0.50</code> is a coin flip; <code>1.00</code> is perfect.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Key Takeaway -->
+    <section class="section">
+      <div class="card" style="text-align:center;">
+        <h2 style="margin-bottom:8px;">3. Key Takeaway</h2>
+        <p style="color:var(--muted); max-width:58ch; margin:0 auto;">
+          <strong>Accuracy alone can lie</strong> when data is imbalanced (a model that always guesses "not spam" still looks 99% accurate if only 1% of email is spam). Pair <strong>Precision</strong>, <strong>Recall</strong>, and <strong>ROC-AUC</strong> to see the full truth.
+        </p>
+        <p style="color:var(--amber); margin-top:12px; font-size:0.9rem;">
+          Coming next: <strong>Lesson 6 — Embeddings, Feed-Forward Networks &amp; Transformers (How LLMs Work)</strong>
+        </p>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="lesson4-generalization-overfitting.html">← Lesson 4: Overfitting</a>
+      <a class="btn primary" href="blog.html">Back to All Posts →</a>
+    </div>
+
+    <footer>
+      AI From Zero • Lesson 5 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // 12 actual positives (Spam), 12 actual negatives (Not Spam)
+    const items = [
+      // Spam (y = 1)
+      { p: 0.94, y: 1, row: -12 }, { p: 0.89, y: 1, row: 8 },
+      { p: 0.84, y: 1, row: -6 },  { p: 0.78, y: 1, row: 11 },
+      { p: 0.73, y: 1, row: -14 }, { p: 0.68, y: 1, row: 4 },
+      { p: 0.62, y: 1, row: -9 },  { p: 0.56, y: 1, row: 12 },
+      { p: 0.49, y: 1, row: -4 },  { p: 0.43, y: 1, row: 9 },
+      { p: 0.34, y: 1, row: -11 }, { p: 0.22, y: 1, row: 5 },
+      // Not Spam (y = 0)
+      { p: 0.75, y: 0, row: -8 },  { p: 0.60, y: 0, row: 10 },
+      { p: 0.52, y: 0, row: -10 }, { p: 0.46, y: 0, row: 6 },
+      { p: 0.41, y: 0, row: -13 }, { p: 0.36, y: 0, row: 11 },
+      { p: 0.31, y: 0, row: -5 },  { p: 0.26, y: 0, row: 8 },
+      { p: 0.19, y: 0, row: -11 }, { p: 0.15, y: 0, row: 6 },
+      { p: 0.11, y: 0, row: -6 },  { p: 0.06, y: 0, row: 10 }
+    ];
+
+    const X0 = 64, X1 = 724;
+    const mapX = (p) => X0 + p * (X1 - X0);
+
+    // Exact ROC-AUC via Mann-Whitney U (tie-averaged)
+    function computeAUC(data) {
+      const pos = data.filter((d) => d.y === 1);
+      const neg = data.filter((d) => d.y === 0);
+      let wins = 0;
+      for (const a of pos) {
+        for (const b of neg) {
+          if (a.p > b.p) wins += 1;
+          else if (a.p === b.p) wins += 0.5;
+        }
+      }
+      return wins / (pos.length * neg.length);
+    }
+
+    function countsAt(t) {
+      let tp = 0, fp = 0, fn = 0, tn = 0;
+      for (const d of items) {
+        const pred = d.p >= t ? 1 : 0;
+        if (d.y === 1 && pred === 1) tp++;
+        else if (d.y === 0 && pred === 1) fp++;
+        else if (d.y === 1 && pred === 0) fn++;
+        else tn++;
+      }
+      return { tp, fp, fn, tn };
+    }
+
+    // Build ROC points across all thresholds from 1.01 down to 0
+    const rocPts = [];
+    const thresholds = [1.01, ...[...new Set(items.map((d) => d.p))].sort((a, b) => b - a), 0];
+    for (const th of thresholds) {
+      const c = countsAt(th);
+      rocPts.push({ fpr: c.fp / 12, tpr: c.tp / 12 });
+    }
+
+    const RX0 = 42, RX1 = 256, RY0 = 176, RY1 = 18;
+    const mapRX = (fpr) => RX0 + fpr * (RX1 - RX0);
+    const mapRY = (tpr) => RY0 - tpr * (RY0 - RY1);
+
+    let rocD = "";
+    rocPts.forEach((pt, i) => {
+      rocD += (i === 0 ? "M" : "L") + mapRX(pt.fpr).toFixed(1) + "," + mapRY(pt.tpr).toFixed(1) + " ";
+    });
+    document.getElementById("rocLine").setAttribute("d", rocD);
+    document.getElementById("rocArea").setAttribute("d", rocD + `L${RX1},${RY0} L${RX0},${RY0} Z`);
+
+    const auc = computeAUC(items);
+    document.getElementById("aucVal").textContent = auc.toFixed(3);
+    document.getElementById("aucMini").textContent = `AUC = ${auc.toFixed(3)}`;
+
+    // Elements
+    const tSlider = document.getElementById("tSlider");
+    const tVal = document.getElementById("tVal");
+    const dotsLayer = document.getElementById("dotsLayer");
+    const threshLine = document.getElementById("threshLine");
+    const threshTag = document.getElementById("threshTag");
+    const zoneNeg = document.getElementById("zoneNeg");
+    const zonePos = document.getElementById("zonePos");
+    const rocDot = document.getElementById("rocDot");
+    const rocDotRing = document.getElementById("rocDotRing");
+    const cmTP = document.getElementById("cmTP");
+    const cmFP = document.getElementById("cmFP");
+    const cmFN = document.getElementById("cmFN");
+    const cmTN = document.getElementById("cmTN");
+    const precVal = document.getElementById("precVal");
+    const recVal = document.getElementById("recVal");
+    const accVal = document.getElementById("accVal");
+    const statusBox = document.getElementById("statusBox");
+    const presetBtns = document.querySelectorAll(".preset-btn");
+
+    function render() {
+      const t = parseFloat(tSlider.value);
+      tVal.textContent = t.toFixed(2);
+      presetBtns.forEach((b) => {
+        b.classList.toggle("active", Math.abs(parseFloat(b.getAttribute("data-t")) - t) < 0.005);
+      });
+
+      const tx = mapX(t);
+      threshLine.setAttribute("x1", tx.toFixed(1));
+      threshLine.setAttribute("x2", tx.toFixed(1));
+      threshTag.setAttribute("x", Math.max(88, Math.min(698, tx)).toFixed(1));
+      threshTag.textContent = `t = ${t.toFixed(2)}`;
+      zoneNeg.setAttribute("width", Math.max(0, tx - X0).toFixed(1));
+      zonePos.setAttribute("x", tx.toFixed(1));
+      zonePos.setAttribute("width", Math.max(0, X1 - tx).toFixed(1));
+
+      // Draw colored dots
+      dotsLayer.innerHTML = items.map((d) => {
+        const cx = mapX(d.p);
+        const cy = (d.y === 1 ? 52 : 112) + d.row;
+        const pred = d.p >= t ? 1 : 0;
+        let fill = "#94a3b8";
+        if (d.y === 1 && pred === 1) fill = "#6ee7b7";
+        else if (d.y === 0 && pred === 1) fill = "#fcd34d";
+        else if (d.y === 1 && pred === 0) fill = "#fb7185";
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7.5" fill="${fill}" stroke="#040807" stroke-width="1.6"/>`;
+      }).join("");
+
+      const { tp, fp, fn, tn } = countsAt(t);
+      cmTP.textContent = String(tp);
+      cmFP.textContent = String(fp);
+      cmFN.textContent = String(fn);
+      cmTN.textContent = String(tn);
+
+      const prec = tp + fp === 0 ? 1 : tp / (tp + fp);
+      const rec = tp / (tp + fn);
+      const fpr = fp / (fp + tn);
+      const acc = (tp + tn) / items.length;
+
+      precVal.textContent = Math.round(prec * 100) + "%";
+      recVal.textContent = Math.round(rec * 100) + "%";
+      accVal.textContent = Math.round(acc * 100) + "%";
+
+      rocDot.setAttribute("cx", mapRX(fpr).toFixed(1));
+      rocDot.setAttribute("cy", mapRY(rec).toFixed(1));
+      rocDotRing.setAttribute("cx", mapRX(fpr).toFixed(1));
+      rocDotRing.setAttribute("cy", mapRY(rec).toFixed(1));
+
+      if (t <= 0.30) {
+        statusBox.textContent = `Low threshold (${t.toFixed(2)}): Recall is high (${Math.round(rec * 100)}%) — almost no spam slips through, but ${fp} good email(s) get falsely flagged.`;
+      } else if (t >= 0.72) {
+        statusBox.textContent = `Strict threshold (${t.toFixed(2)}): Precision is high (${Math.round(prec * 100)}%) — very few false alarms, but ${fn} spam email(s) slip into the inbox.`;
+      } else {
+        statusBox.textContent = `Balanced cutoff (${t.toFixed(2)}): Precision ${Math.round(prec * 100)}% and Recall ${Math.round(rec * 100)}%. ROC-AUC stays ${auc.toFixed(3)} at every threshold!`;
+      }
+    }
+
+    tSlider.addEventListener("input", render);
+    presetBtns.forEach((b) => {
+      b.addEventListener("click", () => {
+        tSlider.value = b.getAttribute("data-t");
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
