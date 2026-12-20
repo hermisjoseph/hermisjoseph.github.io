@@ -354,13 +354,22 @@
     </p>
 
     <!-- Featured Interactive Tutorials -->
-    <a class="featured" href="lesson2-neural-networks.html" style="margin-bottom:16px;">
+    <a class="featured" href="lesson3-loss-gradient-descent.html" style="margin-bottom:16px;">
       <div>
         <div class="feat-tag">★ Interactive Tutorial • New</div>
+        <h2>AI From Zero — Lesson 3: Loss &amp; Gradient Descent</h2>
+        <p>Roll a glowing ball down a U-shaped loss bowl, tweak the Learning Rate slider, and see how models actually learn the best weights.</p>
+      </div>
+      <span class="cta-pill">Start Lesson 3 →</span>
+    </a>
+
+    <a class="featured" href="lesson2-neural-networks.html" style="margin-bottom:16px; border-color: var(--border); background: var(--surface);">
+      <div>
+        <div class="feat-tag" style="color: var(--mint);">Interactive Tutorial • Lesson 2</div>
         <h2>AI From Zero — Lesson 2: Neural Networks &amp; Weights</h2>
         <p>Play with real Weight &amp; Bias sliders inside a live glowing neuron and see how artificial brains actually make decisions.</p>
       </div>
-      <span class="cta-pill">Start Lesson 2 →</span>
+      <span class="cta-pill">Open Lesson 2 →</span>
     </a>
 
     <a class="featured" href="lesson1-ai-basics.html" style="border-color: var(--border); background: var(--surface);">
@@ -393,7 +402,7 @@
   <script src="posts.js"></script>
   <script>
     const posts = window.BLOG_POSTS || [];
-    const tags = ["All", ...new Set(posts.map((p) => p.tag))];
+    const tags = posts.length ? ["All", ...new Set(posts.map((p) => p.tag))] : [];
     let active = "All";
 
     const filters = document.getElementById("filters");
@@ -401,6 +410,11 @@
 
     function renderFilters() {
       filters.innerHTML = "";
+      if (!tags.length) {
+        filters.style.display = "none";
+        return;
+      }
+      filters.style.display = "flex";
       tags.forEach((t) => {
         const b = document.createElement("button");
         b.className = "pill" + (t === active ? " active" : "");

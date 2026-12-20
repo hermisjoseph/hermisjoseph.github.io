@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI From Zero — Lesson 3: Loss &amp; Gradient Descent</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 62ch;
+      margin-bottom: 42px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    /* Interactive Loss Bowl */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .slider-row { margin: 12px 0 16px; }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .slider-row label strong { color: var(--amber); font-family: ui-monospace, Menlo, monospace; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .preset-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+    .preset-btn:hover { border-color: var(--mint); color: #fff; }
+    .preset-btn.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--mint);
+      color: var(--mint);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .stat .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat .val {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .stat .val.good { color: var(--mint); }
+    .stat .val.warn { color: var(--amber); }
+    .stat .val.bad { color: var(--rose); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .action-btn {
+      flex: 1;
+      min-width: 96px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(11, 24, 20, 0.9);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .action-btn:hover { transform: translateY(-1px); border-color: var(--amber); }
+    .action-btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+    .action-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status-box {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+      margin-bottom: 12px;
+    }
+    .status-box.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(252, 211, 77, 0.35);
+      color: var(--amber);
+    }
+    .status-box.bad {
+      background: rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.35);
+      color: #fda4af;
+    }
+
+    .formula {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.8rem;
+      color: var(--mint);
+      word-break: break-word;
+    }
+
+    .spark-wrap {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.30);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+    }
+    .spark-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+
+    /* Concept Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.85em;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 780px) {
+      .lab-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="lesson2-neural-networks.html">← Lesson 2</a>
+      <a href="blog.html">All Posts</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">AI From Zero • Lesson 3</div>
+    <h1>Rolling Downhill: <span class="grad">Loss &amp; Gradient Descent</span></h1>
+    <p class="lead">
+      In Lesson 2 you adjusted weights by hand. Real AI models don't guess blindly — they measure how wrong they are with a <strong>loss score</strong>, then take small downhill steps called <strong>gradient descent</strong> until they hit the bottom.
+    </p>
+
+    <!-- Section 1: Interactive Loss Bowl -->
+    <section class="section">
+      <h2>1. Roll the Ball Down the Loss Bowl</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:18px;">
+          Imagine a model trying to learn one weight <code>w</code>. Its mistakes form a U-shaped valley: <code>Loss(w) = (w − 3)²</code>. The golden target at the bottom (<code>w = 3.0</code>) has <strong>zero loss</strong>. Pick a learning rate and watch the ball step downhill — or overshoot and explode!
+        </p>
+
+        <div class="lab-grid">
+          <div>
+            <div class="svg-box">
+              <svg id="bowlSvg" viewBox="0 0 420 280" width="100%" aria-label="Interactive loss bowl and gradient descent visualization">
+                <!-- Axes -->
+                <line x1="42" y1="232" x2="394" y2="232" stroke="rgba(148,163,184,0.3)" stroke-width="1.5"/>
+                <line x1="42" y1="26" x2="42" y2="232" stroke="rgba(148,163,184,0.3)" stroke-width="1.5"/>
+
+                <!-- Horizontal grid -->
+                <line x1="42" y1="184" x2="394" y2="184" stroke="rgba(110,231,183,0.08)" stroke-dasharray="4 4"/>
+                <line x1="42" y1="136" x2="394" y2="136" stroke="rgba(110,231,183,0.08)" stroke-dasharray="4 4"/>
+                <line x1="42" y1="88" x2="394" y2="88" stroke="rgba(110,231,183,0.08)" stroke-dasharray="4 4"/>
+                <line x1="42" y1="40" x2="394" y2="40" stroke="rgba(110,231,183,0.08)" stroke-dasharray="4 4"/>
+
+                <!-- Axis labels -->
+                <text x="218" y="266" text-anchor="middle" fill="#98aea6" font-size="11">Weight (w)</text>
+                <text x="16" y="128" text-anchor="middle" fill="#98aea6" font-size="11" transform="rotate(-90 16 128)">Loss (Error)</text>
+
+                <!-- Tick labels -->
+                <text x="42" y="248" text-anchor="middle" fill="#7c968d" font-size="10">-1</text>
+                <text x="130" y="248" text-anchor="middle" fill="#7c968d" font-size="10">1</text>
+                <text x="218" y="248" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">3 (best)</text>
+                <text x="306" y="248" text-anchor="middle" fill="#7c968d" font-size="10">5</text>
+                <text x="394" y="248" text-anchor="middle" fill="#7c968d" font-size="10">7</text>
+
+                <text x="36" y="235" text-anchor="end" fill="#7c968d" font-size="10">0</text>
+                <text x="36" y="187" text-anchor="end" fill="#7c968d" font-size="10">4</text>
+                <text x="36" y="139" text-anchor="end" fill="#7c968d" font-size="10">8</text>
+                <text x="36" y="91" text-anchor="end" fill="#7c968d" font-size="10">12</text>
+                <text x="36" y="43" text-anchor="end" fill="#7c968d" font-size="10">16</text>
+
+                <!-- Vertical guide at minimum -->
+                <line x1="218" y1="36" x2="218" y2="232" stroke="rgba(252,211,77,0.22)" stroke-dasharray="4 5"/>
+
+                <!-- U-shaped loss curve -->
+                <path id="lossCurve" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+
+                <!-- Target dot at minimum -->
+                <circle cx="218" cy="232" r="5" fill="#fcd34d"/>
+
+                <!-- Trail of previous positions -->
+                <path id="trailPath" fill="none" stroke="rgba(252,211,77,0.45)" stroke-width="2" stroke-dasharray="4 3"/>
+                <g id="trailDots"></g>
+
+                <!-- Tangent line showing slope / gradient -->
+                <line id="tangentLine" stroke="#fcd34d" stroke-width="2" stroke-linecap="round"/>
+
+                <!-- The ball -->
+                <circle id="ballRing" cx="64" cy="40" r="14" fill="rgba(110,231,183,0.16)"/>
+                <circle id="ball" cx="64" cy="40" r="8" fill="#6ee7b7" stroke="#040807" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="spark-wrap">
+              <div class="spark-head">
+                <span>Loss Curve Over Steps</span>
+                <span id="sparkRange">Step 0</span>
+              </div>
+              <svg id="sparkSvg" viewBox="0 0 380 56" width="100%" aria-label="Loss history chart">
+                <line x1="0" y1="52" x2="380" y2="52" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+                <path id="sparkLine" fill="none" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <div>
+            <div class="slider-row">
+              <label><span>Learning Rate (step size)</span><strong id="lrVal">0.15</strong></label>
+              <input type="range" id="lrSlider" min="0.02" max="1.15" step="0.01" value="0.15" />
+            </div>
+
+            <div class="preset-row">
+              <button class="preset-btn" data-lr="0.05">Tiny (0.05)</button>
+              <button class="preset-btn active" data-lr="0.15">Just Right (0.15)</button>
+              <button class="preset-btn" data-lr="0.85">Bouncy (0.85)</button>
+              <button class="preset-btn" data-lr="1.08">Explode (1.08)</button>
+            </div>
+
+            <div class="stats">
+              <div class="stat">
+                <div class="label">Step</div>
+                <div class="val" id="stepVal">0</div>
+              </div>
+              <div class="stat">
+                <div class="label">Current Weight (w)</div>
+                <div class="val" id="wVal">-0.60</div>
+              </div>
+              <div class="stat">
+                <div class="label">Loss (Error)</div>
+                <div class="val warn" id="lossVal">12.96</div>
+              </div>
+              <div class="stat">
+                <div class="label">Slope (Gradient)</div>
+                <div class="val" id="gradVal">-7.20</div>
+              </div>
+            </div>
+
+            <div class="controls">
+              <button class="action-btn primary" id="stepBtn">Take 1 Step</button>
+              <button class="action-btn" id="autoBtn">Auto Run</button>
+              <button class="action-btn" id="resetBtn">Reset</button>
+            </div>
+
+            <div class="status-box" id="statusBox">
+              Slope is negative — the ball should step right toward w = 3.0.
+            </div>
+
+            <div class="formula" id="formulaTxt">
+              w_new = w − (LR × slope) = -0.60 − (0.15 × -7.20) = 0.48
+            </div>
+          </div>
+        </div>
+
+        <div class="quote">
+          <strong>Aha moment:</strong> Gradient descent never needs to "see" the whole valley. At every step it just checks the <strong>slope right under its feet</strong> and walks the opposite way: negative slope → step right, positive slope → step left.
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Learning Rate Goldilocks Zone -->
+    <section class="section">
+      <h2>2. Why the Learning Rate Matters</h2>
+      <div class="grid-3">
+        <div class="mini">
+          <div class="k">TOO SMALL (e.g. 0.05)</div>
+          <h3>Safe but Slow</h3>
+          <p>The ball creeps carefully downhill. It reaches the bottom eventually, but training takes way too many steps and wastes compute.</p>
+        </div>
+        <div class="mini">
+          <div class="k">JUST RIGHT (e.g. 0.15)</div>
+          <h3>Smooth Convergence</h3>
+          <p>Each step drops the loss fast and settles gently into the minimum at <code>w = 3.0</code> without wild bouncing.</p>
+        </div>
+        <div class="mini">
+          <div class="k">TOO BIG (≥ 1.0)</div>
+          <h3>Overshoot &amp; Explode</h3>
+          <p>The ball jumps right over the valley floor to the higher wall on the other side, making the loss grow worse every single step.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 4 Core MLCC Words -->
+    <section class="section">
+      <h2>3. The 4 Words You Just Learned</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">LOSS</div>
+          <h3>The Wrongness Score</h3>
+          <p>A single number measuring how far predictions are from the true answers. Lower loss means a better model; zero loss means a perfect fit on that example.</p>
+        </div>
+        <div class="mini">
+          <div class="k">GRADIENT (SLOPE)</div>
+          <h3>Which Way Is Uphill?</h3>
+          <p>The steepness of the loss curve at your current weight. Flip its sign and you immediately know which direction leads downhill.</p>
+        </div>
+        <div class="mini">
+          <div class="k">LEARNING RATE</div>
+          <h3>How Big Is Each Step?</h3>
+          <p>A tiny multiplier chosen by humans (called a <strong>hyperparameter</strong>). It controls how aggressively the model updates its weights after every batch.</p>
+        </div>
+        <div class="mini">
+          <div class="k">CONVERGENCE</div>
+          <h3>Hitting the Bottom</h3>
+          <p>The moment the loss stops dropping meaningfully and stays flat near a minimum — meaning the model has finished learning from the training data.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Key Takeaway -->
+    <section class="section">
+      <div class="card" style="text-align:center;">
+        <h2 style="margin-bottom:8px;">4. Key Takeaway</h2>
+        <p style="color:var(--muted); max-width:58ch; margin:0 auto;">
+          Every modern neural network — whether it has 1 weight or 100 billion — trains with this exact loop:
+          <strong>predict → measure loss → compute gradient → step opposite the slope → repeat.</strong>
+        </p>
+        <p style="color:var(--amber); margin-top:12px; font-size:0.9rem;">
+          Coming next: <strong>Lesson 4 — Generalization, Train/Val Splits &amp; Overfitting</strong>
+        </p>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="lesson2-neural-networks.html">← Lesson 2: Neural Networks</a>
+      <a class="btn primary" href="blog.html">Back to All Posts →</a>
+    </div>
+
+    <footer>
+      AI From Zero • Lesson 3 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    // Fade-in sections
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // Loss function: L(w) = (w - 3)^2, gradient: dL/dw = 2(w - 3)
+    const TARGET_W = 3.0;
+    const START_W = -0.6;
+    const W_MIN = -1, W_MAX = 7;
+    const L_MIN = 0, L_MAX = 16;
+
+    const X0 = 42, X1 = 394;
+    const Y0 = 232, Y1 = 40;
+
+    const mapX = (w) => X0 + ((w - W_MIN) / (W_MAX - W_MIN)) * (X1 - X0);
+    const mapY = (loss) => Y0 - ((loss - L_MIN) / (L_MAX - L_MIN)) * (Y0 - Y1);
+    const lossFn = (w) => (w - TARGET_W) * (w - TARGET_W);
+    const gradFn = (w) => 2 * (w - TARGET_W);
+
+    // Draw static U-shaped parabola
+    const curveEl = document.getElementById("lossCurve");
+    let curveD = "";
+    for (let i = 0; i <= 80; i++) {
+      const w = W_MIN + (i / 80) * (W_MAX - W_MIN);
+      const x = mapX(w);
+      const y = mapY(lossFn(w));
+      curveD += (i === 0 ? "M" : "L") + x.toFixed(1) + "," + y.toFixed(1) + " ";
+    }
+    curveEl.setAttribute("d", curveD);
+
+    // Elements
+    const lrSlider = document.getElementById("lrSlider");
+    const lrVal = document.getElementById("lrVal");
+    const stepVal = document.getElementById("stepVal");
+    const wVal = document.getElementById("wVal");
+    const lossVal = document.getElementById("lossVal");
+    const gradVal = document.getElementById("gradVal");
+    const statusBox = document.getElementById("statusBox");
+    const formulaTxt = document.getElementById("formulaTxt");
+    const ball = document.getElementById("ball");
+    const ballRing = document.getElementById("ballRing");
+    const tangentLine = document.getElementById("tangentLine");
+    const trailPath = document.getElementById("trailPath");
+    const trailDots = document.getElementById("trailDots");
+    const sparkLine = document.getElementById("sparkLine");
+    const sparkRange = document.getElementById("sparkRange");
+    const stepBtn = document.getElementById("stepBtn");
+    const autoBtn = document.getElementById("autoBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const presetBtns = document.querySelectorAll(".preset-btn");
+
+    // State
+    let w = START_W;
+    let step = 0;
+    let history = [{ w, loss: lossFn(w) }];
+    let timer = null;
+
+    function stopAuto() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      autoBtn.textContent = "Auto Run";
+    }
+
+    function setPresetHighlight(lr) {
+      presetBtns.forEach((b) => {
+        const bLr = parseFloat(b.getAttribute("data-lr"));
+        b.classList.toggle("active", Math.abs(bLr - lr) < 0.005);
+      });
+    }
+
+    function render() {
+      const lr = parseFloat(lrSlider.value);
+      const loss = lossFn(w);
+      const grad = gradFn(w);
+      const nextW = w - lr * grad;
+
+      lrVal.textContent = lr.toFixed(2);
+      stepVal.textContent = String(step);
+      wVal.textContent = w.toFixed(2);
+      lossVal.textContent = loss < 1000 ? loss.toFixed(2) : loss.toExponential(1);
+      gradVal.textContent = (grad >= 0 ? "+" : "") + grad.toFixed(2);
+
+      // Color loss readout
+      lossVal.className = "val " + (loss < 0.15 ? "good" : loss > 14 ? "bad" : "warn");
+
+      // Ball position (clamped to chart bounds if diverging)
+      const clampedW = Math.max(W_MIN, Math.min(W_MAX, w));
+      const clampedL = Math.max(L_MIN, Math.min(L_MAX, loss));
+      const bx = mapX(clampedW);
+      const by = mapY(clampedL);
+      const outOfBounds = w < W_MIN || w > W_MAX || loss > L_MAX;
+
+      ball.setAttribute("cx", bx.toFixed(1));
+      ball.setAttribute("cy", by.toFixed(1));
+      ball.setAttribute("fill", outOfBounds ? "#fb7185" : loss < 0.15 ? "#fcd34d" : "#6ee7b7");
+      ballRing.setAttribute("cx", bx.toFixed(1));
+      ballRing.setAttribute("cy", by.toFixed(1));
+      ballRing.setAttribute("fill", outOfBounds ? "rgba(251,113,133,0.18)" : "rgba(110,231,183,0.16)");
+
+      // Tangent segment around the ball
+      const dW = 0.72;
+      const tX1 = mapX(Math.max(W_MIN, Math.min(W_MAX, clampedW - dW)));
+      const tY1 = mapY(Math.max(L_MIN, Math.min(L_MAX, lossFn(clampedW) - gradFn(clampedW) * dW)));
+      const tX2 = mapX(Math.max(W_MIN, Math.min(W_MAX, clampedW + dW)));
+      const tY2 = mapY(Math.max(L_MIN, Math.min(L_MAX, lossFn(clampedW) + gradFn(clampedW) * dW)));
+      tangentLine.setAttribute("x1", tX1.toFixed(1));
+      tangentLine.setAttribute("y1", tY1.toFixed(1));
+      tangentLine.setAttribute("x2", tX2.toFixed(1));
+      tangentLine.setAttribute("y2", tY2.toFixed(1));
+      tangentLine.style.opacity = outOfBounds ? "0.2" : "1";
+
+      // Trail
+      if (history.length > 1) {
+        let pathD = "";
+        let dotsHtml = "";
+        history.forEach((pt, idx) => {
+          const px = mapX(Math.max(W_MIN, Math.min(W_MAX, pt.w)));
+          const py = mapY(Math.max(L_MIN, Math.min(L_MAX, pt.loss)));
+          pathD += (idx === 0 ? "M" : "L") + px.toFixed(1) + "," + py.toFixed(1) + " ";
+          if (idx < history.length - 1) {
+            dotsHtml += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="rgba(252,211,77,0.65)" />`;
+          }
+        });
+        trailPath.setAttribute("d", pathD);
+        trailDots.innerHTML = dotsHtml;
+      } else {
+        trailPath.setAttribute("d", "");
+        trailDots.innerHTML = "";
+      }
+
+      // Sparkline
+      const maxSparkLoss = Math.max(L_MAX, ...history.map((h) => h.loss));
+      if (history.length > 1) {
+        let sD = "";
+        history.forEach((pt, idx) => {
+          const sx = (idx / Math.max(1, history.length - 1)) * 372 + 4;
+          const sy = 50 - (Math.min(pt.loss, maxSparkLoss) / maxSparkLoss) * 44;
+          sD += (idx === 0 ? "M" : "L") + sx.toFixed(1) + "," + sy.toFixed(1) + " ";
+        });
+        sparkLine.setAttribute("d", sD);
+        sparkLine.setAttribute("stroke", outOfBounds ? "#fb7185" : "#6ee7b7");
+      } else {
+        sparkLine.setAttribute("d", "");
+      }
+      sparkRange.textContent = history.length === 1 ? "Step 0" : `Steps 0–${step}`;
+
+      // Status message
+      if (outOfBounds || loss > 40) {
+        statusBox.className = "status-box bad";
+        statusBox.textContent = "Diverging! The learning rate is too big — the ball exploded off the bowl. Hit Reset and lower LR.";
+      } else if (loss < 0.02) {
+        statusBox.className = "status-box";
+        statusBox.textContent = `Converged! Loss is basically zero at w = ${w.toFixed(2)}.`;
+      } else if (lr >= 0.8) {
+        statusBox.className = "status-box warn";
+        statusBox.textContent = lr >= 1.0
+          ? "Danger zone (LR ≥ 1.0): every step will overshoot even farther away!"
+          : "Bouncy learning rate: the ball will zig-zag across the valley floor.";
+      } else if (grad < 0) {
+        statusBox.className = "status-box";
+        statusBox.textContent = "Slope is negative — the ball steps right toward w = 3.0.";
+      } else {
+        statusBox.className = "status-box";
+        statusBox.textContent = "Slope is positive — the ball steps left toward w = 3.0.";
+      }
+
+      // Formula preview
+      formulaTxt.textContent =
+        `w_new = ${w.toFixed(2)} − (${lr.toFixed(2)} × ${grad.toFixed(2)}) = ${nextW.toFixed(2)}`;
+
+      stepBtn.disabled = loss > 1e6;
+    }
+
+    function takeStep() {
+      const lr = parseFloat(lrSlider.value);
+      const grad = gradFn(w);
+      w = w - lr * grad;
+      step += 1;
+      history.push({ w, loss: lossFn(w) });
+      if (history.length > 40) {
+        history.shift();
+      }
+      render();
+      if (lossFn(w) < 0.005 || lossFn(w) > 1e6 || step >= 40) {
+        stopAuto();
+      }
+    }
+
+    function reset() {
+      stopAuto();
+      w = START_W;
+      step = 0;
+      history = [{ w, loss: lossFn(w) }];
+      render();
+    }
+
+    stepBtn.addEventListener("click", takeStep);
+    resetBtn.addEventListener("click", reset);
+    autoBtn.addEventListener("click", () => {
+      if (timer) {
+        stopAuto();
+      } else {
+        if (lossFn(w) < 0.005 || lossFn(w) > 1e6) {
+          reset();
+        }
+        autoBtn.textContent = "Pause";
+        timer = setInterval(takeStep, 420);
+      }
+    });
+
+    lrSlider.addEventListener("input", () => {
+      setPresetHighlight(parseFloat(lrSlider.value));
+      render();
+    });
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lr = parseFloat(btn.getAttribute("data-lr"));
+        lrSlider.value = String(lr);
+        setPresetHighlight(lr);
+        reset();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
