@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI From Zero — Lesson 1: What Is AI, Really?</title>
+  <style>
+    :root {
+      --bg: #050a09;
+      --surface: rgba(11, 24, 20, 0.78);
+      --surface-solid: #0b1814;
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --red: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 25%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(5, 10, 9, 0.75);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.2s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lead {
+      font-size: 1.12rem;
+      color: var(--muted);
+      max-width: 62ch;
+      margin-bottom: 42px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.48rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+      backdrop-filter: blur(10px);
+    }
+
+    /* Compare Grid */
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .cmp-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .cmp-box h3 { font-size: 1.05rem; margin-bottom: 8px; }
+    .cmp-box p { font-size: 0.92rem; color: var(--muted); margin-bottom: 12px; }
+    .code-line {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--mint);
+    }
+    .dot-flow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .node {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.14);
+      animation: glow 2.4s ease-in-out infinite;
+    }
+    .node.gold { background: rgba(245, 158, 11, 0.16); border-color: rgba(252, 211, 77, 0.4); color: var(--amber); animation-delay: 0.6s; }
+    .node.mint { animation-delay: 1.2s; }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 0 rgba(16, 185, 129, 0); transform: scale(1); }
+      50% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.42); transform: scale(1.04); }
+    }
+
+    /* Interactive Mini Trainer */
+    .trainer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    .meter-row { margin: 14px 0; }
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .track {
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn {
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: none;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      box-shadow: 0 10px 26px -10px rgba(16, 185, 129, 0.6);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-left: 8px;
+    }
+    .status {
+      font-size: 0.9rem;
+      color: var(--amber);
+      margin-top: 12px;
+      min-height: 1.5em;
+    }
+
+    /* 3 Word Cards */
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .pillar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .pillar:hover { transform: translateY(-4px); border-color: var(--amber); }
+    .pillar .num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--amber);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .pillar h3 { font-size: 1.15rem; margin-bottom: 6px; }
+    .pillar p { font-size: 0.9rem; color: var(--muted); }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      color: var(--text);
+      font-size: 1rem;
+      margin-top: 18px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 700px) {
+      .compare, .trainer-grid, .pillars { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="index.html">← Welcome</a>
+      <a href="blog.html">All Posts</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">AI From Zero • Lesson 1</div>
+    <h1>What Is <span class="grad">AI</span>, Really?</h1>
+    <p class="lead">
+      Forget the sci-fi movies. At its core, Artificial Intelligence is just a computer program that <strong>learns patterns from examples</strong> instead of following hand-written rules.
+    </p>
+
+    <!-- Section 1: Traditional vs AI -->
+    <section class="section">
+      <h2>1. Traditional Code vs. AI</h2>
+      <div class="card">
+        <div class="compare">
+          <div class="cmp-box">
+            <h3>Traditional Coding</h3>
+            <p>A human tries to write every rule by hand. Breaks the second a cat sits sideways or wears a hat.</p>
+            <div class="code-line">if whiskers and pointy_ears:<br>&nbsp;&nbsp;return "Cat"</div>
+          </div>
+          <div class="cmp-box">
+            <h3>AI (Machine Learning)</h3>
+            <p>Show the computer 100,000 examples — it quietly discovers the patterns on its own.</p>
+            <div class="dot-flow">
+              <span class="node">Examples</span>
+              <span>→</span>
+              <span class="node gold">Practice</span>
+              <span>→</span>
+              <span class="node mint">Patterns!</span>
+            </div>
+          </div>
+        </div>
+        <div class="quote">
+          <strong>Simple rule:</strong> Traditional code = <em>human writes rules</em>. AI = <em>computer discovers rules from data</em>.
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Live Demo -->
+    <section class="section">
+      <h2>2. Watch a Tiny AI "Learn" Live</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:18px;">
+          Our tiny model wants to guess a secret target score of <strong>90%</strong>. Right now its guess is terrible. Click <strong>Train 1 Step</strong> to watch it check its mistake and nudge its number closer!
+        </p>
+        <div class="trainer-grid">
+          <div>
+            <div class="meter-row">
+              <div class="meter-label"><span>Model's Guess</span><strong id="guessVal">12%</strong></div>
+              <div class="track"><div class="fill" id="guessBar" style="width:12%; background: linear-gradient(90deg, var(--emerald), var(--mint));"></div></div>
+            </div>
+            <div class="meter-row">
+              <div class="meter-label"><span>Target Answer</span><strong>90%</strong></div>
+              <div class="track"><div class="fill" style="width:90%; background: rgba(252,211,77,0.45);"></div></div>
+            </div>
+            <div class="meter-row">
+              <div class="meter-label"><span>Mistake (Loss)</span><strong id="lossVal" style="color:var(--red);">78%</strong></div>
+              <div class="track"><div class="fill" id="lossBar" style="width:78%; background: var(--red);"></div></div>
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-primary" id="stepBtn">Train 1 Step →</button>
+            <button class="btn btn-ghost" id="resetBtn">Reset</button>
+            <div class="status" id="statusMsg">Step 0 — Totally guessing blindly!</div>
+            <p style="font-size:0.84rem; color:var(--muted); margin-top:10px;">
+              That single loop — <strong>guess → measure mistake → nudge number</strong> — is literally how giant LLMs like ChatGPT and protein models like ESM-2 learn!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 3 Core Words -->
+    <section class="section">
+      <h2>3. The 3 Words You'll Hear Everywhere</h2>
+      <div class="pillars">
+        <div class="pillar">
+          <div class="num">01</div>
+          <h3>Data</h3>
+          <p>The examples you show the AI — photos, sentences, numbers, or DNA sequences.</p>
+        </div>
+        <div class="pillar">
+          <div class="num">02</div>
+          <h3>Model</h3>
+          <p>The brain storing learned patterns — really just a giant list of adjustable numbers called <em>parameters</em>.</p>
+        </div>
+        <div class="pillar">
+          <div class="num">03</div>
+          <h3>Training</h3>
+          <p>The practice loop: guess, measure how wrong you were, and nudge the numbers to do better next time.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Next teaser -->
+    <section class="section">
+      <div class="card" style="text-align:center;">
+        <h2 style="margin-bottom:8px;">Key Takeaway</h2>
+        <p style="color:var(--muted); max-width:56ch; margin:0 auto;">
+          AI isn't magic — it's <strong>math + examples + lots of trial-and-error practice</strong>. Anyone can learn it, one tiny piece at a time.
+        </p>
+        <p style="color:var(--amber); font-size:0.9rem; margin-top:14px;">
+          Coming next: <strong>Lesson 2 — How a Machine Finds the Bottom of a Hill (Gradient Descent)</strong>
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      AI From Zero • Written &amp; learned in public at hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    // Scroll reveal animation
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // Interactive tiny AI trainer
+    const TARGET = 90;
+    let guess = 12;
+    let step = 0;
+    const render = () => {
+      const loss = Math.abs(TARGET - guess);
+      document.getElementById("guessVal").textContent = guess.toFixed(1) + "%";
+      document.getElementById("guessBar").style.width = guess + "%";
+      document.getElementById("lossVal").textContent = loss.toFixed(1) + "%";
+      document.getElementById("lossBar").style.width = loss + "%";
+      document.getElementById("lossVal").style.color = loss < 5 ? "#6ee7b7" : "#fb7185";
+      document.getElementById("lossBar").style.background = loss < 5 ? "#10b981" : "#fb7185";
+    };
+
+    document.getElementById("stepBtn").onclick = () => {
+      step++;
+      const lr = 0.35; // learning rate!
+      guess = guess + (TARGET - guess) * lr;
+      render();
+      const loss = Math.abs(TARGET - guess);
+      document.getElementById("statusMsg").textContent =
+        loss < 2
+          ? `Step ${step} — Nailed it! Loss dropped to ${loss.toFixed(1)}%.`
+          : `Step ${step} — Nudged closer! Mistake shrank to ${loss.toFixed(1)}%.`;
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      guess = 12; step = 0; render();
+      document.getElementById("statusMsg").textContent = "Step 0 — Totally guessing blindly!";
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog &amp; Lab Notes — Joseph</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.72);
+      --surface-solid: #0b1814;
+      --border: rgba(110, 231, 183, 0.18);
+      --text: #f3f7f5;
+      --muted: #93aaa1;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.16), transparent 40%),
+        radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.09), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      letter-spacing: 0.02em;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .nav-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tile {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 500;
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .tile:hover {
+      transform: translateY(-1px);
+      border-color: var(--amber);
+      color: #fff;
+    }
+    .tile.active {
+      border-color: rgba(110, 231, 183, 0.48);
+      color: var(--mint);
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 52px 24px 90px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--mint);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.2rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      margin-bottom: 12px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 58ch;
+      margin-bottom: 36px;
+    }
+
+    /* Featured Interactive Lesson Card */
+    .featured {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      padding: 28px 30px;
+      border-radius: 22px;
+      border: 1px solid rgba(252, 211, 77, 0.34);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(245, 158, 11, 0.08));
+      margin-bottom: 38px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .featured:hover {
+      transform: translateY(-3px);
+      border-color: var(--amber);
+    }
+    .feat-tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 8px;
+    }
+    .featured h2 {
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .featured p {
+      color: var(--muted);
+      font-size: 0.94rem;
+      max-width: 56ch;
+    }
+    .cta-pill {
+      flex-shrink: 0;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .pill:hover { border-color: var(--mint); color: #fff; }
+    .pill.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #041510;
+    }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--mint);
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--mint);
+      font-weight: 600;
+      font-size: 0.74rem;
+    }
+    .card h3 {
+      font-size: 1.1rem;
+      line-height: 1.35;
+      letter-spacing: -0.015em;
+    }
+    .card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      flex: 1;
+    }
+    .read {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--amber);
+      margin-top: 4px;
+    }
+
+    /* Modal */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(2, 6, 5, 0.76);
+      backdrop-filter: blur(8px);
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 700px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px;
+    }
+    .close {
+      float: right;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+    .modal h2 {
+      font-size: 1.55rem;
+      line-height: 1.25;
+      margin: 12px 0 10px;
+      color: #fff;
+    }
+    .modal-body p { margin: 14px 0; color: #dbe6e1; font-size: 0.97rem; }
+    .modal-body ul { padding-left: 20px; color: #dbe6e1; }
+    .modal-body li { margin: 7px 0; }
+    .modal-body code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--mint);
+      font-size: 0.88em;
+    }
+    .modal-body blockquote {
+      margin: 16px 0;
+      padding: 12px 16px;
+      border-left: 3px solid var(--amber);
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 10px 10px 0;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
+    @media (max-width: 680px) {
+      .featured { flex-direction: column; align-items: flex-start; }
+      .modal { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="index.html" class="brand"><span class="dot"></span> Joseph's Lab</a>
+      <nav class="nav-tiles">
+        <a class="tile" href="index.html">← Welcome</a>
+        <a class="tile active" href="blog.html">Blog</a>
+        <a class="tile" href="lesson1-ai-basics.html">AI Lesson 1</a>
+        <a class="tile" href="write.html">Write ✎</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="eyebrow">Tutorials · Research · Mindset</div>
+    <h1>Honest notes on <span class="grad">AI, Biology &amp; Growth</span>.</h1>
+    <p class="subtitle">
+      Everything I build, break, and learn — explained simply, from zero to real open-source experiments.
+    </p>
+
+    <!-- Featured Interactive Tutorial -->
+    <a class="featured" href="lesson1-ai-basics.html">
+      <div>
+        <div class="feat-tag">★ Interactive Tutorial • New</div>
+        <h2>AI From Zero — Lesson 1: What Is AI, Really?</h2>
+        <p>Traditional code vs. AI, a live mini-trainer where you watch a model learn step by step, and the 3 core words explained simply.</p>
+      </div>
+      <span class="cta-pill">Start Lesson →</span>
+    </a>
+
+    <!-- Posts -->
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="grid"></div>
+
+    <footer>
+      Research &amp; educational prototypes only — not medical advice. • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <div class="backdrop" id="backdrop">
+    <div class="modal">
+      <button class="close" id="closeBtn" aria-label="Close">×</button>
+      <div class="meta" id="mMeta"></div>
+      <h2 id="mTitle"></h2>
+      <div class="modal-body" id="mBody"></div>
+    </div>
+  </div>
+
+  <script src="posts.js"></script>
+  <script>
+    const posts = window.BLOG_POSTS || [];
+    const tags = ["All", ...new Set(posts.map((p) => p.tag))];
+    let active = "All";
+
+    const filters = document.getElementById("filters");
+    const grid = document.getElementById("grid");
+
+    function renderFilters() {
+      filters.innerHTML = "";
+      tags.forEach((t) => {
+        const b = document.createElement("button");
+        b.className = "pill" + (t === active ? " active" : "");
+        b.textContent = t;
+        b.onclick = () => { active = t; renderFilters(); renderPosts(); };
+        filters.appendChild(b);
+      });
+    }
+
+    function renderPosts() {
+      const list = active === "All" ? posts : posts.filter((p) => p.tag === active);
+      grid.innerHTML = "";
+      list.forEach((p) => {
+        const el = document.createElement("article");
+        el.className = "card";
+        el.innerHTML = `
+          <div class="meta">
+            <span class="tag">${p.tag}</span>
+            <span>${p.date} · ${p.readTime}</span>
+          </div>
+          <h3>${p.title}</h3>
+          <p>${p.summary}</p>
+          <span class="read">Read note →</span>
+        `;
+        el.onclick = () => openModal(p);
+        grid.appendChild(el);
+      });
+    }
+
+    const backdrop = document.getElementById("backdrop");
+    function openModal(p) {
+      document.getElementById("mMeta").innerHTML = `<span class="tag">${p.tag}</span><span>${p.date} · ${p.readTime}</span>`;
+      document.getElementById("mTitle").textContent = p.title;
+      document.getElementById("mBody").innerHTML = p.content;
+      backdrop.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+    function closeModal() {
+      backdrop.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+    document.getElementById("closeBtn").onclick = closeModal;
+    backdrop.onclick = (e) => { if (e.target === backdrop) closeModal(); };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+    renderFilters();
+    renderPosts();
+  </script>
+</body>
+</html>
