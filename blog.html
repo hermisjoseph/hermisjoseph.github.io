@@ -354,13 +354,22 @@
     </p>
 
     <!-- Featured Interactive Tutorials -->
-    <a class="featured" href="lesson3-loss-gradient-descent.html" style="margin-bottom:16px;">
+    <a class="featured" href="lesson4-generalization-overfitting.html" style="margin-bottom:16px;">
       <div>
         <div class="feat-tag">★ Interactive Tutorial • New</div>
+        <h2>AI From Zero — Lesson 4: Generalization &amp; Overfitting</h2>
+        <p>Drag a complexity slider to watch a curve underfit, hit the sweet spot, or memorize random noise — and compare Train vs. Unseen error live.</p>
+      </div>
+      <span class="cta-pill">Start Lesson 4 →</span>
+    </a>
+
+    <a class="featured" href="lesson3-loss-gradient-descent.html" style="margin-bottom:16px; border-color: var(--border); background: var(--surface);">
+      <div>
+        <div class="feat-tag" style="color: var(--mint);">Interactive Tutorial • Lesson 3</div>
         <h2>AI From Zero — Lesson 3: Loss &amp; Gradient Descent</h2>
         <p>Roll a glowing ball down a U-shaped loss bowl, tweak the Learning Rate slider, and see how models actually learn the best weights.</p>
       </div>
-      <span class="cta-pill">Start Lesson 3 →</span>
+      <span class="cta-pill">Open Lesson 3 →</span>
     </a>
 
     <a class="featured" href="lesson2-neural-networks.html" style="margin-bottom:16px; border-color: var(--border); background: var(--surface);">
@@ -399,7 +408,7 @@
     </div>
   </div>
 
-  <script src="posts.js"></script>
+  <script src="posts.js?v=2"></script>
   <script>
     const posts = window.BLOG_POSTS || [];
     const tags = posts.length ? ["All", ...new Set(posts.map((p) => p.tag))] : [];
