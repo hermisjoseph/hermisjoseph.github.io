@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioinformatics From Scratch — Lesson 4: Mutations &amp; Genetic Variants</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.80);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.17), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 50px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.07rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .codon-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      justify-content: center;
+    }
+    .c-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(11, 24, 20, 0.9);
+      border: 1px solid rgba(110, 231, 183, 0.22);
+      min-width: 62px;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .c-box.changed {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.16);
+    }
+    .c-box.stop {
+      border-color: var(--rose);
+      background: rgba(251, 113, 133, 0.16);
+    }
+    .c-dna { font-size: 0.78rem; color: var(--muted); }
+    .c-aa  { font-size: 0.86rem; font-weight: 800; color: var(--mint); margin-top: 2px; }
+    .c-box.changed .c-aa { color: var(--amber); }
+    .c-box.stop .c-aa { color: #fda4af; }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+    }
+    .status-box.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(252, 211, 77, 0.34);
+      color: var(--amber);
+    }
+    .status-box.bad {
+      background: rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.34);
+      color: #fda4af;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.75rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.05rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.89rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.85em;
+    }
+
+    /* Notation decoder */
+    .notation-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .n-part {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-family: ui-monospace, Menlo, monospace;
+      min-width: 110px;
+    }
+    .n-big { font-size: 1.8rem; font-weight: 800; line-height: 1.1; }
+    .n-lbl { font-family: "Inter", sans-serif; font-size: 0.76rem; color: var(--muted); margin-top: 4px; text-align: center; }
+
+    .cmp-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.30);
+    }
+    table.cmp {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 560px;
+    }
+    table.cmp th, table.cmp td {
+      padding: 11px 13px;
+      text-align: left;
+      border-bottom: 1px solid rgba(110, 231, 183, 0.12);
+      vertical-align: top;
+    }
+    table.cmp th {
+      color: var(--amber);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    table.cmp tr:last-child td { border-bottom: none; }
+    table.cmp td:first-child { font-weight: 700; color: var(--mint); white-space: nowrap; }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 16px;
+      font-size: 0.92rem;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="bio3-proteins-3d.html">← Bio 3</a>
+      <a href="blog.html#bioinformatics">Bioinformatics</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Bioinformatics From Scratch • Lesson 4</div>
+    <h1>Typos in the Code of Life: <span class="grad">Mutations, Causes &amp; Diseases</span></h1>
+    <p class="lead">
+      A <strong>mutation</strong> is just a change in one or more DNA letters. Most variants are completely harmless — some fuel evolution — while a few alter a key protein and cause genetic disease.
+    </p>
+
+    <!-- Section 1: Interactive Mutation Simulator -->
+    <section class="section">
+      <h2>1. Live Mutation Simulator (4 Types of Mutations)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Click each button below to mutate the <strong>same starting gene</strong> and watch how the codons &amp; amino acids change:
+        </p>
+
+        <div class="pill-row" id="mutPills">
+          <button class="pill active" data-m="normal">Normal (Original)</button>
+          <button class="pill" data-m="silent">Silent (Synonymous)</button>
+          <button class="pill" data-m="missense">Missense (1 Brick Swap)</button>
+          <button class="pill" data-m="nonsense">Nonsense (Early STOP)</button>
+          <button class="pill" data-m="frameshift">Frameshift (1-Letter Delete)</button>
+        </div>
+
+        <div class="codon-row" id="mutGrid"></div>
+        <div class="status-box" id="mutExplain"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: How Mutations Occur & Common Causes -->
+    <section class="section">
+      <h2>2. How Do Mutations Happen? (Common Causes)</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">CAUSE 1 • SPONTANEOUS</div>
+          <h3>DNA Copying Typos</h3>
+          <p>Every time a cell divides, it copies ~3.1 billion letters. Proofreading enzymes catch almost everything — but rare random typos still slip through.</p>
+        </div>
+        <div class="mini">
+          <div class="k">CAUSE 2 • RADIATION</div>
+          <h3>UV Light &amp; X-Rays</h3>
+          <p>Sunlight (UV) can fuse neighboring <code>T</code> letters together; ionizing radiation can snap DNA backbones directly (linked to skin &amp; other cancers).</p>
+        </div>
+        <div class="mini">
+          <div class="k">CAUSE 3 • CHEMICALS</div>
+          <h3>Mutagens &amp; Smoke</h3>
+          <p>Tobacco smoke and certain industrial chemicals chemically alter bases — often flipping <code>G → T</code> inside key tumor-suppressor genes.</p>
+        </div>
+        <div class="mini">
+          <div class="k">CAUSE 4 • INHERITANCE</div>
+          <h3>Germline vs. Somatic</h3>
+          <p><strong>Germline</strong> variants are inherited from parents (present in every cell). <strong>Somatic</strong> mutations appear later in life in just one tissue (common in cancer).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: How to Read Variant Notation -->
+    <section class="section">
+      <h2>3. Reading Variant Notation (Example: <code>E7V</code>)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Scientists write single amino acid swaps using a super compact 3-part code:
+        </p>
+        <div class="notation-box">
+          <div class="n-part" style="background:rgba(16,185,129,0.16); border:1px solid #6ee7b7;">
+            <span class="n-big" style="color:#6ee7b7;">E</span>
+            <span class="n-lbl">Original amino acid<br/>(Glutamate, charged)</span>
+          </div>
+          <div class="n-part" style="background:rgba(245,158,11,0.16); border:1px solid #fcd34d;">
+            <span class="n-big" style="color:#fcd34d;">7</span>
+            <span class="n-lbl">Position number<br/>in the protein chain</span>
+          </div>
+          <div class="n-part" style="background:rgba(251,113,133,0.16); border:1px solid #fb7185;">
+            <span class="n-big" style="color:#fda4af;">V</span>
+            <span class="n-lbl">New mutated brick<br/>(Valine, oil-like)</span>
+          </div>
+        </div>
+        <div class="quote">
+          <strong>Another famous example:</strong> <code>R248W</code> in the <code>TP53</code> gene means position <strong>248</strong> swapped Arginine (<code>R</code>, positive charge) for Tryptophan (<code>W</code>, huge oil-like ring) — disrupting its grip on DNA!
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Real Disease Examples -->
+    <section class="section">
+      <h2>4. Real Examples of Mutation-Linked Diseases</h2>
+      <div class="card">
+        <div class="cmp-wrap">
+          <table class="cmp">
+            <thead>
+              <tr><th>Condition</th><th>Gene &amp; Variant</th><th>Mutation Type</th><th>What Goes Wrong</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Sickle Cell Disease</td>
+                <td><code>HBB</code> (<code>E7V</code>)</td>
+                <td>Missense</td>
+                <td>Swapping charged Glu → sticky Val causes hemoglobin to clump into crescent-shaped red blood cells.</td>
+              </tr>
+              <tr>
+                <td>Cystic Fibrosis</td>
+                <td><code>CFTR</code> (<code>ΔF508</code>)</td>
+                <td>3-bp Deletion</td>
+                <td>Missing 1 single Phe brick causes the salt-channel protein to misfold and get recycled too early.</td>
+              </tr>
+              <tr>
+                <td>Beta-Thalassemia</td>
+                <td><code>HBB</code> (various)</td>
+                <td>Nonsense / Frameshift / Splice</td>
+                <td>Cuts off or scrambles hemoglobin production, lowering oxygen-carrying capacity.</td>
+              </tr>
+              <tr>
+                <td>Cancer Risk / Growth</td>
+                <td><code>TP53</code> (e.g. <code>R248W</code>)</td>
+                <td>Missense (often somatic)</td>
+                <td>Breaks the cell's "guardian" protein that normally pauses division to repair damaged DNA.</td>
+              </tr>
+              <tr>
+                <td>Monogenic Diabetes</td>
+                <td><code>INS</code> (e.g. <code>C96Y</code>)</td>
+                <td>Missense</td>
+                <td>Breaks a disulfide bond inside insulin so it cannot fold correctly.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="quote">
+          <strong>Important perspective:</strong> Out of millions of genetic differences between any two humans, the <strong>vast majority are harmless (benign)</strong> — they're just normal human diversity! <em>(Educational overview only — not medical advice.)</em>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="bio3-proteins-3d.html">← Bio 3: How Proteins Fold</a>
+      <a class="btn primary" href="blog.html#bioinformatics">Back to Bioinformatics Track →</a>
+    </div>
+
+    <footer>
+      Bioinformatics From Scratch • Lesson 4 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    const mutCases = {
+      normal: {
+        cls: "",
+        msg: "Original healthy sequence: 7 clean codons coding Met–Val–Leu–Thr–Pro–Glu–Lys.",
+        codons: [
+          ["ATG", "Met", ""], ["GTG", "Val", ""], ["CTG", "Leu", ""],
+          ["ACT", "Thr", ""], ["CCT", "Pro", ""], ["GAG", "Glu", ""], ["AAG", "Lys", ""]
+        ]
+      },
+      silent: {
+        cls: "",
+        msg: "Silent (Synonymous): GAG → GAA changes 1 DNA letter, yet BOTH codons still code for Glu! Protein is unchanged.",
+        codons: [
+          ["ATG", "Met", ""], ["GTG", "Val", ""], ["CTG", "Leu", ""],
+          ["ACT", "Thr", ""], ["CCT", "Pro", ""], ["GAA", "Glu", "changed"], ["AAG", "Lys", ""]
+        ]
+      },
+      missense: {
+        cls: "warn",
+        msg: "Missense (like Sickle Cell E7V): GAG → GTG swaps Glu (charged) into Val (oil-like) — 1 single amino acid changes!",
+        codons: [
+          ["ATG", "Met", ""], ["GTG", "Val", ""], ["CTG", "Leu", ""],
+          ["ACT", "Thr", ""], ["CCT", "Pro", ""], ["GTG", "Val!", "changed"], ["AAG", "Lys", ""]
+        ]
+      },
+      nonsense: {
+        cls: "bad",
+        msg: "Nonsense: AAG → TAG turns a normal amino acid into a STOP sign! Translation halts early, producing a broken, chopped protein.",
+        codons: [
+          ["ATG", "Met", ""], ["GTG", "Val", ""], ["CTG", "Leu", ""],
+          ["ACT", "Thr", ""], ["CCT", "Pro", ""], ["GAG", "Glu", ""], ["TAG", "STOP", "stop"]
+        ]
+      },
+      frameshift: {
+        cls: "bad",
+        msg: "Frameshift (deleted 1 'G' in GTG): shifts every 3-letter reading frame downstream — turning the entire rest of the protein into gibberish!",
+        codons: [
+          ["ATG", "Met", ""], ["TGC", "Cys!", "changed"], ["TGA", "STOP", "stop"],
+          ["CTC", "Leu!", "changed"], ["CTG", "Leu!", "changed"], ["AAG", "Lys!", "changed"], ["AAG", "Lys!", "changed"]
+        ]
+      }
+    };
+
+    const mutGrid = document.getElementById("mutGrid");
+    const mutExplain = document.getElementById("mutExplain");
+
+    function renderMutCase(key) {
+      const d = mutCases[key];
+      document.querySelectorAll("#mutPills .pill").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-m") === key);
+      });
+      mutGrid.innerHTML = d.codons.map(([dna, aa, st]) => `
+        <div class="c-box ${st}">
+          <span class="c-dna">${dna}</span>
+          <span class="c-aa">${aa}</span>
+        </div>
+      `).join("");
+      mutExplain.className = "status-box" + (d.cls ? " " + d.cls : "");
+      mutExplain.textContent = d.msg;
+    }
+
+    document.querySelectorAll("#mutPills .pill").forEach((b) => {
+      b.onclick = () => renderMutCase(b.getAttribute("data-m"));
+    });
+    renderMutCase("normal");
+  </script>
+</body>
+</html>
