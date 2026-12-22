@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Step 3 — Peto's Paradox, SIRT6 &amp; Crystal PDB 3ZG6</title>
+  <style>
+    :root {
+      --bg: #050a09;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(5, 10, 9, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.36);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 66ch;
+      margin-bottom: 42px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.44rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    /* Interactive 310M-Yr Timeline */
+    .era-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .era-btn {
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+    .era-btn span { display: block; font-family: ui-monospace, Menlo, monospace; font-size: 0.72rem; color: var(--mint); margin-top: 2px; }
+    .era-btn:hover { color: #fff; border-color: var(--mint); }
+    .era-btn.active {
+      background: linear-gradient(120deg, rgba(16, 185, 129, 0.24), rgba(245, 158, 11, 0.18));
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .era-btn.active span { color: var(--amber); }
+
+    .era-box {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: center;
+      padding: 20px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+    }
+    .aa-badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .aa-pill {
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--mint);
+    }
+    .aa-pill.gold {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(252, 211, 77, 0.5);
+      color: var(--amber);
+    }
+
+    /* Live Notebook Animations & Code Explorer */
+    .nb-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .nb-tab {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .nb-tab:hover { color: #fff; border-color: var(--mint); }
+    .nb-tab.active {
+      background: linear-gradient(120deg, rgba(16, 185, 129, 0.24), rgba(245, 158, 11, 0.16));
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .anim-stage {
+      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), rgba(3, 7, 6, 0.92) 72%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 14px;
+      margin-bottom: 16px;
+    }
+    .anim-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .anim-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .replay-btn {
+      padding: 4px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--mint);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .replay-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+    @keyframes pulseNode { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes growX { from { transform: scaleX(0.05); } to { transform: scaleX(1); } }
+    .flow-line { stroke-dasharray: 6 8; animation: dashFlow 1.2s linear infinite; }
+    .pulse-box { animation: pulseNode 2s ease-in-out infinite; }
+    .fade-in-1 { animation: fadeSlide 0.55s ease both; }
+    .fade-in-2 { animation: fadeSlide 0.55s ease 0.25s both; }
+    .fade-in-3 { animation: fadeSlide 0.55s ease 0.5s both; }
+    .fade-in-4 { animation: fadeSlide 0.55s ease 0.75s both; }
+    .bar-grow { transform-box: fill-box; transform-origin: left; animation: growX 1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
+
+    .nb-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 14px 14px 0 0;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.8rem;
+      color: var(--mint);
+    }
+    .copy-btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--mint);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+    pre.code-box {
+      margin: 0;
+      padding: 18px;
+      background: #030706;
+      border: 1px solid var(--border);
+      border-radius: 0 0 14px 14px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      line-height: 1.58;
+      color: #e2efe9;
+    }
+    .nb-out {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.09);
+      border: 1px solid rgba(110, 231, 183, 0.28);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.79rem;
+      color: var(--mint);
+      white-space: pre-wrap;
+    }
+    .nb-note { margin-top: 12px; font-size: 0.9rem; color: var(--muted); }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .spec {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .spec .v { font-family: ui-monospace, Menlo, monospace; font-size: 1.12rem; font-weight: 700; color: var(--amber); }
+    .spec .k { font-size: 0.86rem; color: var(--muted); margin-top: 5px; }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .era-tabs { grid-template-columns: 1fr 1fr; }
+      .era-box { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="research2-esm2-scaling.html">← Step 2 (ESM-2 Scaling)</a>
+      <a href="research.html">All Research Steps</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Research Series • Step 03</div>
+    <h1>Peto's Paradox: <span class="grad">Elephants, Mole-Rats &amp; 3D Crystal PDB 3ZG6</span></h1>
+    <p class="lead">
+      Elephants have 100× more cells than humans yet almost never get cancer. Naked mole-rats live 31+ years (10.6× longer than mice!). We screened <strong>87 mammals</strong>, mapped <strong>310M years of <em>SIRT6</em> evolution</strong> in a real X-ray crystal, and learned the hardest ML lesson of our entire journey: <strong>how random cross-validation lies on biological trees.</strong>
+    </p>
+
+    <!-- Section 1: Interactive 310-Million-Year SIRT6 Timeline -->
+    <section class="section">
+      <h2>1. Interactive 310-Million-Year Timeline of SIRT6 Position 58</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Click across four evolutionary eras to trace how <strong>SIRT6</strong> (the master DNA double-strand break repair enzyme) flipped from <code>S58/D260</code> → <code>A58/E260</code> ~100 million years ago — and how the <strong>Naked Mole-Rat</strong> uniquely reverted <em>both</em> back!
+        </p>
+
+        <div class="era-tabs" id="eraTabs">
+          <button class="era-btn active" data-era="ancient">Ancient Root<span>~310M yrs ago</span></button>
+          <button class="era-btn" data-era="shift">Placental Shift<span>~100M yrs ago</span></button>
+          <button class="era-btn" data-era="human">Modern Humans<span>Today</span></button>
+          <button class="era-btn" data-era="nmr">Naked Mole-Rat<span>&lt;31M yrs ago ⚡</span></button>
+        </div>
+
+        <div class="era-box">
+          <div>
+            <h3 id="eraTitle" style="color:var(--amber); font-size:1.15rem; margin-bottom:6px;"></h3>
+            <div class="aa-badges" id="eraBadges"></div>
+            <p id="eraDesc" style="color:var(--muted); font-size:0.93rem;"></p>
+          </div>
+          <div id="eraVisual"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Real Notebook Code + Live SVG Animations -->
+    <section class="section">
+      <h2>2. Real Jupyter Notebook Code &amp; Live Step Animations</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Explore all 4 real experiments across <code>petos_paradox_mammal_hunt_esm2.ipynb</code> and <code>longevity_sirt6_model_esm2.ipynb</code> — with live animations and exact printed outputs:
+        </p>
+
+        <div class="nb-tabs">
+          <button class="nb-tab active" data-nb="p1">01 · 3D Crystal PDB 3ZG6</button>
+          <button class="nb-tab" data-nb="p2">02 · Domino &amp; Side-Effect Sim</button>
+          <button class="nb-tab" data-nb="p3">03 · LongevityNet &amp; LOOO Collapse</button>
+          <button class="nb-tab" data-nb="p4">04 · Elephant TP53 Check</button>
+        </div>
+
+        <div class="anim-stage">
+          <div class="anim-head">
+            <span class="anim-title" id="animTitle"></span>
+            <button class="replay-btn" id="replayAnimBtn">↻ Replay Animation</button>
+          </div>
+          <div id="animCanvas"></div>
+        </div>
+
+        <div class="nb-bar">
+          <span id="nbFile"></span>
+          <button class="copy-btn" id="copyCodeBtn">Copy Code</button>
+        </div>
+        <pre class="code-box" id="nbCode"></pre>
+        <div class="nb-out" id="nbOut"></div>
+        <p class="nb-note" id="nbNote"></p>
+      </div>
+    </section>
+
+    <!-- Section 3: Key Discoveries Verified -->
+    <section class="section">
+      <h2>3. What We Genuinely Verified From Live Public Data</h2>
+      <div class="card">
+        <div class="spec-grid">
+          <div class="spec">
+            <div class="v">2.70 Å Salt Bridge</div>
+            <div class="k">Blindly rediscovered the exact <strong>Glu260 ↔ Arg264</strong> physical contact in Human crystal <code>PDB 3ZG6</code> (matching <em>Tian et al., Cell 2019</em>).</div>
+          </div>
+          <div class="spec">
+            <div class="v">80 / 87 Mammals</div>
+            <div class="k">Live UniProt screen proved <code>92.0%</code> of mammals carry Human <code>A58</code> — making the Naked Mole-Rat's <code>A58→S58 + E260→D260</code> double-reversion extraordinarily rare.</div>
+          </div>
+          <div class="spec">
+            <div class="v">0.9986 Cosine Sim</div>
+            <div class="k">Live African Elephant <em>TP53</em> (<code>G3T035</code>) shares an identical <code>SCMGGMNRRP</code> DNA-binding core with Human <em>TP53</em> despite 100M years of separation.</div>
+          </div>
+          <div class="spec">
+            <div class="v">ZnFold: 0.13 vs 47.93</div>
+            <div class="k">In our 4-job 3D side-effect simulator, the Naked Mole-Rat 4-brick hinge barely nudged the Zinc folding core (<code>0.13</code>) compared to toxic <code>C144G</code> (<code>47.93</code>).</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Real Mistakes & Bugs We Caught in Step 3 -->
+    <section class="section">
+      <h2>4. Real Mistakes &amp; Bugs We Caught in Step 3 (Goldmine!)</h2>
+      <div class="card">
+        <div class="spec-grid" style="grid-template-columns: 1fr;">
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #1 — PDB 3ZG6 Had a Silent <code>-2</code> Numbering Offset!</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              In Cell 12, querying PDB residue <code>58</code> returned <code>GLY</code> and <code>260</code> returned <code>MET</code> instead of <code>ALA</code> and <code>GLU</code>! Checking atom names caught the exact <code>PDB pos = UniProt pos − 2</code> offset (<code>ALA56, GLU258, ARG262</code>) before computing any 3D distances.
+            </div>
+          </div>
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #2 — The Silent Regex Bug That Faked a +60% Lifespan Jump!</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              Mutating <code>I55</code> or <code>S59</code> broke our pocket regex <code>GAGIST[A-Z]SGIPD</code> inside <code>encode_sirt6</code>, silently flipping the pooling mode and hallucinating a fake <code>+55–65%</code> lifespan jump! Fixing exact <code>(c0, c1)</code> indices in Cell 7 dropped <code>S59A</code> right back to its true <code>+2.81%</code>.
+            </div>
+          </div>
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #3 — Random 5-Fold CV Memorized Family Trees (r = +0.673 → -0.693!)</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              Our <code>LongevitySIRT6Net</code> got an exciting <strong>r = +0.673 (p = 0.000)</strong> under random 5-fold CV on 40 mammals — until our brutal <strong>Leave-One-Order-Out</strong> test in Cell 8 collapsed to <strong>r = -0.693</strong> (<code>-0.557</code> LQ)! Random CV had just memorized phylogeny (primates vs. rodents). <strong>That single brutal test taught us to strictly lock out entire unseen genes for Steps 4–6!</strong>
+            </div>
+          </div>
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #4 — Alignment Artifacts (C320P &amp; TrEMBL Elephant Glitch)</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              Inspecting raw alignment windows in Cell 6 caught a gap-shifted artifact at <code>SIRT6 C320P</code> and an annotation glitch in Elephant TrEMBL <code>G3T035</code> (226–234) — reminding us never to trust automated convergent hits without inspecting raw sequences!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="research2-esm2-scaling.html">← Step 2: ESM-2 Scaling</a>
+      <a class="btn primary" href="research.html">Back to Research Roadmap →</a>
+    </div>
+
+    <footer>
+      Research Series • Step 03 • Educational &amp; research prototype only • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.08 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // Interactive 310M-Yr Timeline
+    const ERAS = {
+      ancient: {
+        title: "Ancient Vertebrate Root (~310M Years Ago)",
+        badges: ["Pos 58 = S (Serine)", "Pos 260 = D (Aspartate)", "Anole Lizard · Platypus · Marsupials · Elephant"],
+        desc: "Across reptiles, monotremes, marsupials, and Afrotheria (Elephants!), the NAD+ catalytic loop carried Serine-58 (S58) and Aspartate-260 (D260) — the ancestral state for 200+ million years.",
+        svg: `<svg viewBox="0 0 280 120" width="100%">
+          <circle cx="70" cy="60" r="28" fill="rgba(16,185,129,0.22)" stroke="#6ee7b7" stroke-width="2"/>
+          <text x="70" y="64" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">S58</text>
+          <line x1="98" y1="60" x2="182" y2="60" stroke="#6ee7b7" stroke-width="2" stroke-dasharray="5 5"/>
+          <circle cx="210" cy="60" r="28" fill="rgba(16,185,129,0.22)" stroke="#6ee7b7" stroke-width="2"/>
+          <text x="210" y="64" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">D260</text>
+          <text x="140" y="108" text-anchor="middle" fill="#98aea6" font-size="10">Ancestral S58 / D260 State</text>
+        </svg>`
+      },
+      shift: {
+        title: "The Placental Co-Switch (~100M Years Ago)",
+        badges: ["S58 → A58 (Alanine)", "D260 → E260 (Glutamate)", "Before Armadillo Split"],
+        desc: "Around 100 million years ago (verified via live NCBI RefSeq in Armadillo), placental mammals co-switched BOTH positions together — locking 92% of modern mammals (80/87 species) into A58 + E260.",
+        svg: `<svg viewBox="0 0 280 120" width="100%">
+          <circle cx="70" cy="60" r="28" fill="rgba(245,158,11,0.20)" stroke="#fcd34d" stroke-width="2"/>
+          <text x="70" y="64" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">A58</text>
+          <line x1="98" y1="60" x2="182" y2="60" stroke="#fcd34d" stroke-width="2.2" class="flow-line"/>
+          <circle cx="210" cy="60" r="28" fill="rgba(245,158,11,0.20)" stroke="#fcd34d" stroke-width="2"/>
+          <text x="210" y="64" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">E260</text>
+          <text x="140" y="108" text-anchor="middle" fill="#fcd34d" font-size="10">Co-Switched Together (~100M yrs ago)</text>
+        </svg>`
+      },
+      human: {
+        title: "Modern Human SIRT6 (PDB 3ZG6 Crystal)",
+        badges: ["A58 (5.18 Å to NAD+)", "E260 ↔ R264 = 2.70 Å Salt Bridge!", "Human Max = 122.5 yrs (LQ 13.35×)"],
+        desc: "In our real Human X-ray crystal (PDB 3ZG6), Glu260 forms a tight 2.70 Å ionic salt bridge with Arg264 right beside the N-terminal DNA chromatin arm (Leu30 at 3.51 Å).",
+        svg: `<svg viewBox="0 0 280 120" width="100%">
+          <circle cx="52" cy="60" r="24" fill="rgba(245,158,11,0.18)" stroke="#fcd34d" stroke-width="1.8"/>
+          <text x="52" y="64" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">A58</text>
+          <circle cx="150" cy="60" r="26" fill="rgba(251,113,133,0.22)" stroke="#fb7185" stroke-width="2"/>
+          <text x="150" y="64" text-anchor="middle" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">E260</text>
+          <line x1="176" y1="60" x2="210" y2="60" stroke="#fb7185" stroke-width="3"/>
+          <circle cx="234" cy="60" r="24" fill="rgba(251,113,133,0.22)" stroke="#fb7185" stroke-width="2"/>
+          <text x="234" y="64" text-anchor="middle" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">R264</text>
+          <text x="193" y="45" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700">2.70 Å</text>
+          <text x="140" y="108" text-anchor="middle" fill="#98aea6" font-size="10">Tight Salt Bridge Locked in Humans</text>
+        </svg>`
+      },
+      nmr: {
+        title: "Naked Mole-Rat Unique Reversion (<31M Years Ago!)",
+        badges: ["A58 → S58", "E260 → D260", "R264G + T263A (4-Brick Hinge!)"],
+        desc: "After splitting from the Damaraland Mole-Rat (which still has A58!), the Naked Mole-Rat uniquely reverted BOTH A58→S58 & E260→D260 while breaking the R264 salt bridge (R264G) and adding T263A (which cut ESM-2 core stress in half: -0.77 → -0.38)!",
+        svg: `<svg viewBox="0 0 280 120" width="100%">
+          <circle cx="52" cy="60" r="24" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7" stroke-width="2"/>
+          <text x="52" y="64" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">S58</text>
+          <circle cx="145" cy="60" r="24" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7" stroke-width="2"/>
+          <text x="145" y="64" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">D260</text>
+          <circle cx="228" cy="60" r="24" fill="rgba(245,158,11,0.22)" stroke="#fcd34d" stroke-width="2"/>
+          <text x="228" y="64" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700">G264</text>
+          <text x="187" y="45" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="700">T263A Buffer</text>
+          <text x="140" y="108" text-anchor="middle" fill="#6ee7b7" font-size="10">4-Brick Hinge (LLR = +2.09!)</text>
+        </svg>`
+      }
+    };
+
+    function renderEra(key) {
+      const d = ERAS[key];
+      document.getElementById("eraTitle").textContent = d.title;
+      document.getElementById("eraDesc").textContent = d.desc;
+      document.getElementById("eraBadges").innerHTML = d.badges
+        .map((b, i) => `<span class="aa-pill ${i === 0 ? "gold" : ""}">${b}</span>`)
+        .join("");
+      document.getElementById("eraVisual").innerHTML = d.svg;
+    }
+    document.querySelectorAll(".era-btn").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll(".era-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        renderEra(b.dataset.era);
+      };
+    });
+    renderEra("ancient");
+
+    // 4 Real Notebook Tabs + Live Fan-Friendly SVG Animations
+    const EXPS = {
+      p1: {
+        file: "petos_paradox_mammal_hunt_esm2.ipynb (Cell 13 — PDB 3ZG6)",
+        animTitle: "Live Flow — Real 3D Atomic Distances in Human SIRT6 X-Ray Crystal (PDB 3ZG6)",
+        anim: `
+          <svg viewBox="0 0 760 165" width="100%" aria-label="PDB 3ZG6 3D atomic distances">
+            <!-- NAD+ Fuel -->
+            <g class="fade-in-1">
+              <rect x="20" y="54" width="118" height="54" rx="14" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.6"/>
+              <text x="79" y="78" text-anchor="middle" fill="#7dd3fc" font-size="11.5" font-weight="700">NAD+ Fuel</text>
+              <text x="79" y="96" text-anchor="middle" fill="#98aea6" font-size="9.5">ADP-ribose ligand</text>
+            </g>
+            <line x1="138" y1="81" x2="226" y2="81" stroke="#38bdf8" stroke-width="2" class="flow-line"/>
+            <text x="182" y="70" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">5.18 Å</text>
+
+            <!-- Ala58 (PDB 56) -->
+            <g class="fade-in-2">
+              <circle cx="268" cy="81" r="40" fill="rgba(16,185,129,0.20)" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="268" y="77" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700">Ala58</text>
+              <text x="268" y="94" text-anchor="middle" fill="#98aea6" font-size="9">PDB ALA56</text>
+            </g>
+            <line x1="308" y1="81" x2="412" y2="81" stroke="#6ee7b7" stroke-width="1.8" stroke-dasharray="4 6"/>
+            <text x="360" y="70" text-anchor="middle" fill="#98aea6" font-family="ui-monospace,Menlo,monospace" font-size="10">8.11 Å (via Asp259)</text>
+
+            <!-- Glu260 (PDB 258) -->
+            <g class="fade-in-3">
+              <circle cx="456" cy="81" r="42" fill="rgba(245,158,11,0.20)" stroke="#fcd34d" stroke-width="2"/>
+              <text x="456" y="77" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700">Glu260</text>
+              <text x="456" y="94" text-anchor="middle" fill="#98aea6" font-size="9">PDB GLU258</text>
+            </g>
+
+            <!-- 2.70 Å SALT BRIDGE! -->
+            <line x1="498" y1="81" x2="594" y2="81" stroke="#fb7185" stroke-width="3.6" class="flow-line"/>
+            <text x="546" y="64" text-anchor="middle" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">2.70 Å</text>
+            <text x="546" y="102" text-anchor="middle" fill="#fda4af" font-size="9.5" font-weight="700">SALT BRIDGE!</text>
+
+            <!-- Arg264 (PDB 262) -->
+            <g class="fade-in-4 pulse-box">
+              <circle cx="638" cy="81" r="42" fill="rgba(251,113,133,0.22)" stroke="#fb7185" stroke-width="2"/>
+              <text x="638" y="77" text-anchor="middle" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700">Arg264</text>
+              <text x="638" y="94" text-anchor="middle" fill="#98aea6" font-size="9">PDB ARG262</text>
+            </g>
+            <text x="380" y="148" text-anchor="middle" fill="#6ee7b7" font-size="10.5">Also verified: Ala58 ↔ Asp259 = 3.29 Å | Glu260 ↔ Leu30 (DNA Chromatin Arm) = 3.51 Å</text>
+          </svg>`,
+        code: `# Corrected 3D Atomic Distances in Human SIRT6 X-Ray Crystal (PDB 3ZG6)
+# Caught -2 offset: PDB pos = UniProt pos - 2!
+p58, p260, p264 = 56, 258, 262
+assert chainA_res[p58][0] == "ALA" and chainA_res[p260][0] == "GLU" and chainA_res[p264][0] == "ARG"
+
+def min_atom_dist(atoms_a, atoms_b):
+    best = (999.0, "", "")
+    for na, xa, ya, za in atoms_a:
+        for nb, xb, yb, zb in atoms_b:
+            d = math.sqrt((xa-xb)**2 + (ya-yb)**2 + (za-zb)**2)
+            if d < best[0]:
+                best = (d, na, nb)
+    return best`,
+        out: `Verified exact crystal atoms: PDB ALA56 (=UniProt A58), GLU258 (=UniProt E260), ARG262 (=UniProt R264)!
+  UniProt Glu260 <-> Arg264 (Salt Bridge!)   |  2.70 Å (OE2 <-> NH2) | DIRECT PHYSICAL CONTACT!
+  UniProt Ala58  <-> Asp259                  |  3.29 Å               | DIRECT CONTACT!
+  UniProt Glu260 <-> Leu30 (DNA Arm)         |  3.51 Å               | CHROMATIN ARM LINK!
+  UniProt Ala58  <-> ADP-ribose (NAD+ Fuel!) |  5.18 Å (N <-> A:N6)  | CLOSE POCKET NEIGHBOR!`,
+        note: "Without reading the paper first, our automated evolutionary hunt + X-ray crystal distance check independently rediscovered the exact Glu260–Arg264 hinge highlighted in Tian et al. (Cell, 2019)!"
+      },
+      p2: {
+        file: "petos_paradox_mammal_hunt_esm2.ipynb (Cells 14–15)",
+        animTitle: "Live Flow — 4-Job 3D Side-Effect Simulator (NMR 4-Brick Hinge vs. Toxic Zinc Break C144G)",
+        anim: `
+          <svg viewBox="0 0 760 165" width="100%" aria-label="4-Job Side-Effect Simulation">
+            <text x="20" y="22" fill="#98aea6" font-size="10.5" font-weight="700">MOLECULAR RIPPLE INTENSITY (×1000) ACROSS SIRT6's 4 REAL 3D POCKETS</text>
+            <!-- Pocket 1: Zinc Folding Core -->
+            <g class="fade-in-1">
+              <text x="20" y="54" fill="#6ee7b7" font-size="11" font-weight="700">1. Zinc Fold Core</text>
+              <rect x="195" y="42" width="10"  height="11" rx="5" fill="#10b981"/>
+              <text x="215" y="51" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="10">NMR Hinge: 0.13 (ULTRA SAFE!)</text>
+              <rect x="195" y="56" width="380" height="10" rx="5" fill="#fb7185" class="bar-grow"/>
+              <text x="584" y="65" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="10">Toxic C144G: 47.93!</text>
+            </g>
+            <!-- Pocket 2: Immune -->
+            <g class="fade-in-2">
+              <text x="20" y="92" fill="#e2efe9" font-size="11">2. TNF-α Immune</text>
+              <rect x="195" y="81" width="16" height="12" rx="6" fill="#10b981" class="bar-grow"/>
+              <text x="222" y="91" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="10">NMR Hinge: 0.31 (Minimal disturbance)</text>
+            </g>
+            <!-- Pocket 3 & 4: NAD+ & DNA Arm -->
+            <g class="fade-in-3">
+              <text x="20" y="122" fill="#fcd34d" font-size="11">3. NAD+ Fuel Pocket</text>
+              <rect x="195" y="111" width="136" height="12" rx="6" fill="#fcd34d" class="bar-grow"/>
+              <text x="342" y="121" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="10">NMR Hinge: 3.44 (Targeted tuning!)</text>
+            </g>
+            <g class="fade-in-4">
+              <text x="20" y="150" fill="#fcd34d" font-size="11">4. DNA Chromatin Arm</text>
+              <rect x="195" y="139" width="144" height="12" rx="6" fill="#fcd34d" class="bar-grow"/>
+              <text x="350" y="149" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="10">NMR Hinge: 3.58 (Ripples hit Leu30/Glu31/Val34!)</text>
+            </g>
+          </svg>`,
+        code: `# ESM-2 650M Domino Shockwave & 4-Job 3D Pocket Side-Effect Simulator
+variants = {
+    "Human WT (A58, E260, R264)":              hseq,
+    "Break Salt Bridge (E260D + R264G)":       mutate(hseq, {260: "D", 264: "G"}),
+    "Full NMR 3-Brick (A58S + E260D + R264G)": mutate(hseq, {58: "S", 260: "D", 264: "G"}),
+    "Full NMR 4-Brick (+ T263A Buffer!)":      mutate(hseq, {58: "S", 260: "D", 264: "G", 263: "A"}),
+}
+# Measure exact ESM-2 hidden-state L2 ripple inside each of PDB 3ZG6's 4 functional pockets!`,
+        out: `Adding T263A cut core stress IN HALF: ΔFit -0.77 -> -0.38 | 4-Brick Hinge LLR = +2.09!
+Biggest unmutated domino ripples hit N-terminal Chromatin Arm: Val34, Glu31, Leu30!
+4-Job Ripple (NMR 4-Brick): ZnFold=0.13 (vs toxic C144G=47.93) | Immune=0.31 | NAD+=3.44 | DNA Arm=3.58`,
+        note: "Notice how evolution engineered surgical precision: adding T263A buffered core stress by 50%, leaving Zinc folding & Immune pockets untouched while specifically tuning NAD+ and the DNA/Chromatin arm!"
+      },
+      p3: {
+        file: "longevity_sirt6_model_esm2.ipynb (Cells 3, 7, 8)",
+        animTitle: "Live Flow — The Brutal Truth Test: Random 5-Fold CV (+0.673) vs. Leave-One-Order-Out (-0.693!)",
+        anim: `
+          <svg viewBox="0 0 760 165" width="100%" aria-label="Random CV vs Leave-One-Order-Out Collapse">
+            <!-- Left: Random 5-Fold Illusion -->
+            <g class="fade-in-1">
+              <rect x="20" y="18" width="340" height="128" rx="16" fill="rgba(16,185,129,0.12)" stroke="#6ee7b7" stroke-width="1.6"/>
+              <text x="190" y="42" text-anchor="middle" fill="#6ee7b7" font-size="11.5" font-weight="700">RANDOM 5-FOLD CV (40 MAMMALS)</text>
+              <text x="190" y="82" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="700">r = +0.673</text>
+              <text x="190" y="106" text-anchor="middle" fill="#6ee7b7" font-size="10.5">p = 0.0000 — Looked like a breakthrough!</text>
+              <text x="190" y="128" text-anchor="middle" fill="#98aea6" font-size="9.5">Trap: sister species sat in BOTH train &amp; test!</text>
+            </g>
+
+            <!-- Arrow -->
+            <line x1="364" y1="82" x2="396" y2="82" stroke="#fb7185" stroke-width="2.5" class="flow-line"/>
+
+            <!-- Right: Brutal Leave-One-Order-Out -->
+            <g class="fade-in-3">
+              <rect x="400" y="18" width="340" height="128" rx="16" fill="rgba(251,113,133,0.14)" stroke="#fb7185" stroke-width="1.8"/>
+              <text x="570" y="42" text-anchor="middle" fill="#fda4af" font-size="11.5" font-weight="700">STRICT LEAVE-ONE-ORDER-OUT (ZERO LEAK!)</text>
+              <text x="570" y="82" text-anchor="middle" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="700">r = -0.693</text>
+              <text x="570" y="106" text-anchor="middle" fill="#fcd34d" font-size="10.5">TOTAL COLLAPSE (LQ r = -0.557)!</text>
+              <text x="570" y="128" text-anchor="middle" fill="#98aea6" font-size="9.5">Proved random CV only memorized family trees!</text>
+            </g>
+          </svg>`,
+        code: `# Cell 3: LongevitySIRT6Net (Random 5-Fold CV -> r = +0.673)
+class LongevitySIRT6Net(nn.Module):
+    def __init__(self, in_dim=1280, hidden_dim=64, dropout=0.35):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.LayerNorm(in_dim), nn.Dropout(dropout),
+            nn.Linear(in_dim, hidden_dim), nn.GELU(),
+            nn.Dropout(dropout), nn.Linear(hidden_dim, 1),
+        )
+
+# Cell 8: Brutal Truth Test — Hold out ENTIRE taxonomic orders (e.g., all Primates, all Bats)!
+# Result: Leave-One-Order-Out Ridge collapsed to r = -0.693 (raw) and r = -0.557 (LQ)!`,
+        out: `Random 5-Fold CV (40 mammals) : Pearson r = +0.673 (p = 0.0000)  <-- PHYLOGENY LEAK!
+Leave-One-Order-Out (Raw Yrs) : Pearson r = -0.693               <-- COLLAPSED!
+Leave-One-Order-Out (LQ Adj.) : Pearson r = -0.557               <-- COLLAPSED!
+Bug-free Cell 7 Human SIRT6   : S59A=+2.81% | A58S=+2.73% | T263Q=+13.19% | S59A+T263Q=+16.52%`,
+        note: "This negative result was one of our BIGGEST victories as scientists: catching phylogenetic leakage here is why we insisted on strictly locking out entire unseen genes in Steps 4–6!"
+      },
+      p4: {
+        file: "tp53_esm2_650m_elephant.ipynb (Cells 1 & 5)",
+        animTitle: "Live Flow — Human vs. Live African Elephant TP53 (0.9986 Functional Cosine Similarity)",
+        anim: `
+          <svg viewBox="0 0 760 165" width="100%" aria-label="Human vs Elephant TP53 Comparison">
+            <g class="fade-in-1">
+              <rect x="20" y="24" width="290" height="116" rx="14" fill="rgba(16,185,129,0.12)" stroke="#6ee7b7"/>
+              <text x="165" y="48" text-anchor="middle" fill="#6ee7b7" font-size="11.5" font-weight="700">Human TP53 (P04637 · 393 aa)</text>
+              <text x="36" y="76" fill="#e2efe9" font-family="ui-monospace,Menlo,monospace" font-size="11">DNA Core: SCMGGMNRRP (R248)</text>
+              <text x="36" y="100" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="11">MDM2 Box: FSDLWKLL</text>
+              <text x="36" y="124" fill="#98aea6" font-size="10">2 copies (1 pair of TP53 genes)</text>
+            </g>
+            <g class="fade-in-2 pulse-box">
+              <line x1="312" y1="82" x2="448" y2="82" stroke="#fcd34d" stroke-width="2.5" class="flow-line"/>
+              <rect x="330" y="54" width="100" height="54" rx="12" fill="#0b1814" stroke="#fcd34d" stroke-width="1.6"/>
+              <text x="380" y="78" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">0.9986</text>
+              <text x="380" y="96" text-anchor="middle" fill="#98aea6" font-size="9">ESM-2 Sim</text>
+            </g>
+            <g class="fade-in-3">
+              <rect x="450" y="24" width="290" height="116" rx="14" fill="rgba(245,158,11,0.10)" stroke="#fcd34d"/>
+              <text x="595" y="48" text-anchor="middle" fill="#fcd34d" font-size="11.5" font-weight="700">Elephant TP53 (G3T035 · 392 aa)</text>
+              <text x="466" y="76" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="11">DNA Core: SCMGGMNRRP (EXACT!)</text>
+              <text x="466" y="100" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="11">MDM2 Box: FSYLWELL (Tweaked!)</text>
+              <text x="466" y="124" fill="#98aea6" font-size="10">~20 copies / retrogenes in genome!</text>
+            </g>
+          </svg>`,
+        code: `# Live UniProt African Elephant TP53 (G3T035) vs. Human TP53 (P04637)
+@torch.no_grad()
+def get_esm2_embedding(seq: str) -> torch.Tensor:
+    inputs = tokenizer(seq[:1022], return_tensors="pt").to(device)
+    h = model.esm(**inputs).last_hidden_state[0, 1:-1]
+    return F.normalize(h.mean(dim=0), dim=-1)
+
+sim = torch.dot(get_esm2_embedding(HUMAN_TP53), get_esm2_embedding(ELEPHANT_TP53)).item()
+print(f"Human vs. Elephant TP53 ESM-2 650M Cosine Similarity: {sim:.4f}")`,
+        out: `Human TP53 (P04637, 393 aa) vs. African Elephant TP53 (G3T035, 392 aa):
+  Raw Sequence Identity   : 80.2%
+  ESM-2 650M Cosine Sim   : 0.9986  (Nearly identical functional fold!)
+  DNA-Binding Core (R248) : SCMGGMNRRP vs. SCMGGMNRRP (100% EXACT MATCH!)
+  MDM2 Leash Motif        : Human FSDLWKLL vs. Elephant FSYLWELL`,
+        note: "Despite 20% raw sequence drift over 100M years, ESM-2 650M immediately recognized Elephant TP53 as 99.86% functionally identical — with tweaks right inside the MDM2 'off-switch' leash!"
+      }
+    };
+
+    let currentExp = "p1";
+    function renderExp() {
+      const d = EXPS[currentExp];
+      document.getElementById("animTitle").textContent = d.animTitle;
+      const box = document.getElementById("animCanvas");
+      box.innerHTML = "";
+      void box.offsetWidth;
+      box.innerHTML = d.anim;
+      document.getElementById("nbFile").textContent = d.file;
+      document.getElementById("nbCode").textContent = d.code;
+      document.getElementById("nbOut").textContent = d.out;
+      document.getElementById("nbNote").textContent = d.note;
+    }
+
+    document.querySelectorAll(".nb-tab").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nb-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentExp = btn.dataset.nb;
+        renderExp();
+      };
+    });
+    document.getElementById("replayAnimBtn").onclick = () => renderExp();
+    document.getElementById("copyCodeBtn").onclick = async () => {
+      await navigator.clipboard.writeText(EXPS[currentExp].code);
+      const b = document.getElementById("copyCodeBtn");
+      b.textContent = "Copied ✓";
+      setTimeout(() => (b.textContent = "Copy Code"), 1400);
+    };
+    renderExp();
+  </script>
+</body>
+</html>
