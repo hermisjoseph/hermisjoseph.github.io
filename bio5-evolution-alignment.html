@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioinformatics From Scratch — Lesson 5: Evolution &amp; Sequence Alignment</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.80);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.17), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 50px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.07rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .msa-wrap {
+      overflow-x: auto;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    table.msa {
+      border-collapse: separate;
+      border-spacing: 4px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.92rem;
+      margin: 0 auto;
+    }
+    table.msa th {
+      text-align: right;
+      padding-right: 10px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    table.msa td {
+      width: 34px;
+      height: 34px;
+      text-align: center;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, outline 0.12s ease;
+    }
+    table.msa td.conserved {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(252, 211, 77, 0.45);
+      color: var(--amber);
+    }
+    table.msa td.similar {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      color: var(--mint);
+    }
+    table.msa td.variable {
+      background: rgba(148, 163, 184, 0.10);
+      border: 1px solid rgba(148, 163, 184, 0.20);
+      color: #cbd5e1;
+    }
+    table.msa td.sel {
+      outline: 2px solid #fff;
+      transform: scale(1.08);
+    }
+    table.msa tr.sym td {
+      background: none;
+      border: none;
+      color: var(--amber);
+      font-size: 0.85rem;
+      height: 22px;
+      cursor: default;
+    }
+
+    .status-box {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+    }
+    .status-box.gold {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(252, 211, 77, 0.35);
+      color: var(--amber);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .align-box {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.02rem;
+      letter-spacing: 0.16em;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      overflow-x: auto;
+      line-height: 1.85;
+    }
+    .match-line { color: var(--amber); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.85em;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="bio4-mutations-variants.html">← Bio 4</a>
+      <a href="blog.html#bioinformatics">Bioinformatics</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Bioinformatics From Scratch • Lesson 5</div>
+    <h1>Fingerprints of Time: <span class="grad">Evolution &amp; Sequence Alignment</span></h1>
+    <p class="lead">
+      Evolution ran a <strong>3-billion-year A/B test</strong> on every protein. When a single letter stays <em>identical</em> across humans, elephants, mice, and fish, nature is screaming: <strong>"DON'T TOUCH THIS SPOT!"</strong>
+    </p>
+
+    <!-- Section 1: Interactive Multi-Species Alignment -->
+    <section class="section">
+      <h2>1. Interactive Multiple Sequence Alignment (MSA)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Below is an illustrative 12-position stretch comparing 4 species. <strong>Click any column</strong> to inspect how strongly evolution preserved it:
+          <span style="color:var(--amber);"><strong>* = 100% conserved</strong></span>,
+          <span style="color:var(--mint);"><strong>: = similar</strong></span>,
+          <span style="color:#cbd5e1;"><strong>. = variable</strong></span>.
+        </p>
+
+        <div class="msa-wrap">
+          <table class="msa" id="msaTable"></table>
+        </div>
+
+        <div class="status-box gold" id="msaExplain"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: Pairwise Alignment & Gaps -->
+    <section class="section">
+      <h2>2. Why Aligners Insert Gaps (<code>-</code>)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Real genes gain or lose letters over millions of years. Without a <strong>gap (<code>-</code>)</strong>, a single missing letter makes two almost-identical genes look totally unrelated!
+        </p>
+
+        <div class="pill-row">
+          <button class="pill active" id="gapOffBtn">Without Gap (Misaligned)</button>
+          <button class="pill" id="gapOnBtn">With Gap '-' (Aligned!)</button>
+        </div>
+
+        <div class="align-box" id="alignBox"></div>
+        <div class="status-box" id="alignStatus"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: 4 Core Words -->
+    <section class="section">
+      <h2>3. The 4 Words You Just Learned</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">HOMOLOGS</div>
+          <h3>Shared-Ancestor Genes</h3>
+          <p>Genes in different species (like human and mouse hemoglobin) that evolved from one common ancestral gene.</p>
+        </div>
+        <div class="mini">
+          <div class="k">MSA</div>
+          <h3>Multiple Sequence Alignment</h3>
+          <p>Stacking 3+ species' sequences side by side (inserting gaps <code>-</code>) so matching evolutionary positions line up in vertical columns.</p>
+        </div>
+        <div class="mini">
+          <div class="k">CONSERVED COLUMN</div>
+          <h3>"Do Not Break" Spot</h3>
+          <p>A column that stayed identical across hundreds of millions of years — mutations here are much more likely to damage folding or function.</p>
+        </div>
+        <div class="mini">
+          <div class="k">SEQUENCE IDENTITY</div>
+          <h3>% Exact Letter Match</h3>
+          <p>How many aligned positions share the exact same letter. High identity hints at shared 3D shape and biological job!</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="bio4-mutations-variants.html">← Bio 4: Mutations &amp; Variants</a>
+      <a class="btn primary" href="blog.html#bioinformatics">Back to Bioinformatics Track →</a>
+    </div>
+
+    <footer>
+      Bioinformatics From Scratch • Lesson 5 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // ---- Section 1: Interactive MSA ----
+    const species = [
+      { name: "Human",     seq: "MGGKSRPLCVTA" },
+      { name: "Elephant",  seq: "MGGKSRPLCVTA" },
+      { name: "Mouse",     seq: "MGGKTRPLCVSA" },
+      { name: "Zebrafish", seq: "MGGQNRPLCVED" }
+    ];
+    const colInfo = [
+      { st: "conserved", sym: "*", note: "100% conserved (M): Start methionine! Required to begin translation across all 4 species." },
+      { st: "conserved", sym: "*", note: "100% conserved (G): Tiny Glycine fits a tight turn — swapping it for a bulky residue breaks the fold." },
+      { st: "conserved", sym: "*", note: "100% conserved (G): Paired flexible Glycine turn preserved for 400M+ years." },
+      { st: "similar",   sym: ":", note: "75% conserved (K/Q): Mostly positive Lys, with polar Gln in fish — some gentle change allowed." },
+      { st: "variable",  sym: ".", note: "Variable (S/T/N): Outer surface position — evolution freely tried different polar letters here!" },
+      { st: "conserved", sym: "*", note: "100% conserved (R): Positive Arginine key contact — mutations here are high-risk!" },
+      { st: "conserved", sym: "*", note: "100% conserved (P): Rigid Proline turn needed to shape the loop." },
+      { st: "conserved", sym: "*", note: "100% conserved (L): Hydrophobic Leucine buried deep inside the core." },
+      { st: "conserved", sym: "*", note: "100% conserved (C): Cysteine forms a structural disulfide lock — losing it hurts stability!" },
+      { st: "conserved", sym: "*", note: "100% conserved (V): Core Valine brick holding the pocket tight." },
+      { st: "variable",  sym: ".", note: "Variable (T/S/E): Exposed flexible tail — tolerates many different amino acids." },
+      { st: "similar",   sym: ":", note: "75% conserved (A/D): Mostly small Ala across mammals, diverged in fish." }
+    ];
+
+    let selCol = 5; // highlight R
+    const msaTable = document.getElementById("msaTable");
+    const msaExplain = document.getElementById("msaExplain");
+
+    function renderMsa() {
+      let html = species.map((sp) => `
+        <tr>
+          <th>${sp.name}</th>
+          ${sp.seq.split("").map((ch, c) =>
+            `<td class="${colInfo[c].st} ${c === selCol ? "sel" : ""}" data-c="${c}">${ch}</td>`
+          ).join("")}
+        </tr>
+      `).join("");
+
+      html += `<tr class="sym"><th></th>${colInfo.map((info, c) => `<td style="color:${info.st === "conserved" ? "var(--amber)" : info.st === "similar" ? "var(--mint)" : "var(--muted)"};">${info.sym}</td>`).join("")}</tr>`;
+      msaTable.innerHTML = html;
+
+      msaTable.querySelectorAll("td[data-c]").forEach((td) => {
+        td.onclick = () => {
+          selCol = parseInt(td.getAttribute("data-c"), 10);
+          renderMsa();
+        };
+      });
+
+      const info = colInfo[selCol];
+      msaExplain.className = "status-box" + (info.st === "conserved" ? " gold" : "");
+      msaExplain.textContent = `Column ${selCol + 1}: ${info.note}`;
+    }
+    renderMsa();
+
+    // ---- Section 2: Pairwise Gap Demo ----
+    const alignBox = document.getElementById("alignBox");
+    const alignStatus = document.getElementById("alignStatus");
+    const gapOffBtn = document.getElementById("gapOffBtn");
+    const gapOnBtn = document.getElementById("gapOnBtn");
+
+    function renderGap(withGap) {
+      gapOffBtn.classList.toggle("active", !withGap);
+      gapOnBtn.classList.toggle("active", withGap);
+      if (!withGap) {
+        alignBox.innerHTML = `
+          <div>Seq A: <span style="color:var(--mint);">ATGGCCTAG</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="match-line">||| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
+          <div>Seq B: <span style="color:var(--amber);">ATGCTAG&nbsp;&nbsp;</span></div>
+        `;
+        alignStatus.textContent = "Identity = 3 / 9 (33%) — looks totally different just because 2 letters shifted!";
+      } else {
+        alignBox.innerHTML = `
+          <div>Seq A: <span style="color:var(--mint);">ATGGCCTAG</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="match-line">|||  ||||</span></div>
+          <div>Seq B: <span style="color:var(--amber);">ATG--CTAG</span></div>
+        `;
+        alignStatus.textContent = "Identity = 7 / 9 (78%) — adding two gaps '-' snaps the real match right back into place!";
+      }
+    }
+    gapOffBtn.onclick = () => renderGap(false);
+    gapOnBtn.onclick = () => renderGap(true);
+    renderGap(false);
+  </script>
+</body>
+</html>
