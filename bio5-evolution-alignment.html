@@ -358,9 +358,65 @@
       </div>
     </section>
 
-    <!-- Section 3: 4 Core Words -->
+    <!-- Section 3: Real Case Study — SIRT6 & TP53 -->
+    <section class="section" id="sirt6-case-study">
+      <h2>3. Real Case Study: <code>SIRT6</code> Across 310 Million Years</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Sequence alignment isn't just textbook theory — it lets us read real evolutionary history across dozens of species! Using <strong>87 mammals from UniProt</strong> and <strong>310M-year NCBI RefSeq timelines</strong>, look at two famous positions inside the longevity &amp; DNA-repair enzyme <strong><code>SIRT6</code></strong>:
+        </p>
+
+        <div class="msa-wrap" style="margin-bottom:14px;">
+          <table class="msa" style="border-spacing:8px;">
+            <tr>
+              <th>Lineage / Time</th>
+              <td class="similar" style="width:92px;">Pos 58</td>
+              <td class="similar" style="width:92px;">Pos 260</td>
+              <td style="width:auto; padding:0 12px; color:var(--muted); font-size:0.78rem; text-align:left; cursor:default;">Evolutionary Note</td>
+            </tr>
+            <tr>
+              <th>Deep Ancestor<br/><span style="font-size:0.7rem; color:#7c968d;">(~310M yrs ago)</span></th>
+              <td class="conserved" style="width:92px;">S58</td>
+              <td class="conserved" style="width:92px;">D260</td>
+              <td style="width:auto; padding:0 12px; color:#dbe6e1; font-size:0.8rem; text-align:left; cursor:default; font-family:'Inter',sans-serif;">Ancestral state near the NAD<sup>+</sup>-binding loop</td>
+            </tr>
+            <tr>
+              <th>Human Ancestor<br/><span style="font-size:0.7rem; color:#7c968d;">(~100M yrs ago)</span></th>
+              <td class="similar" style="width:92px;">A58</td>
+              <td class="similar" style="width:92px;">E260</td>
+              <td style="width:auto; padding:0 12px; color:#dbe6e1; font-size:0.8rem; text-align:left; cursor:default; font-family:'Inter',sans-serif;">Shifted to Alanine / Glutamate (Glu260↔Arg264 = <strong>2.70 Å</strong> salt bridge in PDB <code>3ZG6</code>)</td>
+            </tr>
+            <tr>
+              <th>Naked Mole-Rat<br/><span style="font-size:0.7rem; color:#7c968d;">(&lt;31M yrs ago)</span></th>
+              <td class="conserved" style="width:92px;">S58!</td>
+              <td class="conserved" style="width:92px;">D260!</td>
+              <td style="width:auto; padding:0 12px; color:var(--amber); font-size:0.8rem; text-align:left; cursor:default; font-family:'Inter',sans-serif;"><strong>Uniquely reverted BOTH</strong> back to the ancestral pair (<code>A58→S58</code> &amp; <code>E260→D260</code>)!</td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="grid-2">
+          <div class="mini" style="background:rgba(0,0,0,0.28); border-color:rgba(252,211,77,0.30);">
+            <div class="k">CONVERGENT / REVERSION CLUE</div>
+            <h3>Why Scientists Care About <code>SIRT6</code></h3>
+            <p>When a super-long-lived mammal uniquely reverts a conserved pair in 3D space (verified in X-ray crystal <strong>PDB <code>3ZG6</code></strong>, Ala58↔Asp259 = <code>3.29 Å</code>, Ala58↔NAD<sup>+</sup> = <code>5.18 Å</code>), evolution is pointing straight at a hotspot worth studying.</p>
+          </div>
+          <div class="mini" style="background:rgba(0,0,0,0.28); border-color:rgba(110,231,183,0.30);">
+            <div class="k">ANOTHER REAL PAIR • TP53</div>
+            <h3>Human vs. Elephant</h3>
+            <p>Comparing human <code>TP53</code> (<code>P04637</code>) to African elephant <code>TP53</code> (<code>G3T035</code>) shows extreme conservation in the DNA-binding core — the exact same region where cancer hotspots like <code>R248W</code> cluster.</p>
+          </div>
+        </div>
+
+        <div class="status-box gold" style="margin-top:14px;">
+          <strong>Big Bioinformatics Trap — Phylogeny (Family Trees):</strong> Closely related species (like mice and rats) share letters simply because they share a recent ancestor — <em>not</em> necessarily because every shared letter causes a trait like longevity! Always check whole evolutionary branches (e.g. Leave-One-Order-Out), never just random species splits.
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: 4 Core Words -->
     <section class="section">
-      <h2>3. The 4 Words You Just Learned</h2>
+      <h2>4. The 4 Words You Just Learned</h2>
       <div class="grid-2">
         <div class="mini">
           <div class="k">HOMOLOGS</div>
