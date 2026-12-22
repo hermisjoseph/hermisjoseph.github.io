@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioinformatics From Scratch — Lesson 2: DNA → RNA → Protein</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.80);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.17), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 50px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.07rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    @keyframes flowDash {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    .anim-flow { stroke-dasharray: 6 4; animation: flowDash 1.3s linear infinite; }
+
+    /* Splicing Demo */
+    .splice-track {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 18px 12px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .seg {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .seg.exon {
+      background: rgba(16, 185, 129, 0.24);
+      border: 1.5px solid var(--mint);
+      color: var(--mint);
+    }
+    .seg.intron {
+      background: rgba(251, 113, 133, 0.14);
+      border: 1.5px dashed rgba(251, 113, 133, 0.55);
+      color: #fda4af;
+    }
+    .splice-track.spliced .seg.intron {
+      opacity: 0;
+      transform: translateY(18px) scale(0.6);
+      padding: 0;
+      width: 0;
+      overflow: hidden;
+      border: none;
+      margin: 0 -3px;
+    }
+    .splice-track.spliced .seg.exon {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Live Codon Translator */
+    input.dna-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.42);
+      color: var(--mint);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.02rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      outline: none;
+    }
+    input.dna-input:focus { border-color: var(--amber); }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill:hover { border-color: var(--amber); color: #fff; }
+
+    .codon-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      min-height: 112px;
+      align-items: center;
+      justify-content: center;
+    }
+    .codon-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(11, 24, 20, 0.9);
+      border: 1px solid var(--border);
+      min-width: 68px;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .c-dna { font-size: 0.76rem; color: var(--muted); }
+    .c-rna { font-size: 0.86rem; color: var(--amber); font-weight: 700; }
+    .c-aa {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+    .aa-start { background: rgba(16, 185, 129, 0.3); color: #6ee7b7; border: 1px solid #6ee7b7; }
+    .aa-stop  { background: rgba(251, 113, 133, 0.25); color: #fda4af; border: 1px solid #fb7185; }
+    .aa-hydro { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .aa-polar { background: rgba(125, 211, 252, 0.22); color: #7dd3fc; }
+    .aa-charge { background: rgba(167, 139, 250, 0.24); color: #c4b5fd; }
+
+    .action-btn {
+      padding: 9px 18px;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .status-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      background: rgba(16, 185, 129, 0.10);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.85em;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="bio1-cells-dna.html">← Bio 1</a>
+      <a href="blog.html#bioinformatics">Bioinformatics</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Bioinformatics From Scratch • Lesson 2</div>
+    <h1>The Central Dogma: <span class="grad">DNA → RNA → Protein</span></h1>
+    <p class="lead">
+      DNA is the blueprint, RNA is the portable message, and <strong>proteins</strong> are the tiny machines that actually run your cells. Every <strong>3 letters (a codon)</strong> code for 1 amino acid!
+    </p>
+
+    <!-- Section 1: Animated Highway -->
+    <section class="section">
+      <h2>1. The Assembly Line Inside Every Cell</h2>
+      <div class="card">
+        <div class="svg-box">
+          <svg viewBox="0 0 780 132" width="100%" aria-label="Animated Central Dogma flow from DNA to mRNA to Protein">
+            <line class="anim-flow" x1="176" y1="66" x2="216" y2="66" stroke="#6ee7b7" stroke-width="3"/>
+            <polygon points="216,61 226,66 216,71" fill="#6ee7b7"/>
+            <line class="anim-flow" x1="382" y1="66" x2="422" y2="66" stroke="#fcd34d" stroke-width="3"/>
+            <polygon points="422,61 432,66 422,71" fill="#fcd34d"/>
+            <line class="anim-flow" x1="582" y1="66" x2="620" y2="66" stroke="#7dd3fc" stroke-width="3"/>
+            <polygon points="620,61 630,66 620,71" fill="#7dd3fc"/>
+
+            <rect x="16" y="28" width="160" height="76" rx="16" fill="#0d261f" stroke="#10b981" stroke-width="2"/>
+            <text x="96" y="59" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">1. DNA</text>
+            <text x="96" y="79" text-anchor="middle" fill="#f3f7f5" font-size="10.5" font-family="ui-monospace,Menlo,monospace">ATG GAG TAA</text>
+
+            <rect x="228" y="28" width="154" height="76" rx="16" fill="#1b1a0c" stroke="#fcd34d" stroke-width="2"/>
+            <text x="305" y="55" text-anchor="middle" fill="#fcd34d" font-size="12.5" font-weight="700">2. mRNA</text>
+            <text x="305" y="73" text-anchor="middle" fill="#f3f7f5" font-size="10" font-family="ui-monospace,Menlo,monospace">AUG GAG UAA</text>
+            <text x="305" y="90" text-anchor="middle" fill="#98aea6" font-size="9">T becomes U</text>
+
+            <rect x="434" y="28" width="148" height="76" rx="16" fill="#0b1d28" stroke="#7dd3fc" stroke-width="2"/>
+            <text x="508" y="58" text-anchor="middle" fill="#7dd3fc" font-size="12.5" font-weight="700">3. Ribosome</text>
+            <text x="508" y="78" text-anchor="middle" fill="#98aea6" font-size="10">Reads 3 letters</text>
+            <text x="508" y="92" text-anchor="middle" fill="#98aea6" font-size="9">(1 codon at a time)</text>
+
+            <rect x="632" y="28" width="132" height="76" rx="16" fill="#0b1814" stroke="#6ee7b7" stroke-width="2"/>
+            <text x="698" y="59" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">4. Protein</text>
+            <text x="698" y="79" text-anchor="middle" fill="#f3f7f5" font-size="10">Met–Glu–STOP</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Splicing -->
+    <section class="section">
+      <h2>2. Splicing: Cutting Out Introns, Keeping Exons</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Freshly copied <strong>pre-mRNA</strong> contains both useful recipe pieces (<strong>exons</strong>) and non-coding filler (<strong>introns</strong>). Click below to watch the cell's spliceosome snip the introns out!
+        </p>
+
+        <div class="splice-track" id="spliceTrack">
+          <div class="seg exon">Exon 1</div>
+          <div class="seg intron">Intron A</div>
+          <div class="seg exon">Exon 2</div>
+          <div class="seg intron">Intron B</div>
+          <div class="seg exon">Exon 3</div>
+        </div>
+
+        <button class="action-btn" id="spliceBtn">✂ Splice mRNA (Remove Introns)</button>
+        <div class="status-box" id="spliceStatus">
+          Showing raw pre-mRNA (3 exons + 2 introns). Click to splice!
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Live Codon Translator -->
+    <section class="section">
+      <h2>3. Live Codon Translator (DNA → mRNA → Amino Acids)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:10px;">
+          Type any DNA letters (<code>A, T, C, G</code>) or try the real **Sickle Cell (`HBB`)** preset below — change one single letter from <code>GAG</code> to <code>GTG</code> and watch **Glu** flip into **Val**!
+        </p>
+
+        <input class="dna-input" id="dnaInput" value="ATGGTGCTGACTCCTGAAGAATAA" maxlength="45" aria-label="DNA sequence input" />
+
+        <div class="preset-row">
+          <button class="pill" data-seq="ATGGTGCTGACTCCTGAAGAATAA">Normal HBB (Glu)</button>
+          <button class="pill" data-seq="ATGGTGCTGACTCCTGTAGAATAA">Sickle Cell HBB (E→V!)</button>
+          <button class="pill" data-seq="ATGGTGCTGTAACCTGAAGAATAA">Early STOP Mutation</button>
+          <button class="pill" data-seq="ATGGCCCTGTGGATGCGCCTC">Insulin Start</button>
+        </div>
+
+        <div class="codon-grid" id="codonGrid"></div>
+        <div class="status-box" id="txStatus"></div>
+      </div>
+    </section>
+
+    <!-- Section 4: 4 Core Words -->
+    <section class="section">
+      <h2>4. The 4 Words You Just Learned</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">TRANSCRIPTION</div>
+          <h3>DNA → mRNA</h3>
+          <p>Copies one gene into single-stranded RNA, swapping <code>T</code> (Thymine) for <code>U</code> (Uracil).</p>
+        </div>
+        <div class="mini">
+          <div class="k">SPLICING</div>
+          <h3>Editing the Draft</h3>
+          <p>Removes non-coding <strong>introns</strong> and stitches <strong>exons</strong> together into mature mRNA.</p>
+        </div>
+        <div class="mini">
+          <div class="k">CODON</div>
+          <h3>3-Letter Word</h3>
+          <p>Every triplet (e.g. <code>AUG</code> = Start/Met, <code>UAA/UAG/UGA</code> = Stop) translates to 1 amino acid.</p>
+        </div>
+        <div class="mini">
+          <div class="k">TRANSLATION</div>
+          <h3>mRNA → Protein</h3>
+          <p>The ribosome reads codons one by one and snaps amino acids into a growing protein chain.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="bio1-cells-dna.html">← Bio 1: Cells &amp; DNA</a>
+      <a class="btn primary" href="blog.html#bioinformatics">Back to Bioinformatics Track →</a>
+    </div>
+
+    <footer>
+      Bioinformatics From Scratch • Lesson 2 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // Splicing toggle
+    const spliceTrack = document.getElementById("spliceTrack");
+    const spliceBtn = document.getElementById("spliceBtn");
+    const spliceStatus = document.getElementById("spliceStatus");
+    let spliced = false;
+    spliceBtn.onclick = () => {
+      spliced = !spliced;
+      spliceTrack.classList.toggle("spliced", spliced);
+      spliceBtn.textContent = spliced ? "↺ Restore Pre-mRNA" : "✂ Splice mRNA (Remove Introns)";
+      spliceStatus.textContent = spliced
+        ? "Mature mRNA ready! Introns snipped out — Exons 1, 2, and 3 snapped together for the ribosome."
+        : "Showing raw pre-mRNA (3 exons + 2 introns). Click to splice!";
+    };
+
+    // Full 64-codon genetic code
+    const CODON_MAP = {
+      UUU:"Phe", UUC:"Phe", UUA:"Leu", UUG:"Leu",
+      UCU:"Ser", UCC:"Ser", UCA:"Ser", UCG:"Ser",
+      UAU:"Tyr", UAC:"Tyr", UAA:"STOP", UAG:"STOP",
+      UGU:"Cys", UGC:"Cys", UGA:"STOP", UGG:"Trp",
+      CUU:"Leu", CUC:"Leu", CUA:"Leu", CUG:"Leu",
+      CCU:"Pro", CCC:"Pro", CCA:"Pro", CCG:"Pro",
+      CAU:"His", CAC:"His", CAA:"Gln", CAG:"Gln",
+      CGU:"Arg", CGC:"Arg", CGA:"Arg", CGG:"Arg",
+      AUU:"Ile", AUC:"Ile", AUA:"Ile", AUG:"Met",
+      ACU:"Thr", ACC:"Thr", ACA:"Thr", ACG:"Thr",
+      AAU:"Asn", AAC:"Asn", AAA:"Lys", AAG:"Lys",
+      AGU:"Ser", AGC:"Ser", AGA:"Arg", AGG:"Arg",
+      GUU:"Val", GUC:"Val", GUA:"Val", GUG:"Val",
+      GCU:"Ala", GCC:"Ala", GCA:"Ala", GCG:"Ala",
+      GAU:"Asp", GAC:"Asp", GAA:"Glu", GAG:"Glu",
+      GGU:"Gly", GGC:"Gly", GGA:"Gly", GGG:"Gly"
+    };
+    const HYDRO = new Set(["Ala","Val","Leu","Ile","Phe","Trp","Pro"]);
+    const CHARGE = new Set(["Asp","Glu","Lys","Arg","His"]);
+
+    function aaClass(aa, isFirst) {
+      if (aa === "STOP") return "aa-stop";
+      if (aa === "Met" && isFirst) return "aa-start";
+      if (HYDRO.has(aa)) return "aa-hydro";
+      if (CHARGE.has(aa)) return "aa-charge";
+      return "aa-polar";
+    }
+
+    const dnaInput = document.getElementById("dnaInput");
+    const codonGrid = document.getElementById("codonGrid");
+    const txStatus = document.getElementById("txStatus");
+
+    function translate() {
+      const clean = dnaInput.value.toUpperCase().replace(/[^ATCG]/g, "");
+      if (dnaInput.value.toUpperCase() !== clean) dnaInput.value = clean;
+
+      const cards = [];
+      const chain = [];
+      let stopped = false;
+
+      for (let i = 0; i + 2 < clean.length; i += 3) {
+        const dna = clean.slice(i, i + 3);
+        const rna = dna.replace(/T/g, "U");
+        const aa = CODON_MAP[rna] || "???";
+        if (!stopped) chain.push(aa);
+        cards.push(`
+          <div class="codon-card" style="${stopped ? "opacity:0.34;" : ""}">
+            <div class="c-dna">${dna}</div>
+            <div class="c-rna">${rna}</div>
+            <div class="c-aa ${aaClass(aa, i === 0)}">${aa}</div>
+          </div>
+        `);
+        if (aa === "STOP") stopped = true;
+      }
+
+      codonGrid.innerHTML = cards.length
+        ? cards.join("")
+        : `<span style="color:var(--muted); font-size:0.88rem;">Type at least 3 DNA letters (A, T, C, G)…</span>`;
+
+      const leftover = clean.length % 3;
+      txStatus.textContent = chain.length
+        ? `Protein: ${chain.join(" – ")}${leftover ? `  (${leftover} leftover base${leftover > 1 ? "s" : ""})` : ""}`
+        : "Waiting for a valid 3-letter codon…";
+    }
+
+    dnaInput.addEventListener("input", translate);
+    document.querySelectorAll("[data-seq]").forEach((b) => {
+      b.onclick = () => { dnaInput.value = b.getAttribute("data-seq"); translate(); };
+    });
+    translate();
+  </script>
+</body>
+</html>
