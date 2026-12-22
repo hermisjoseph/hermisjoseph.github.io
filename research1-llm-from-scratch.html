@@ -298,6 +298,79 @@
       color: var(--muted);
     }
 
+    /* Live Notebook Step Animation Stage (fan-friendly pure SVG + CSS!) */
+    .anim-stage {
+      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), rgba(3, 7, 6, 0.92) 72%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 14px;
+      margin-bottom: 16px;
+    }
+    .anim-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .anim-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .replay-btn {
+      padding: 4px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--mint);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .replay-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes pulseNode {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes drawLine {
+      from { stroke-dashoffset: 360; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes spikeGrow {
+      from { transform: scaleY(0.1); }
+      to { transform: scaleY(1); }
+    }
+    .flow-line {
+      stroke-dasharray: 6 8;
+      animation: dashFlow 1.2s linear infinite;
+    }
+    .pulse-box { animation: pulseNode 2s ease-in-out infinite; }
+    .fade-in-1 { animation: fadeSlide 0.55s ease both; }
+    .fade-in-2 { animation: fadeSlide 0.55s ease 0.25s both; }
+    .fade-in-3 { animation: fadeSlide 0.55s ease 0.5s both; }
+    .fade-in-4 { animation: fadeSlide 0.55s ease 0.75s both; }
+    .loss-path {
+      stroke-dasharray: 360;
+      animation: drawLine 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .spike-bar {
+      transform-box: fill-box;
+      transform-origin: bottom;
+      animation: spikeGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+    }
+
     /* Spec grid */
     .spec-grid {
       display: grid;
@@ -436,6 +509,14 @@
           <button class="nb-tab" data-nb="nb3">03 · BioEvoGPT (206K)</button>
           <button class="nb-tab" data-nb="nb4">04 · Pretraining Loop</button>
           <button class="nb-tab" data-nb="nb5">05 · KRAS Classifier</button>
+        </div>
+
+        <div class="anim-stage">
+          <div class="anim-head">
+            <span class="anim-title" id="animTitle">Live Flow — Notebook 01</span>
+            <button class="replay-btn" id="replayAnimBtn">↻ Replay Animation</button>
+          </div>
+          <div id="animCanvas"></div>
         </div>
 
         <div class="nb-bar">
@@ -592,6 +673,48 @@
     const NOTEBOOKS = {
       nb1: {
         file: "01_bio_tokenizer_and_embeddings.ipynb",
+        animTitle: "Live Flow — Notebook 01: Amino Acids → IDs → Token + Position Embeddings (H0)",
+        anim: `
+          <svg viewBox="0 0 760 165" width="100%" aria-label="Notebook 01 Tokenization and Embedding Flow">
+            <!-- Step 1: Letters -->
+            <g class="fade-in-1">
+              <text x="72" y="22" text-anchor="middle" fill="#98aea6" font-size="10" font-weight="700">1. PROTEIN LETTERS</text>
+              <rect x="16" y="34" width="112" height="40" rx="10" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.5"/>
+              <text x="72" y="59" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="14" font-weight="700">M T E Y</text>
+              <text x="72" y="96" text-anchor="middle" fill="#98aea6" font-size="10">Human KRAS start</text>
+            </g>
+            <line x1="132" y1="54" x2="180" y2="54" stroke="#fcd34d" stroke-width="2" class="flow-line"/>
+            <!-- Step 2: Integer IDs -->
+            <g class="fade-in-2">
+              <text x="252" y="22" text-anchor="middle" fill="#98aea6" font-size="10" font-weight="700">2. ENCODE TO IDs</text>
+              <rect x="184" y="34" width="136" height="40" rx="10" fill="#0b1814" stroke="#fcd34d" stroke-width="1.5"/>
+              <text x="252" y="59" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">[1, 13, 19, 6, 22, 2]</text>
+              <text x="252" y="96" text-anchor="middle" fill="#98aea6" font-size="10">23-token vocab (0..22)</text>
+            </g>
+            <line x1="324" y1="54" x2="372" y2="42" stroke="#10b981" stroke-width="2" class="flow-line"/>
+            <line x1="324" y1="54" x2="372" y2="112" stroke="#fcd34d" stroke-width="2" class="flow-line"/>
+            <!-- Step 3: Token + Pos Embeddings -->
+            <g class="fade-in-3">
+              <rect x="376" y="18" width="154" height="46" rx="10" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="1.5"/>
+              <text x="453" y="38" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">tok_emb [23 × 64]</text>
+              <text x="453" y="54" text-anchor="middle" fill="#98aea6" font-size="9.5">"What amino acid?"</text>
+
+              <text x="453" y="83" text-anchor="middle" fill="#fcd34d" font-size="18" font-weight="700">+</text>
+
+              <rect x="376" y="92" width="154" height="46" rx="10" fill="rgba(245,158,11,0.14)" stroke="#fcd34d" stroke-width="1.5"/>
+              <text x="453" y="112" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">pos_emb [32 × 64]</text>
+              <text x="453" y="128" text-anchor="middle" fill="#98aea6" font-size="9.5">"Where in protein?"</text>
+            </g>
+            <line x1="534" y1="42" x2="588" y2="78" stroke="#10b981" stroke-width="2" class="flow-line"/>
+            <line x1="534" y1="114" x2="588" y2="78" stroke="#fcd34d" stroke-width="2" class="flow-line"/>
+            <!-- Step 4: Output Tensor H0 -->
+            <g class="fade-in-4 pulse-box">
+              <text x="668" y="36" text-anchor="middle" fill="#98aea6" font-size="10" font-weight="700">3. INPUT TENSOR H0</text>
+              <rect x="592" y="48" width="152" height="62" rx="14" fill="rgba(16,185,129,0.22)" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="668" y="75" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700">[B=2, T=8, D=64]</text>
+              <text x="668" y="95" text-anchor="middle" fill="#fcd34d" font-size="10">Ready for Attention!</text>
+            </g>
+          </svg>`,
         code: `# 23-Token Amino Acid Vocabulary + Next-Token Pairs + Embeddings (H0)
 import torch, torch.nn as nn
 
@@ -620,6 +743,54 @@ Human vs Yeast    (~1,000M yrs apart): 82.5% IDENTICAL!`,
       },
       nb2: {
         file: "02_attention_from_scratch.ipynb",
+        animTitle: "Live Flow — Notebook 02: Q, K, V Projections → 1/√64 Scaling → Causal Mask → Context",
+        anim: `
+          <svg viewBox="0 0 760 170" width="100%" aria-label="Notebook 02 Causal Self-Attention Flow">
+            <!-- H0 -->
+            <g class="fade-in-1">
+              <rect x="14" y="60" width="90" height="48" rx="10" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.5"/>
+              <text x="59" y="82" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">H0</text>
+              <text x="59" y="98" text-anchor="middle" fill="#98aea6" font-size="9">[2, 8, 64]</text>
+            </g>
+            <!-- Split to Q, K, V -->
+            <line x1="104" y1="84" x2="154" y2="34" stroke="#6ee7b7" stroke-width="2" class="flow-line"/>
+            <line x1="104" y1="84" x2="154" y2="84" stroke="#fcd34d" stroke-width="2" class="flow-line"/>
+            <line x1="104" y1="84" x2="154" y2="134" stroke="#38bdf8" stroke-width="2" class="flow-line"/>
+            <g class="fade-in-2">
+              <rect x="156" y="16" width="98" height="36" rx="9" fill="rgba(16,185,129,0.16)" stroke="#6ee7b7"/>
+              <text x="205" y="38" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">Q (Query)</text>
+              <rect x="156" y="66" width="98" height="36" rx="9" fill="rgba(245,158,11,0.16)" stroke="#fcd34d"/>
+              <text x="205" y="88" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">K (Key)</text>
+              <rect x="156" y="116" width="98" height="36" rx="9" fill="rgba(56,189,248,0.16)" stroke="#38bdf8"/>
+              <text x="205" y="138" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">V (Value)</text>
+            </g>
+            <!-- Q @ K^T / sqrt(64) -->
+            <line x1="254" y1="34" x2="304" y2="56" stroke="#6ee7b7" stroke-width="2" class="flow-line"/>
+            <line x1="254" y1="84" x2="304" y2="64" stroke="#fcd34d" stroke-width="2" class="flow-line"/>
+            <g class="fade-in-3">
+              <rect x="306" y="22" width="142" height="72" rx="12" fill="#0b1814" stroke="#fcd34d" stroke-width="1.5"/>
+              <text x="377" y="44" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700">(Q @ Kᵀ) / √64</text>
+              <text x="377" y="63" text-anchor="middle" fill="#98aea6" font-size="9.5">Var: 42.32 → 0.66</text>
+              <text x="377" y="81" text-anchor="middle" fill="#fda4af" font-size="9.5">+ Mask future = -∞</text>
+            </g>
+            <!-- Mini causal triangle + Softmax -->
+            <line x1="448" y1="58" x2="486" y2="58" stroke="#10b981" stroke-width="2" class="flow-line"/>
+            <g class="fade-in-3">
+              <rect x="490" y="26" width="84" height="64" rx="10" fill="#0b1814" stroke="#6ee7b7"/>
+              <polygon points="502,78 502,38 562,78" fill="rgba(16,185,129,0.45)"/>
+              <polygon points="506,36 562,36 562,74" fill="rgba(251,113,133,0.16)"/>
+              <text x="546" y="50" text-anchor="middle" fill="#fda4af" font-size="9">-∞</text>
+              <text x="532" y="106" text-anchor="middle" fill="#98aea6" font-size="9.5">Softmax [8×8]</text>
+            </g>
+            <!-- Mix with V -> Context -->
+            <line x1="574" y1="58" x2="622" y2="88" stroke="#6ee7b7" stroke-width="2" class="flow-line"/>
+            <path d="M254 134 C 390 156, 520 150, 622 96" fill="none" stroke="#38bdf8" stroke-width="2" class="flow-line"/>
+            <g class="fade-in-4 pulse-box">
+              <rect x="624" y="58" width="124" height="62" rx="14" fill="rgba(16,185,129,0.22)" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="686" y="84" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">Context @ V</text>
+              <text x="686" y="104" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="11">[2, 8, 64]</text>
+            </g>
+          </svg>`,
         code: `# Q, K, V Projections + 1/sqrt(d_k) Variance Scaling + Causal Mask (-inf)
 W_q = nn.Linear(D, D, bias=False)
 W_k = nn.Linear(D, D, bias=False)
@@ -642,6 +813,62 @@ BioMultiHeadAttention (4 Heads x 16 Cols): (2, 8, 64) -> (2, 4, 8, 16) -> (2, 8,
       },
       nb3: {
         file: "03_transformer_block_and_biogpt.ipynb",
+        animTitle: "Live Flow — Notebook 03: BioTransformerBlock + Residual Express Highways (×4 Layers)",
+        anim: `
+          <svg viewBox="0 0 760 170" width="100%" aria-label="Notebook 03 BioEvoGPT Transformer Block with Residual Highways">
+            <!-- Residual Highway #1 arc -->
+            <path d="M 68 88 C 110 16, 280 16, 326 88" fill="none" stroke="#fcd34d" stroke-width="2.2" class="flow-line"/>
+            <text x="196" y="24" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">Residual Highway #1 (x + Attn)</text>
+            <!-- Residual Highway #2 arc -->
+            <path d="M 358 88 C 400 16, 560 16, 608 88" fill="none" stroke="#6ee7b7" stroke-width="2.2" class="flow-line"/>
+            <text x="484" y="24" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">Residual Highway #2 (x + FFN)</text>
+
+            <!-- Input x -->
+            <g class="fade-in-1">
+              <rect x="14" y="70" width="54" height="36" rx="9" fill="#0b1814" stroke="#6ee7b7"/>
+              <text x="41" y="92" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">x</text>
+            </g>
+            <!-- Norm1 + 4-Head Attn -->
+            <line x1="68" y1="88" x2="96" y2="88" stroke="#6ee7b7" stroke-width="2"/>
+            <g class="fade-in-2">
+              <rect x="96" y="66" width="82" height="44" rx="10" fill="#0b1814" stroke="#6ee7b7"/>
+              <text x="137" y="85" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700">LayerNorm</text>
+              <text x="137" y="100" text-anchor="middle" fill="#98aea6" font-size="9">μ=0, σ=1</text>
+              <line x1="178" y1="88" x2="196" y2="88" stroke="#6ee7b7" stroke-width="2"/>
+              <rect x="196" y="66" width="110" height="44" rx="10" fill="rgba(16,185,129,0.18)" stroke="#10b981"/>
+              <text x="251" y="85" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">4-Head Attn</text>
+              <text x="251" y="100" text-anchor="middle" fill="#98aea6" font-size="9">4 × 16 dims</text>
+            </g>
+            <!-- Add #1 -->
+            <line x1="306" y1="88" x2="326" y2="88" stroke="#fcd34d" stroke-width="2"/>
+            <circle cx="342" cy="88" r="16" fill="rgba(245,158,11,0.22)" stroke="#fcd34d" stroke-width="2"/>
+            <text x="342" y="93" text-anchor="middle" fill="#fcd34d" font-size="16" font-weight="700">+</text>
+
+            <!-- Norm2 + 4x FFN -->
+            <line x1="358" y1="88" x2="380" y2="88" stroke="#6ee7b7" stroke-width="2"/>
+            <g class="fade-in-3">
+              <rect x="380" y="66" width="80" height="44" rx="10" fill="#0b1814" stroke="#6ee7b7"/>
+              <text x="420" y="85" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700">LayerNorm</text>
+              <text x="420" y="100" text-anchor="middle" fill="#98aea6" font-size="9">μ=0, σ=1</text>
+              <line x1="460" y1="88" x2="478" y2="88" stroke="#6ee7b7" stroke-width="2"/>
+              <rect x="478" y="62" width="112" height="52" rx="10" fill="rgba(245,158,11,0.16)" stroke="#fcd34d"/>
+              <text x="534" y="82" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700">4× GELU MLP</text>
+              <text x="534" y="100" text-anchor="middle" fill="#98aea6" font-family="ui-monospace,Menlo,monospace" font-size="9.5">64 → 256 → 64</text>
+            </g>
+            <!-- Add #2 -->
+            <line x1="590" y1="88" x2="608" y2="88" stroke="#6ee7b7" stroke-width="2"/>
+            <circle cx="624" cy="88" r="16" fill="rgba(16,185,129,0.22)" stroke="#6ee7b7" stroke-width="2"/>
+            <text x="624" y="93" text-anchor="middle" fill="#6ee7b7" font-size="16" font-weight="700">+</text>
+
+            <!-- Output Logits -->
+            <line x1="640" y1="88" x2="660" y2="88" stroke="#6ee7b7" stroke-width="2" class="flow-line"/>
+            <g class="fade-in-4 pulse-box">
+              <rect x="662" y="62" width="88" height="52" rx="12" fill="rgba(16,185,129,0.24)" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="706" y="84" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">× 4 Blocks</text>
+              <text x="706" y="100" text-anchor="middle" fill="#fcd34d" font-size="9.5">→ 23 logits</text>
+            </g>
+            <text x="380" y="148" text-anchor="middle" fill="#98aea6" font-size="10.5">Total BioEvoGPT size: 206,000 trainable parameters — gradients flow cleanly through all layers!</text>
+          </svg>`,
         code: `# LayerNorm + GELU + 4x FFN + Residual Shortcuts -> Complete BioEvoGPT (206K Params)
 class BioTransformerBlock(nn.Module):
     def __init__(self, emb_dim, context_len, num_heads, dropout=0.1):
@@ -671,6 +898,40 @@ Residual experiment: 10 layers WITHOUT shortcuts -> vanishing gradients; WITH x 
       },
       nb4: {
         file: "04_pretrain_on_evolution.ipynb",
+        animTitle: "Live Flow — Notebook 04: 160 Steps of Evolutionary Pretraining (Loss & Conserved P-Loop)",
+        anim: `
+          <svg viewBox="0 0 760 170" width="100%" aria-label="Notebook 04 Pretraining Loss Curve">
+            <!-- Axes -->
+            <line x1="60" y1="22" x2="60" y2="132" stroke="rgba(152,174,166,0.35)" stroke-width="1.2"/>
+            <line x1="60" y1="132" x2="410" y2="132" stroke="rgba(152,174,166,0.35)" stroke-width="1.2"/>
+            <text x="52" y="30" text-anchor="end" fill="#fda4af" font-size="9.5">3.14</text>
+            <text x="52" y="130" text-anchor="end" fill="#6ee7b7" font-size="9.5">0.10</text>
+            <text x="64" y="148" fill="#98aea6" font-size="9.5">Step 0 (Random PPL=23)</text>
+            <text x="330" y="148" fill="#6ee7b7" font-size="9.5">Step 160 (Trained!)</text>
+
+            <!-- Animated smooth loss drop curve -->
+            <path d="M 64 28 C 120 34, 155 96, 225 112 C 290 124, 345 126, 404 127"
+                  fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" class="loss-path"/>
+            <circle cx="64" cy="28" r="4.5" fill="#fda4af"/>
+            <circle cx="404" cy="127" r="5" fill="#fcd34d" class="pulse-box"/>
+
+            <!-- Right panel: Conserved KRAS P-loop locked in -->
+            <g class="fade-in-2">
+              <rect x="442" y="20" width="304" height="122" rx="14" fill="rgba(16,185,129,0.10)" stroke="#6ee7b7" stroke-width="1.4"/>
+              <text x="594" y="42" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">LEARNED CONSERVED P-LOOP (pos 10–16)</text>
+              <g font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700" text-anchor="middle">
+                <rect x="462" y="54" width="32" height="36" rx="7" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7"/><text x="478" y="78" fill="#fff">G</text>
+                <rect x="500" y="54" width="32" height="36" rx="7" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7"/><text x="516" y="78" fill="#fff">A</text>
+                <rect x="538" y="54" width="32" height="36" rx="7" fill="rgba(245,158,11,0.34)" stroke="#fcd34d"/><text x="554" y="78" fill="#fcd34d">G</text>
+                <rect x="576" y="54" width="32" height="36" rx="7" fill="rgba(245,158,11,0.34)" stroke="#fcd34d"/><text x="592" y="78" fill="#fcd34d">G</text>
+                <rect x="614" y="54" width="32" height="36" rx="7" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7"/><text x="630" y="78" fill="#fff">V</text>
+                <rect x="652" y="54" width="32" height="36" rx="7" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7"/><text x="668" y="78" fill="#fff">G</text>
+                <rect x="690" y="54" width="32" height="36" rx="7" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7"/><text x="706" y="78" fill="#fff">K</text>
+              </g>
+              <text x="594" y="110" text-anchor="middle" fill="#98aea6" font-size="10">Positions 12–13 (gold) = Cancer Hotspots!</text>
+              <text x="594" y="128" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="9.5">Saved → bioevogpt_pretrained.pt</text>
+            </g>
+          </svg>`,
         code: `# Pretrain BioEvoGPT on Real Evolutionary RAS Homologs (Human -> Fly -> C. elegans -> Yeast)
 def compute_loss(model, X, Y):
     logits = model(X)  # [B, T, 23]
@@ -694,6 +955,56 @@ Saved checkpoint -> bioevogpt_pretrained.pt`,
       },
       nb5: {
         file: "05_finetune_cancer_classifier.ipynb",
+        animTitle: "Live Flow — Notebook 05: Frozen 206K Base → Surprise Spike at KRAS G12D → 4,162-Param Head",
+        anim: `
+          <svg viewBox="0 0 760 170" width="100%" aria-label="Notebook 05 Frozen BioEvoGPT Surprise Spike and Classifier">
+            <!-- Frozen Base -->
+            <g class="fade-in-1">
+              <rect x="14" y="34" width="144" height="92" rx="14" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.6"/>
+              <text x="86" y="60" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">❄️ FROZEN 206K</text>
+              <text x="86" y="80" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">BioEvoGPT</text>
+              <text x="86" y="102" text-anchor="middle" fill="#98aea6" font-size="9.5">Reads KRAS G12D</text>
+            </g>
+            <line x1="158" y1="80" x2="202" y2="80" stroke="#38bdf8" stroke-width="2" class="flow-line"/>
+
+            <!-- Per-position Evolutionary Surprise Bar Chart -->
+            <g class="fade-in-2">
+              <rect x="204" y="18" width="234" height="126" rx="14" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.3"/>
+              <text x="321" y="38" text-anchor="middle" fill="#98aea6" font-size="10" font-weight="700">PER-POSITION SURPRISE [63] + STATE [64]</text>
+              <!-- Normal small bars + GIANT red spike at pos 12! -->
+              <rect x="224" y="106" width="12" height="18" rx="3" fill="#10b981" class="spike-bar"/>
+              <rect x="242" y="110" width="12" height="14" rx="3" fill="#10b981" class="spike-bar"/>
+              <rect x="260" y="108" width="12" height="16" rx="3" fill="#10b981" class="spike-bar"/>
+              <rect x="278" y="48"  width="16" height="76" rx="4" fill="#fb7185" class="spike-bar"/>
+              <text x="286" y="44" text-anchor="middle" fill="#fda4af" font-size="9" font-weight="700">G12D!</text>
+              <rect x="300" y="111" width="12" height="13" rx="3" fill="#10b981" class="spike-bar"/>
+              <rect x="318" y="109" width="12" height="15" rx="3" fill="#10b981" class="spike-bar"/>
+              <rect x="336" y="106" width="12" height="18" rx="3" fill="#10b981" class="spike-bar"/>
+              <rect x="354" y="112" width="12" height="12" rx="3" fill="#10b981" class="spike-bar"/>
+              <rect x="372" y="109" width="12" height="15" rx="3" fill="#10b981" class="spike-bar"/>
+              <rect x="390" y="107" width="12" height="17" rx="3" fill="#10b981" class="spike-bar"/>
+              <rect x="408" y="110" width="12" height="14" rx="3" fill="#10b981" class="spike-bar"/>
+              <text x="321" y="138" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="9.5">Concat → [127] feature vector</text>
+            </g>
+
+            <line x1="438" y1="80" x2="478" y2="80" stroke="#fcd34d" stroke-width="2" class="flow-line"/>
+            <!-- Tiny Classifier Head -->
+            <g class="fade-in-3">
+              <rect x="480" y="44" width="114" height="72" rx="12" fill="rgba(245,158,11,0.16)" stroke="#fcd34d" stroke-width="1.6"/>
+              <text x="537" y="70" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700">Tiny MLP Head</text>
+              <text x="537" y="88" text-anchor="middle" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="10">127 → 32 → 2</text>
+              <text x="537" y="104" text-anchor="middle" fill="#98aea6" font-size="9">4,162 params</text>
+            </g>
+
+            <line x1="594" y1="80" x2="626" y2="80" stroke="#fb7185" stroke-width="2" class="flow-line"/>
+            <!-- Final Verdict -->
+            <g class="fade-in-4 pulse-box">
+              <rect x="628" y="44" width="120" height="72" rx="14" fill="rgba(251,113,133,0.18)" stroke="#fb7185" stroke-width="2"/>
+              <text x="688" y="72" text-anchor="middle" fill="#fda4af" font-size="10.5" font-weight="700">PATHOGENIC</text>
+              <text x="688" y="90" text-anchor="middle" fill="#fff" font-size="10">Cancer Driver</text>
+              <text x="688" y="106" text-anchor="middle" fill="#6ee7b7" font-size="9">100% Test Acc</text>
+            </g>
+          </svg>`,
         code: `# Freeze 206K Base + Combine Last-Token State [64] & Evolutionary Surprise [63] = [127]
 @torch.no_grad()
 def extract_bio_features(X: torch.Tensor) -> torch.Tensor:
@@ -719,11 +1030,18 @@ Flagged KRAS G12C, G12D, G13D, Q61H -> PATHOGENIC | Wild-Type & L6I -> BENIGN`,
     let currentNb = "nb1";
     function renderNb() {
       const d = NOTEBOOKS[currentNb];
+      document.getElementById("animTitle").textContent = d.animTitle;
+      const box = document.getElementById("animCanvas");
+      box.innerHTML = "";
+      void box.offsetWidth;
+      box.innerHTML = d.anim;
       document.getElementById("nbFile").textContent = d.file;
       document.getElementById("nbCode").textContent = d.code;
       document.getElementById("nbOut").textContent = d.out;
       document.getElementById("nbNote").textContent = d.note;
     }
+
+    document.getElementById("replayAnimBtn").onclick = () => renderNb();
 
     document.querySelectorAll(".nb-tab").forEach((btn) => {
       btn.onclick = () => {
