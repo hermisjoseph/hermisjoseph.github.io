@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioinformatics From Scratch — Lesson 3: How Proteins Fold Into 3D</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.80);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.17), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 50px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.07rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    @keyframes pulseBrick {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.22); }
+    }
+    .pulse-brick {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseBrick 1.8s ease-in-out infinite;
+    }
+
+    /* Folding Tabs */
+    .tabs-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .ftab {
+      padding: 9px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.30);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .ftab.active {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber);
+    }
+
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .detail-box {
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(110, 231, 183, 0.18);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .bar-bg {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .status-box {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+      margin-top: 10px;
+    }
+    .status-box.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(252, 211, 77, 0.35);
+      color: var(--amber);
+    }
+    .status-box.bad {
+      background: rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.35);
+      color: #fda4af;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.85em;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 740px) {
+      .tabs-4 { grid-template-columns: 1fr 1fr; }
+      .split-2, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="bio2-central-dogma.html">← Bio 2</a>
+      <a href="blog.html#bioinformatics">Bioinformatics</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Bioinformatics From Scratch • Lesson 3</div>
+    <h1>From Beads to Origami: <span class="grad">How Proteins Fold Into 3D</span></h1>
+    <p class="lead">
+      A protein starts as a flat string of amino acids — then folds within milliseconds into a precise 3D machine. <strong>Shape determines function</strong>: bury water-hating bricks inside, coat the outside with water-loving bricks!
+    </p>
+
+    <!-- Section 1: 4 Levels of Protein Folding -->
+    <section class="section">
+      <h2>1. The 4 Levels of Protein Folding</h2>
+      <div class="card">
+        <div class="tabs-4" id="foldTabs">
+          <button class="ftab active" data-f="0">1° Sequence</button>
+          <button class="ftab" data-f="1">2° Helices &amp; Sheets</button>
+          <button class="ftab" data-f="2">3° Full 3D Fold</button>
+          <button class="ftab" data-f="3">4° Multi-Chain</button>
+        </div>
+
+        <div class="split-2">
+          <div class="svg-box">
+            <svg id="foldSvg" viewBox="0 0 380 230" width="100%" aria-label="Interactive illustration of protein folding levels"></svg>
+          </div>
+          <div class="detail-box" id="foldDetail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Core vs Surface Mutation Explorer -->
+    <section class="section">
+      <h2>2. Core vs. Surface: The Lego Castle Stability Test</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Swap one single amino acid brick and watch what happens to the protein's 3D stability. <strong>Location matters just as much as the swap itself!</strong>
+        </p>
+
+        <div class="split-2">
+          <div class="svg-box">
+            <svg viewBox="0 0 340 240" width="100%" aria-label="Buried hydrophobic core vs exposed surface loop diagram">
+              <!-- Outer water halo -->
+              <circle cx="170" cy="120" r="102" fill="rgba(125,211,252,0.06)" stroke="rgba(125,211,252,0.22)" stroke-dasharray="5 5"/>
+              <text x="170" y="34" text-anchor="middle" fill="#7dd3fc" font-size="9.5">water outside the protein</text>
+
+              <!-- Protein outer hydrophilic shell -->
+              <circle cx="170" cy="120" r="76" fill="rgba(16,185,129,0.14)" stroke="#6ee7b7" stroke-width="2.4"/>
+
+              <!-- Buried hydrophobic core -->
+              <circle cx="170" cy="120" r="42" fill="rgba(245,158,11,0.18)" stroke="#fcd34d" stroke-width="2" stroke-dasharray="4 3"/>
+              <text x="170" y="106" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-weight="700">BURIED CORE</text>
+              <text x="170" y="120" text-anchor="middle" fill="#98aea6" font-size="8.5">(water-hating)</text>
+
+              <!-- Floppy surface loop -->
+              <path d="M242,102 C282,92 292,148 242,140" fill="none" stroke="#6ee7b7" stroke-width="5" stroke-linecap="round"/>
+              <text x="276" y="84" text-anchor="middle" fill="#6ee7b7" font-size="9">surface loop</text>
+
+              <!-- Highlighted mutation bricks -->
+              <circle id="brickCore" class="pulse-brick" cx="170" cy="136" r="10" fill="#fcd34d" stroke="#040807" stroke-width="2"/>
+              <circle id="brickSurf" cx="272" cy="122" r="9" fill="#6ee7b7" stroke="#040807" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <div>
+            <div style="font-size:0.8rem; color:var(--muted);">1. Where is the mutation?</div>
+            <div class="pill-row" id="locPills">
+              <button class="pill active" data-loc="core">Buried Core</button>
+              <button class="pill" data-loc="surface">Surface Loop</button>
+            </div>
+
+            <div style="font-size:0.8rem; color:var(--muted);">2. What kind of amino acid swap?</div>
+            <div class="pill-row" id="swapPills">
+              <button class="pill active" data-swap="similar">Similar Brick</button>
+              <button class="pill" data-swap="charge">Hydrophobic → Charged</button>
+              <button class="pill" data-swap="bulky">Tiny → Huge Bulky</button>
+              <button class="pill" data-swap="pro">Insert Proline (kink)</button>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-top:8px;">
+              <span style="color:var(--muted);">Estimated 3D Stability</span>
+              <strong id="stabVal" style="font-family:ui-monospace,Menlo,monospace; color:var(--mint);">92%</strong>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" id="stabBar" style="width:92%; background:#10b981;"></div></div>
+
+            <div class="status-box" id="mutStatus"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 4 Amino Acid Families -->
+    <section class="section">
+      <h2>3. The 4 Amino Acid Families (20 Total)</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">HYDROPHOBIC (OIL-LIKE)</div>
+          <h3>The Buried Core Builders</h3>
+          <p><code>Ala, Val, Leu, Ile, Phe, Trp, Met</code> — avoid water, so they pack tightly into the center of the protein to hold its shape together.</p>
+        </div>
+        <div class="mini">
+          <div class="k">POLAR (WATER-FRIENDLY)</div>
+          <h3>The Outer Coat</h3>
+          <p><code>Ser, Thr, Asn, Gln, Tyr</code> — happily touch water inside the cell and form gentle hydrogen bonds.</p>
+        </div>
+        <div class="mini">
+          <div class="k">CHARGED (+ / −)</div>
+          <h3>Magnets &amp; Salt Bridges</h3>
+          <p>Positive (<code>Lys, Arg, His</code>) attract Negative (<code>Asp, Glu</code>) to snap 3D regions together like tiny magnets!</p>
+        </div>
+        <div class="mini">
+          <div class="k">SPECIAL TRIO</div>
+          <h3><code>Gly</code>, <code>Pro</code> &amp; <code>Cys</code></h3>
+          <p><strong>Gly</strong> is ultra-tiny &amp; flexible. <strong>Pro</strong> adds a stiff kink (breaks helices!). <strong>Cys</strong> forms covalent disulfide locks.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="bio2-central-dogma.html">← Bio 2: DNA → RNA → Protein</a>
+      <a class="btn primary" href="blog.html#bioinformatics">Back to Bioinformatics Track →</a>
+    </div>
+
+    <footer>
+      Bioinformatics From Scratch • Lesson 3 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // ---- Section 1: 4 Levels of Folding ----
+    const foldData = [
+      {
+        title: "1° Primary Structure — The Bead Chain",
+        desc: "Just the exact order of amino acids linked end to end by peptide bonds (e.g. Met – Ala – Glu – Val – Lys). Every protein's 3D shape is encoded in this 1D sequence!",
+        svg: `
+          <line x1="36" y1="115" x2="344" y2="115" stroke="rgba(148,163,184,0.4)" stroke-width="4"/>
+          <circle cx="52" cy="115" r="20" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7" stroke-width="2"/><text x="52" y="119" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">Met</text>
+          <circle cx="112" cy="115" r="20" fill="rgba(245,158,11,0.24)" stroke="#fcd34d" stroke-width="2"/><text x="112" y="119" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">Ala</text>
+          <circle cx="172" cy="115" r="20" fill="rgba(167,139,250,0.24)" stroke="#c4b5fd" stroke-width="2"/><text x="172" y="119" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="700">Glu</text>
+          <circle cx="232" cy="115" r="20" fill="rgba(245,158,11,0.24)" stroke="#fcd34d" stroke-width="2"/><text x="232" y="119" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">Val</text>
+          <circle cx="292" cy="115" r="20" fill="rgba(125,211,252,0.24)" stroke="#7dd3fc" stroke-width="2"/><text x="292" y="119" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="700">Ser</text>
+          <circle cx="342" cy="115" r="14" fill="rgba(16,185,129,0.16)" stroke="#6ee7b7" stroke-width="1.5"/><text x="342" y="119" text-anchor="middle" fill="#6ee7b7" font-size="9">…</text>
+          <text x="190" y="176" text-anchor="middle" fill="#98aea6" font-size="10">1D string of amino acids linked in order</text>
+        `
+      },
+      {
+        title: "2° Secondary Structure — Helices, Sheets & Loops",
+        desc: "Nearby amino acids form hydrogen bonds to fold into sturdy coiled springs (Alpha-Helices), flat pleated ribbons (Beta-Sheets), or flexible connecting Loops.",
+        svg: `
+          <!-- Alpha helix coil -->
+          <path d="M40,110 C55,58 75,162 90,110 C105,58 125,162 140,110 C155,58 175,162 190,110" fill="none" stroke="#6ee7b7" stroke-width="8" stroke-linecap="round"/>
+          <text x="115" y="182" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700">α-Helix (spring)</text>
+          <!-- Beta sheet arrows -->
+          <polygon points="222,74 328,74 328,62 354,84 328,106 328,94 222,94" fill="rgba(245,158,11,0.28)" stroke="#fcd34d" stroke-width="2"/>
+          <polygon points="354,126 248,126 248,114 222,136 248,158 248,146 354,146" fill="rgba(125,211,252,0.22)" stroke="#7dd3fc" stroke-width="2"/>
+          <text x="288" y="182" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700">β-Sheet (arrows)</text>
+        `
+      },
+      {
+        title: "3° Tertiary Structure — Full 3D Shape",
+        desc: "The helices and sheets crumple into one compact 3D machine: oil-like hydrophobic residues hide inside the core, while polar/charged ones face the watery cell.",
+        svg: `
+          <circle cx="190" cy="112" r="76" fill="rgba(16,185,129,0.14)" stroke="#6ee7b7" stroke-width="2.4"/>
+          <circle cx="190" cy="112" r="40" fill="rgba(245,158,11,0.22)" stroke="#fcd34d" stroke-width="2" stroke-dasharray="4 3"/>
+          <path d="M138,94 C156,56 184,158 212,92 C230,52 246,144 252,118" fill="none" stroke="#6ee7b7" stroke-width="5" stroke-linecap="round"/>
+          <text x="190" y="116" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">Core</text>
+          <text x="190" y="210" text-anchor="middle" fill="#98aea6" font-size="10">Hydrophobic inside • Water-loving outside</text>
+        `
+      },
+      {
+        title: "4° Quaternary Structure — Multi-Chain Teams",
+        desc: "Some proteins snap several folded 3D subunits together into one bigger team — like Hemoglobin (4 subunits cooperating to carry oxygen in your blood!).",
+        svg: `
+          <circle cx="156" cy="84" r="44" fill="rgba(16,185,129,0.22)" stroke="#6ee7b7" stroke-width="2"/><text x="156" y="88" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">α₁</text>
+          <circle cx="224" cy="84" r="44" fill="rgba(245,158,11,0.20)" stroke="#fcd34d" stroke-width="2"/><text x="224" y="88" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">β₁</text>
+          <circle cx="156" cy="144" r="44" fill="rgba(245,158,11,0.20)" stroke="#fcd34d" stroke-width="2"/><text x="156" y="148" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">β₂</text>
+          <circle cx="224" cy="144" r="44" fill="rgba(125,211,252,0.20)" stroke="#7dd3fc" stroke-width="2"/><text x="224" y="148" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">α₂</text>
+          <text x="190" y="212" text-anchor="middle" fill="#98aea6" font-size="10">Example: Hemoglobin (4 chains working together)</text>
+        `
+      }
+    ];
+
+    const foldSvg = document.getElementById("foldSvg");
+    const foldDetail = document.getElementById("foldDetail");
+    function renderFold(idx) {
+      document.querySelectorAll(".ftab").forEach((b) => {
+        b.classList.toggle("active", parseInt(b.getAttribute("data-f"), 10) === idx);
+      });
+      foldSvg.innerHTML = foldData[idx].svg;
+      foldDetail.innerHTML = `
+        <h3 style="font-size:1.12rem; color:#fff; margin-bottom:8px;">${foldData[idx].title}</h3>
+        <p style="font-size:0.92rem; color:var(--muted); margin:0;">${foldData[idx].desc}</p>
+      `;
+    }
+    document.querySelectorAll(".ftab").forEach((b) => {
+      b.onclick = () => renderFold(parseInt(b.getAttribute("data-f"), 10));
+    });
+    renderFold(0);
+
+    // ---- Section 2: Core vs Surface Stability Simulator ----
+    let loc = "core";
+    let swap = "similar";
+    const stabVal = document.getElementById("stabVal");
+    const stabBar = document.getElementById("stabBar");
+    const mutStatus = document.getElementById("mutStatus");
+    const brickCore = document.getElementById("brickCore");
+    const brickSurf = document.getElementById("brickSurf");
+
+    const outcomes = {
+      core: {
+        similar: [92, "good", "Swapping one oil-like brick (e.g. Val → Ile) keeps the hydrophobic core tightly packed. Usually harmless!"],
+        charge:  [22, "bad",  "Severe misfold! Dropping a charged, water-loving residue into the dry buried core acts like pouring water into hot oil."],
+        bulky:   [34, "bad",  "Steric clash! A huge brick (like Trp) crammed into a tight buried pocket pushes neighboring helices apart."],
+        pro:     [30, "bad",  "Helix breaker! Proline locks the backbone into a rigid kink, often breaking buried α-helices or β-sheets."]
+      },
+      surface: {
+        similar: [96, "good", "Very safe! The exposed surface loop easily tolerates a similar neighbor."],
+        charge:  [82, "good", "Usually fine — water outside the protein happily surrounds a new charged residue (unless it's a binding site!)."],
+        bulky:   [78, "warn", "Mostly tolerated because there's open space outside, though it can occasionally block a binding partner."],
+        pro:     [68, "warn", "Floppy loops often tolerate kinks, though Proline reduces flexibility right at that spot."]
+      }
+    };
+
+    function renderMut() {
+      const [score, cls, msg] = outcomes[loc][swap];
+      stabVal.textContent = score + "%";
+      stabVal.style.color = cls === "good" ? "var(--mint)" : cls === "warn" ? "var(--amber)" : "var(--rose)";
+      stabBar.style.width = score + "%";
+      stabBar.style.background = cls === "good" ? "#10b981" : cls === "warn" ? "#fcd34d" : "#fb7185";
+      mutStatus.className = "status-box" + (cls === "good" ? "" : " " + cls);
+      mutStatus.textContent = msg;
+
+      brickCore.classList.toggle("pulse-brick", loc === "core");
+      brickSurf.classList.toggle("pulse-brick", loc === "surface");
+      brickCore.setAttribute("fill", loc === "core" ? (cls === "bad" ? "#fb7185" : "#fcd34d") : "rgba(252,211,77,0.45)");
+      brickSurf.setAttribute("fill", loc === "surface" ? (cls === "bad" ? "#fb7185" : "#6ee7b7") : "rgba(110,231,183,0.45)");
+    }
+
+    document.querySelectorAll("#locPills .pill").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#locPills .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        loc = b.getAttribute("data-loc");
+        renderMut();
+      };
+    });
+    document.querySelectorAll("#swapPills .pill").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#swapPills .pill").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        swap = b.getAttribute("data-swap");
+        renderMut();
+      };
+    });
+    renderMut();
+  </script>
+</body>
+</html>
