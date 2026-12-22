@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Series — Building Bio-AI From Scratch</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.74);
+      --border: rgba(110, 231, 183, 0.18);
+      --text: #f3f7f5;
+      --muted: #93aaa1;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 14% 8%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 86% 20%, rgba(245, 158, 11, 0.09), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .nav-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tile {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 500;
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .tile:hover { transform: translateY(-1px); border-color: var(--amber); color: #fff; }
+    .tile.active { border-color: rgba(110, 231, 183, 0.5); color: var(--mint); }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 52px 24px 90px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--mint);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.2rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 62ch;
+      margin-bottom: 34px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 38px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .stat-n {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--amber);
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .stat-l { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+
+    .lesson-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .lesson-card {
+      display: grid;
+      grid-template-columns: 92px 1fr auto;
+      gap: 18px;
+      align-items: center;
+      padding: 22px 24px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .lesson-card.live {
+      border-color: rgba(252, 211, 77, 0.36);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(245, 158, 11, 0.06));
+      cursor: pointer;
+    }
+    .lesson-card.live:hover {
+      transform: translateY(-3px);
+      border-color: var(--amber);
+    }
+    .lesson-card.soon { opacity: 0.68; }
+
+    .step-badge {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--mint);
+      border: 1px solid var(--border);
+    }
+    .lesson-card.live .step-badge {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber);
+      border-color: rgba(252, 211, 77, 0.4);
+    }
+
+    .lesson-card h2 {
+      font-size: 1.16rem;
+      letter-spacing: -0.015em;
+      margin-bottom: 4px;
+    }
+    .lesson-card p { font-size: 0.9rem; color: var(--muted); }
+
+    .pill-cta {
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-cta.open {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+    }
+    .pill-cta.locked {
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .disclaimer {
+      margin-top: 44px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
+    @media (max-width: 700px) {
+      .lesson-card { grid-template-columns: 1fr; gap: 12px; }
+      .step-badge { width: fit-content; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="index.html" class="brand"><span class="dot"></span> Research Lab</a>
+      <nav class="nav-tiles">
+        <a class="tile" href="index.html">← Welcome</a>
+        <a class="tile active" href="research.html">Research</a>
+        <a class="tile" href="blog.html">Blog &amp; AI Basics</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="eyebrow">Open Research Series • Step by Step</div>
+    <h1>From a <span class="grad">Toy GPT</span> to an Audited Bio-AI Model.</h1>
+    <p class="subtitle">
+      The complete, unfiltered walkthrough of our Bio-AI research — starting from building a 206K-parameter biological LLM from scratch, exploring evolution &amp; 3D crystal structures, all the way to auditing a 6.0 KB variant predictor against Google DeepMind AlphaMissense.
+    </p>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-n">206K</div><div class="stat-l">BioEvoGPT built from scratch</div></div>
+      <div class="stat"><div class="stat-n">6.0 KB</div><div class="stat-l">Final open-source v4 head (17 params)</div></div>
+      <div class="stat"><div class="stat-n">0.7228</div><div class="stat-l">Audited unseen AUC (100% win vs Meta)</div></div>
+      <div class="stat"><div class="stat-n">0.7572</div><div class="stat-l">50/50 Hybrid with AlphaMissense</div></div>
+    </div>
+
+    <div class="lesson-list">
+      <a class="lesson-card live" href="research1-llm-from-scratch.html">
+        <div class="step-badge">STEP 01</div>
+        <div>
+          <h2>Building a Biological LLM From Scratch (BioEvoGPT)</h2>
+          <p>How we coded tokenization, embeddings, causal self-attention (Q/K/V), pretraining, and KRAS fine-tuning from zero — with a live interactive DNA attention demo.</p>
+        </div>
+        <span class="pill-cta open">Start Step 1 →</span>
+      </a>
+
+      <div class="lesson-card soon">
+        <div class="step-badge">STEP 02</div>
+        <div>
+          <h2>Scaling Emergence: ESM-2 35M vs. 650M on Real Human Disease</h2>
+          <p>Why 35M missed 6/6 TP53 cancer hotspots while 650M nailed 9/9 (11× jump) — plus scanning INS, BRCA1, and HBB Sickle Cell zero-shot.</p>
+        </div>
+        <span class="pill-cta locked">Coming Next</span>
+      </div>
+
+      <div class="lesson-card soon">
+        <div class="step-badge">STEP 03</div>
+        <div>
+          <h2>Peto's Paradox: Elephants, Naked Mole-Rats &amp; 3D Crystal PDB 3ZG6</h2>
+          <p>Tracing 310M years of SIRT6 evolution, verifying the Glu260–Arg264 (2.70 Å) salt bridge, and how Leave-One-Order-Out caught phylogenetic leakage.</p>
+        </div>
+        <span class="pill-cta locked">Planned</span>
+      </div>
+
+      <div class="lesson-card soon">
+        <div class="step-badge">STEP 04</div>
+        <div>
+          <h2>Why Big Fine-Tunes Failed (v1–v3) &amp; Creating Our 6.0 KB v4 Model</h2>
+          <p>From overfitted LoRA heads and 35M knowledge distillation to fusing ESM-2 650M physics + AlphaFold 3D packing into 17 universal parameters.</p>
+        </div>
+        <span class="pill-cta locked">Planned</span>
+      </div>
+
+      <div class="lesson-card soon">
+        <div class="step-badge">STEP 05</div>
+        <div>
+          <h2>Honest Failures &amp; Silent Bugs (v5 gnomAD, v5.1 COL1A1 &amp; v6 SaProt)</h2>
+          <p>Debugging 0/23 AlphaFold URLs, 1,022 conflicting ClinVar duplicates, BTD missing 3Di, and hitting 0.7265 with 70% Meta + 30% SaProt.</p>
+        </div>
+        <span class="pill-cta locked">Planned</span>
+      </div>
+
+      <div class="lesson-card soon">
+        <div class="step-badge">STEP 06</div>
+        <div>
+          <h2>Audited Frontier Showdown: Our 6.0 KB v4 vs. Google AlphaMissense</h2>
+          <p>Exact tie-averaged ROC-AUC and 1,000-bootstrap CIs on 614 strictly unseen variants (0.7228 vs. 0.7498; 50/50 hybrid 0.7572; 93.4% Top-10% precision).</p>
+        </div>
+        <span class="pill-cta locked">Planned</span>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Scientific Honesty Notice:</strong> Every model, notebook, and benchmark in this series is an <strong>open-source research and educational prototype</strong> — never a medical device or clinical diagnostic tool.
+    </div>
+
+    <footer>
+      Research Series • hermisjoseph.github.io
+    </footer>
+  </main>
+</body>
+</html>

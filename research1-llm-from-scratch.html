@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Step 1 — Building a Biological LLM From Scratch (BioEvoGPT)</title>
+  <style>
+    :root {
+      --bg: #050a09;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(5, 10, 9, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.36);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 42px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.44rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    /* Pipeline strip */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .pipe-step {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+    .pipe-step .n {
+      font-family: ui-monospace, Menlo, monospace;
+      color: var(--amber);
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .pipe-step h3 { font-size: 0.92rem; margin-bottom: 4px; }
+    .pipe-step p { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+    /* Interactive DNA Tokenizer & Causal Mask */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .preset {
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 0.83rem;
+      font-family: ui-monospace, Menlo, monospace;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .preset:hover, .preset.active {
+      border-color: var(--amber);
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--amber);
+    }
+
+    .tok-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 22px;
+    }
+    .tok {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.35);
+      text-align: center;
+      min-width: 58px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .tok:hover { transform: translateY(-2px); border-color: var(--mint); }
+    .tok.selected { border-color: var(--amber); background: rgba(245, 158, 11, 0.16); }
+    .tok .ch { font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; font-weight: 700; color: var(--mint); }
+    .tok .id { font-family: ui-monospace, Menlo, monospace; font-size: 0.72rem; color: var(--muted); }
+
+    .mask-wrap {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 22px;
+      align-items: center;
+    }
+    .mask-grid {
+      display: grid;
+      gap: 4px;
+    }
+    .cell {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .cell.head { background: transparent; border: none; color: var(--muted); }
+    .cell.see { background: rgba(16, 185, 129, 0.28); color: var(--mint); border-color: rgba(110, 231, 183, 0.35); }
+    .cell.see.hi { background: rgba(245, 158, 11, 0.34); color: var(--amber); border-color: var(--amber); }
+    .cell.block { background: rgba(255, 255, 255, 0.03); color: rgba(152, 174, 166, 0.35); }
+
+    /* Architecture table */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .spec {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .spec .v { font-family: ui-monospace, Menlo, monospace; font-size: 1.25rem; font-weight: 700; color: var(--amber); }
+    .spec .k { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 740px) {
+      .pipeline { grid-template-columns: 1fr 1fr; }
+      .mask-wrap { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="research.html">← All Research Steps</a>
+      <a href="blog.html">AI Basics</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Research Series • Step 01</div>
+    <h1>Building a Biological LLM <span class="grad">From Scratch</span> (BioEvoGPT)</h1>
+    <p class="lead">
+      Before touching billion-parameter protein models, we built our own tiny GPT engine in PyTorch from line 1 — so there would be <strong>zero black boxes</strong> between us and the math.
+    </p>
+
+    <!-- Section 1: The 5-Part GPT Recipe -->
+    <section class="section">
+      <h2>1. The 5-Part Recipe We Coded From Zero</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Following the exact core blueprint of modern GPT models (in 5 clean notebooks inside <code>bio_llm_from_scratch/</code>), we assembled every layer by hand:
+        </p>
+        <div class="pipeline">
+          <div class="pipe-step"><div class="n">01</div><h3>Tokenize</h3><p>Turn DNA letters (A, C, G, T) into integer IDs.</p></div>
+          <div class="pipe-step"><div class="n">02</div><h3>Embed</h3><p>Map each token + its position into a learned vector.</p></div>
+          <div class="pipe-step"><div class="n">03</div><h3>Attend</h3><p>Causal Q·Kᵀ/√d lets tokens look back in sequence.</p></div>
+          <div class="pipe-step"><div class="n">04</div><h3>Pretrain</h3><p>Predict the next DNA letter across sequences.</p></div>
+          <div class="pipe-step"><div class="n">05</div><h3>Fine-Tune</h3><p>Attach a classification head to detect mutations.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive DNA Tokenizer + Causal Attention Mask -->
+    <section class="section">
+      <h2>2. Interactive Lab: DNA Tokens &amp; Causal Attention Mask</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Pick a real cancer-gene DNA snippet below, then <strong>click any token</strong> to see which earlier bases a GPT model is allowed to "see" (green/gold) vs. which future bases are hidden by the <strong>causal mask</strong> (<code>-∞</code>):
+        </p>
+        <div class="preset-row">
+          <button class="preset active" data-seq="ATGGGT">KRAS Start (ATGGGT)</button>
+          <button class="preset" data-seq="CGGACC">TP53 Core (CGGACC)</button>
+          <button class="preset" data-seq="GAGGAG">HBB Sickle Site (GAGGAG)</button>
+        </div>
+
+        <div class="tok-strip" id="tokStrip"></div>
+
+        <div class="mask-wrap">
+          <div class="mask-grid" id="maskGrid"></div>
+          <div>
+            <h3 id="explainHead" style="color:var(--amber); margin-bottom:8px; font-size:1.08rem;">Token #4 ("G")</h3>
+            <p id="explainBody" style="color:var(--muted); font-size:0.93rem;"></p>
+            <div class="quote" style="margin-top:14px;">
+              <strong>Why causal masking matters:</strong> During pretraining, hiding future letters forces the model to genuinely <em>predict</em> what base comes next — just like ChatGPT predicting the next word, except reading DNA!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: What BioEvoGPT Achieved & Its Honest Limit -->
+    <section class="section">
+      <h2>3. BioEvoGPT Results — And the Honest Reality Check</h2>
+      <div class="card">
+        <div class="spec-grid">
+          <div class="spec"><div class="v">206K</div><div class="k">Total trainable parameters</div></div>
+          <div class="spec"><div class="v">5</div><div class="k">From-scratch PyTorch notebooks</div></div>
+          <div class="spec"><div class="v">97.8%</div><div class="k">Synthetic KRAS Validation Acc</div></div>
+          <div class="spec"><div class="v">100.0%</div><div class="k">Synthetic KRAS Test Acc</div></div>
+        </div>
+        <div class="quote">
+          <strong>Honest scientific takeaway:</strong> Getting <strong>100% on synthetic KRAS</strong> proved our GPT architecture, backpropagation, and attention math worked cleanly — <strong>NOT</strong> that a 206K model knows real human evolution! Real biology took 3 billion years of evolution across millions of species.
+        </div>
+        <p style="color:var(--muted); margin-top:16px; font-size:0.94rem;">
+          That exact realization led directly to <strong>Step 2</strong>: keeping everything we learned building GPT from scratch, and moving up to <strong>Meta's ESM-2 (35M → 650M parameters)</strong> trained on 65 million real proteins across life on Earth!
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4: Honest Mistakes & Bugs We Hit -->
+    <section class="section">
+      <h2>4. Real Mistakes &amp; Bugs We Hit in Step 1</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Real research is never a smooth highlight reel. Every step in this series documents the exact mistakes we hit and how we fixed them:
+        </p>
+        <div class="spec-grid" style="grid-template-columns: 1fr;">
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #1 — The 100% Synthetic Accuracy Trap</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              Seeing <strong>97.8% Val / 100.0% Test</strong> on synthetic KRAS felt exciting at first, until we realized a tiny 206K model only memorized clean synthetic patterns. <strong>Fix:</strong> Treat toy accuracy strictly as a math/code sanity check — never a biology claim.
+            </div>
+          </div>
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #2 — Causal Left-to-Right Attention Is Blind to the Right Side</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              A GPT causal mask hides every base to the right of the mutation — great for generating text, bad for judging a protein mutation that touches neighbors on <em>both</em> sides in 3D space. <strong>Fix:</strong> Switched from causal GPT to bidirectional masked models (DNA BERT → Meta ESM-2) in Step 2.
+            </div>
+          </div>
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #3 — JupyterLab Checkpoint Overwrite &amp; Escaped <code>\n</code> Notebook Bug</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              Editing an already-open notebook file on disk caused JupyterLab's cached tab checkpoint to silently revert cells and inject literal <code>\n</code> spaghetti lines. <strong>Fix:</strong> Always create clean versioned notebooks (<code>v2</code>, <code>v3</code>...) and syntax-check every cell with Python's <code>ast.parse</code> before running.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="research.html">← Back to Research Series</a>
+      <a class="btn primary" href="research.html">Next: Step 2 (ESM-2 Scaling) →</a>
+    </div>
+
+    <footer>
+      Research Series • Step 01 • Educational &amp; research prototype only • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    const VOCAB = { A: 0, C: 1, G: 2, T: 3 };
+    let seq = "ATGGGT";
+    let selected = 3;
+
+    function render() {
+      const strip = document.getElementById("tokStrip");
+      strip.innerHTML = "";
+      [...seq].forEach((ch, idx) => {
+        const el = document.createElement("div");
+        el.className = "tok" + (idx === selected ? " selected" : "");
+        el.innerHTML = `<div class="ch">${ch}</div><div class="id">id=${VOCAB[ch]} · pos=${idx}</div>`;
+        el.onclick = () => { selected = idx; render(); };
+        strip.appendChild(el);
+      });
+
+      const n = seq.length;
+      const grid = document.getElementById("maskGrid");
+      grid.style.gridTemplateColumns = `repeat(${n + 1}, 34px)`;
+      grid.innerHTML = "";
+
+      // Header row
+      const corner = document.createElement("div");
+      corner.className = "cell head";
+      corner.textContent = "Q\\K";
+      grid.appendChild(corner);
+      for (let c = 0; c < n; c++) {
+        const h = document.createElement("div");
+        h.className = "cell head";
+        h.textContent = seq[c] + c;
+        grid.appendChild(h);
+      }
+
+      // Rows
+      for (let r = 0; r < n; r++) {
+        const rh = document.createElement("div");
+        rh.className = "cell head";
+        rh.textContent = seq[r] + r;
+        grid.appendChild(rh);
+
+        for (let c = 0; c < n; c++) {
+          const cell = document.createElement("div");
+          if (c <= r) {
+            cell.className = "cell see" + (r === selected ? " hi" : "");
+            cell.textContent = "✓";
+          } else {
+            cell.className = "cell block";
+            cell.textContent = "×";
+          }
+          grid.appendChild(cell);
+        }
+      }
+
+      const seenList = [...seq.slice(0, selected + 1)].map((c, i) => `${c}(pos ${i})`).join(", ");
+      const hiddenCount = n - (selected + 1);
+      document.getElementById("explainHead").textContent = `Position ${selected} ("${seq[selected]}", token id = ${VOCAB[seq[selected]]})`;
+      document.getElementById("explainBody").textContent =
+        `Can attend to ${selected + 1} token(s): ${seenList}. ` +
+        (hiddenCount > 0
+          ? `${hiddenCount} future token(s) to the right are masked with -∞ so the model cannot cheat!`
+          : `This is the final token — it can attend to the entire sequence!`);
+    }
+
+    document.querySelectorAll(".preset").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".preset").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        seq = btn.dataset.seq;
+        selected = Math.min(3, seq.length - 1);
+        render();
+      };
+    });
+
+    render();
+  </script>
+</body>
+</html>
