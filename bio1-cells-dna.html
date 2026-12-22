@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioinformatics From Scratch — Lesson 1: Cells, Chromosomes, Genes &amp; DNA</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.17), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 38px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+
+    /* Zoom Ladder */
+    .zoom-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .ztab {
+      padding: 9px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.30);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+    .ztab:hover { border-color: var(--mint); color: #fff; }
+    .ztab.active {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber);
+    }
+
+    .zoom-detail {
+      margin-top: 14px;
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(110, 231, 183, 0.18);
+    }
+    .zoom-meta {
+      display: inline-block;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.32);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    /* DNA Builder */
+    .strand-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 6px;
+      min-width: 520px;
+      padding: 6px 0;
+    }
+    .base-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 44px;
+    }
+    .base-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .base-btn:hover { transform: scale(1.08); }
+    .base-pair {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bond {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1;
+      height: 16px;
+      display: flex;
+      align-items: center;
+    }
+
+    .b-A { background: rgba(110, 231, 183, 0.22); border-color: rgba(110, 231, 183, 0.55); color: #6ee7b7; }
+    .b-T { background: rgba(252, 211, 77, 0.20);  border-color: rgba(252, 211, 77, 0.55);  color: #fcd34d; }
+    .b-C { background: rgba(125, 211, 252, 0.20); border-color: rgba(125, 211, 252, 0.55); color: #7dd3fc; }
+    .b-G { background: rgba(16, 185, 129, 0.26);  border-color: rgba(16, 185, 129, 0.65);  color: #a7f3d0; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill:hover { border-color: var(--amber); color: #fff; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat .label {
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat .val {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--mint);
+      margin-top: 2px;
+    }
+    .stat .val.amber { color: var(--amber); }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 16px;
+      font-size: 0.93rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.85em;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .zoom-tabs { grid-template-columns: 1fr 1fr; }
+      .grid-2, .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="blog.html#bioinformatics">← Bioinformatics</a>
+      <a href="blog.html">All Tracks</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Bioinformatics From Scratch • Lesson 1</div>
+    <h1>The Code of Life: <span class="grad">Cells, Chromosomes, Genes &amp; DNA</span></h1>
+    <p class="lead">
+      Before touching any algorithms or computers, every bioinformatician starts with the simplest miracle in biology: <strong>your entire body runs on an alphabet of just 4 chemical letters — <code>A</code>, <code>T</code>, <code>C</code>, and <code>G</code>.</strong>
+    </p>
+
+    <!-- Section 1: Zoom Ladder -->
+    <section class="section">
+      <h2>1. Zoom In: From a Cell Down to 4 Letters</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Click each level below to zoom inside a single human cell:
+        </p>
+        <div class="zoom-tabs" id="zoomTabs">
+          <button class="ztab active" data-z="0">1. Cell</button>
+          <button class="ztab" data-z="1">2. Nucleus</button>
+          <button class="ztab" data-z="2">3. Chromosome</button>
+          <button class="ztab" data-z="3">4. Gene</button>
+          <button class="ztab" data-z="4">5. DNA (A/T/C/G)</button>
+        </div>
+
+        <div class="zoom-detail" id="zoomDetail"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive DNA Double-Helix Builder -->
+    <section class="section">
+      <h2>2. Build a Complementary DNA Strand</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:12px;">
+          DNA is a <strong>double-stranded zipper</strong>. Its letters always pair with their exact partner:
+          <strong><span style="color:var(--mint);">A</span> ↔ <span style="color:var(--amber);">T</span></strong> (2 hydrogen bonds, <code>=</code>) and
+          <strong><span style="color:var(--sky);">C</span> ↔ <span style="color:#a7f3d0;">G</span></strong> (3 hydrogen bonds, <code>≡</code>).
+          <strong>Click any letter on the top strand</strong> to mutate it — watch the opposite strand snap to its matching partner automatically!
+        </p>
+
+        <div class="controls">
+          <button class="pill" data-seq="ATGGCTACGATC">Start Gene (ATG…)</button>
+          <button class="pill" data-seq="GCGCGCGCATAT">GC-Rich Stretch</button>
+          <button class="pill" data-seq="ATATATATATAA">AT-Rich (TATA Box)</button>
+          <button class="pill" id="randDnaBtn">Randomize Strand</button>
+        </div>
+
+        <div class="svg-box">
+          <div style="text-align:center; font-family:ui-monospace,Menlo,monospace; font-size:0.74rem; color:var(--muted); margin-bottom:4px;">5' → Top (Coding) Strand — click any base to change it → 3'</div>
+          <div class="strand-row" id="dnaRow"></div>
+          <div style="text-align:center; font-family:ui-monospace,Menlo,monospace; font-size:0.74rem; color:var(--muted); margin-top:4px;">3' ← Bottom (Complementary) Strand ← 5'</div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="label">GC Content</div>
+            <div class="val" id="gcVal">50%</div>
+          </div>
+          <div class="stat">
+            <div class="label">Hydrogen Bonds</div>
+            <div class="val amber" id="bondVal">30</div>
+          </div>
+          <div class="stat">
+            <div class="label">Length (bp)</div>
+            <div class="val" id="lenVal">12 bp</div>
+          </div>
+        </div>
+
+        <div class="quote">
+          <strong>Why bioinformaticians care about GC%:</strong> Because <strong>C–G</strong> pairs have <strong>3 hydrogen bonds</strong> (vs. 2 for A–T), GC-rich DNA holds together tighter and melts at a higher temperature — super useful when designing PCR primers or spotting gene-rich regions!
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 4 Core Words -->
+    <section class="section">
+      <h2>3. The 4 Words You Just Learned</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">BASE / NUCLEOTIDE</div>
+          <h3>The 4 Chemical Letters</h3>
+          <p><strong>A</strong> (Adenine), <strong>T</strong> (Thymine), <strong>C</strong> (Cytosine), and <strong>G</strong> (Guanine). Because they pair predictably (<code>A–T</code>, <code>C–G</code>), knowing one strand gives you the other!</p>
+        </div>
+        <div class="mini">
+          <div class="k">DOUBLE HELIX</div>
+          <h3>The Twisted Zipper</h3>
+          <p>Two complementary strands spiraling around each other, protected by sugar-phosphate backbones running in opposite directions (<code>5'→3'</code> and <code>3'→5'</code>).</p>
+        </div>
+        <div class="mini">
+          <div class="k">CHROMOSOME</div>
+          <h3>Tightly Packed DNA Books</h3>
+          <p>Human cells store ~2 meters of DNA packed into <strong>46 chromosomes</strong> (23 pairs — one set from each parent). Roughly <strong>3.1 billion</strong> base pairs total.</p>
+        </div>
+        <div class="mini">
+          <div class="k">GENE</div>
+          <h3>One Recipe Inside the Book</h3>
+          <p>A specific stretch of DNA with instructions to build a functional molecule (usually a protein). Humans have ~<strong>20,000 protein-coding genes</strong> — less than 2% of our total DNA!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Takeaway -->
+    <section class="section">
+      <div class="card" style="text-align:center;">
+        <h2 style="margin-bottom:8px;">4. Key Takeaway</h2>
+        <p style="color:var(--muted); max-width:58ch; margin:0 auto;">
+          DNA is just a <strong>long, double-stranded string of 4 letters</strong> (<code>A, T, C, G</code>) organized into chromosomes and genes. Every bioinformatics tool starts by reading, comparing, and translating this string.
+        </p>
+        <p style="color:var(--amber); margin-top:12px; font-size:0.9rem;">
+          Coming next: <strong>Lesson 2 — The Central Dogma: DNA → RNA → Amino Acids (with Live Codon Translator)</strong>
+        </p>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="blog.html#bioinformatics">← Bioinformatics Track</a>
+      <a class="btn primary" href="blog.html">Back to All Tracks →</a>
+    </div>
+
+    <footer>
+      Bioinformatics From Scratch • Lesson 1 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // ---- Section 1: Zoom Ladder ----
+    const zoomData = [
+      {
+        meta: "Scale: ~10–100 micrometers  •  ~37 trillion in a human",
+        title: "1. The Cell — Biology's Building Block",
+        desc: "Almost every cell in your body (skin, muscle, brain, liver) carries a full copy of the exact same DNA manual. What makes a neuron different from a muscle cell isn't different DNA — it's which chapters (genes) it turns ON or OFF."
+      },
+      {
+        meta: "Scale: ~6 micrometers  •  The protected vault",
+        title: "2. The Nucleus — Safe Storage",
+        desc: "Inside the cell sits the nucleus, a membrane-wrapped library vault that keeps your delicate DNA safe from damage while letting copies (mRNA) slip out to the cell's protein factories."
+      },
+      {
+        meta: "Scale: 46 total (23 pairs)  •  ~3.1 billion base pairs",
+        title: "3. Chromosomes — Volumes of the Encyclopedia",
+        desc: "If you stretched one cell's DNA straight, it would be ~2 meters tall! Chromosomes coil that thread tightly around proteins (histones) into 23 pairs — one set inherited from mom, one from dad."
+      },
+      {
+        meta: "Scale: ~1,000 to 2,000,000 base pairs per gene",
+        title: "4. A Gene — One Instruction Recipe",
+        desc: "A gene is a specific span of DNA carrying instructions to build a protein (like hemoglobin for oxygen or insulin for blood sugar). Humans have ~20,000 protein-coding genes."
+      },
+      {
+        meta: "Scale: ~0.34 nanometers per letter  •  Alphabet: {A, T, C, G}",
+        title: "5. DNA Letters — Pure Digital Biology",
+        desc: "At the very bottom, it's just a sequence of 4 chemical bases: A, T, C, and G. That's why computers love biology — genomes are literally strings!"
+      }
+    ];
+
+    const zoomDetail = document.getElementById("zoomDetail");
+    function renderZoom(idx) {
+      const z = zoomData[idx];
+      document.querySelectorAll(".ztab").forEach((b) => {
+        b.classList.toggle("active", parseInt(b.getAttribute("data-z"), 10) === idx);
+      });
+      zoomDetail.innerHTML = `
+        <div class="zoom-meta">${z.meta}</div>
+        <h3 style="font-size:1.12rem; color:#fff; margin-bottom:6px;">${z.title}</h3>
+        <p style="font-size:0.92rem; color:var(--muted); margin:0;">${z.desc}</p>
+      `;
+    }
+    document.querySelectorAll(".ztab").forEach((b) => {
+      b.onclick = () => renderZoom(parseInt(b.getAttribute("data-z"), 10));
+    });
+    renderZoom(0);
+
+    // ---- Section 2: Interactive DNA Double-Helix Builder ----
+    const order = ["A", "T", "C", "G"];
+    const comp = { A: "T", T: "A", C: "G", G: "C" };
+    const bonds = { A: 2, T: 2, C: 3, G: 3 };
+    let seq = "ATGGCTACGATC".split("");
+
+    const dnaRow = document.getElementById("dnaRow");
+    const gcVal = document.getElementById("gcVal");
+    const bondVal = document.getElementById("bondVal");
+    const lenVal = document.getElementById("lenVal");
+
+    function renderDna() {
+      dnaRow.innerHTML = seq.map((b, i) => {
+        const p = comp[b];
+        const sym = bonds[b] === 3 ? "≡" : "=";
+        return `
+          <div class="base-col">
+            <button class="base-btn b-${b}" data-i="${i}" title="Click to change base">${b}</button>
+            <div class="bond">${sym}</div>
+            <div class="base-pair b-${p}">${p}</div>
+          </div>
+        `;
+      }).join("");
+
+      dnaRow.querySelectorAll(".base-btn").forEach((btn) => {
+        btn.onclick = () => {
+          const i = parseInt(btn.getAttribute("data-i"), 10);
+          const next = order[(order.indexOf(seq[i]) + 1) % order.length];
+          seq[i] = next;
+          renderDna();
+        };
+      });
+
+      const gcCount = seq.filter((b) => b === "G" || b === "C").length;
+      const totalBonds = seq.reduce((s, b) => s + bonds[b], 0);
+      gcVal.textContent = Math.round((gcCount / seq.length) * 100) + "%";
+      bondVal.textContent = String(totalBonds);
+      lenVal.textContent = seq.length + " bp";
+    }
+
+    document.querySelectorAll("[data-seq]").forEach((btn) => {
+      btn.onclick = () => {
+        seq = btn.getAttribute("data-seq").split("");
+        renderDna();
+      };
+    });
+    document.getElementById("randDnaBtn").onclick = () => {
+      seq = Array.from({ length: 12 }, () => order[Math.floor(Math.random() * 4)]);
+      renderDna();
+    };
+    renderDna();
+  </script>
+</body>
+</html>
