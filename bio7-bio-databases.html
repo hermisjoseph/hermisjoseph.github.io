@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioinformatics From Scratch — Lesson 7: UniProt, ClinVar &amp; gnomAD</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.80);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.17), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 50px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.07rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.85em;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.08);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      color: var(--text);
+      margin-left: auto;
+      cursor: pointer;
+    }
+    .chk input { accent-color: var(--emerald); width: 15px; height: 15px; cursor: pointer; }
+
+    .tbl-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.30);
+    }
+    table.db {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      min-width: 520px;
+    }
+    table.db th, table.db td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(110, 231, 183, 0.12);
+    }
+    table.db th {
+      color: var(--amber);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    table.db tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .t-path { background: rgba(251, 113, 133, 0.20); color: #fda4af; }
+    .t-ben  { background: rgba(16, 185, 129, 0.20); color: #6ee7b7; }
+    .t-conf { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+
+    .status-box {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+    }
+    .status-box.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(252, 211, 77, 0.35);
+      color: var(--amber);
+    }
+
+    .af-bar {
+      display: flex;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin: 14px 0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .af-seg { padding: 14px 8px; color: #041510; }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 16px;
+      font-size: 0.92rem;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .af-bar { flex-direction: column; }
+      .chk { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="bio6-file-formats.html">← Bio 6</a>
+      <a href="blog.html#bioinformatics">Bioinformatics</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Bioinformatics From Scratch • Lesson 7</div>
+    <h1>Real Public Biology Data: <span class="grad">UniProt, NCBI, ClinVar &amp; gnomAD</span></h1>
+    <p class="lead">
+      You don't need a wet lab to work with real human &amp; animal genetics. Almost every major biology database is <strong>100% free and public</strong> — if you know how to filter out the noise!
+    </p>
+
+    <!-- Section 1: The 4 Databases -->
+    <section class="section">
+      <h2>1. The 4 Essential Public Databases</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">UNIPROT</div>
+          <h3>The Protein Encyclopedia</h3>
+          <p>Authoritative amino acid sequences, gene names, functions, and species across millions of organisms (e.g. Human TP53 = <code>P04637</code>).</p>
+        </div>
+        <div class="mini">
+          <div class="k">NCBI / REFSEQ</div>
+          <h3>Genomes &amp; Curated Records</h3>
+          <p>Reference DNA, mRNA, and protein sequences across evolution, plus PubMed papers and organism taxonomies.</p>
+        </div>
+        <div class="mini">
+          <div class="k">CLINVAR</div>
+          <h3>Clinical Variant Labels</h3>
+          <p>Lab-submitted labels (<em>Pathogenic</em>, <em>Benign</em>, <em>VUS</em>) rated with <strong>0★–4★ review confidence</strong>. Great data — but always check for conflicts!</p>
+        </div>
+        <div class="mini">
+          <div class="k">gnomAD</div>
+          <h3>Human Population Frequency</h3>
+          <p>Measures how common a variant is across hundreds of thousands of healthy/general-population genomes (allele frequency <code>AF</code>).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive ClinVar Filter -->
+    <section class="section">
+      <h2>2. Interactive ClinVar Evidence Filter</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Not every ClinVar row is trustworthy! Filter this illustrative mini-table by <strong>star rating</strong> and toggle <strong>removing conflicting labels</strong> to see why clean filtering matters before any analysis:
+        </p>
+
+        <div class="controls">
+          <button class="pill active" data-min="0">All (0★+)</button>
+          <button class="pill" data-min="2">Clean (2★+)</button>
+          <button class="pill" data-min="3">Expert Panel (3★+)</button>
+          <label class="chk"><input type="checkbox" id="dropConflicts" /> Drop conflicting labels</label>
+        </div>
+
+        <div class="tbl-wrap">
+          <table class="db">
+            <thead>
+              <tr><th>Gene</th><th>Variant</th><th>Label</th><th>Review Stars</th><th>Note</th></tr>
+            </thead>
+            <tbody id="clinBody"></tbody>
+          </table>
+        </div>
+
+        <div class="status-box" id="clinStatus"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Reading gnomAD Allele Frequency -->
+    <section class="section">
+      <h2>3. Reading gnomAD Allele Frequency (<code>AF</code>)</h2>
+      <div class="card">
+        <p style="color:var(--muted);">
+          If <strong>5% of healthy people</strong> carry a variant, it almost certainly doesn't cause a severe rare disease!
+        </p>
+        <div class="af-bar">
+          <div class="af-seg" style="flex:1.1; background:linear-gradient(120deg,#10b981,#6ee7b7);">Common (&gt;1%)<br/><span style="font-weight:500;">Usually benign</span></div>
+          <div class="af-seg" style="flex:1; background:#fcd34d;">Low Freq (0.1–1%)<br/><span style="font-weight:500;">Check context</span></div>
+          <div class="af-seg" style="flex:1.1; background:#fda4af;">Ultra-Rare (&lt;0.01%)<br/><span style="font-weight:500;">Needs evidence</span></div>
+        </div>
+        <div class="quote">
+          <strong>Important rule:</strong> Being <em>rare</em> does <strong>NOT</strong> automatically mean a variant is harmful! Most ultra-rare variants in any human genome are simply private, harmless family differences.
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="bio6-file-formats.html">← Bio 6: File Formats</a>
+      <a class="btn primary" href="blog.html#bioinformatics">Back to Bioinformatics Track →</a>
+    </div>
+
+    <footer>
+      Bioinformatics From Scratch • Lesson 7 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    const sampleRows = [
+      { gene: "TP53", v: "R248W", label: "Pathogenic", stars: 3, conflict: false, note: "Expert panel consensus" },
+      { gene: "HBB",  v: "E7V",   label: "Pathogenic", stars: 4, conflict: false, note: "Practice guideline" },
+      { gene: "VHL",  v: "R167W", label: "Pathogenic", stars: 2, conflict: false, note: "Multiple labs agree" },
+      { gene: "KCNQ1",v: "F364L", label: "Benign",     stars: 2, conflict: false, note: "Multiple labs agree" },
+      { gene: "RET",  v: "G691S", label: "Benign",     stars: 2, conflict: false, note: "Common in gnomAD" },
+      { gene: "BRCA1",v: "V1833M",label: "Conflicting",stars: 1, conflict: true,  note: "Both Benign & Pathogenic submitted!" },
+      { gene: "MYH7", v: "A26V",  label: "Conflicting",stars: 1, conflict: true,  note: "Labs disagree on impact" },
+      { gene: "OTC",  v: "R40H",  label: "Pathogenic", stars: 0, conflict: false, note: "Single unasserted submission" }
+    ];
+
+    let minStars = 0;
+    const clinBody = document.getElementById("clinBody");
+    const clinStatus = document.getElementById("clinStatus");
+    const dropConflicts = document.getElementById("dropConflicts");
+
+    function renderClin() {
+      const noConf = dropConflicts.checked;
+      const rows = sampleRows.filter((r) => r.stars >= minStars && (!noConf || !r.conflict));
+      const confLeft = rows.filter((r) => r.conflict).length;
+
+      clinBody.innerHTML = rows.map((r) => {
+        const cls = r.conflict ? "t-conf" : r.label === "Pathogenic" ? "t-path" : "t-ben";
+        return `
+          <tr>
+            <td><strong>${r.gene}</strong></td>
+            <td><code>${r.v}</code></td>
+            <td><span class="tag ${cls}">${r.label}</span></td>
+            <td style="color:var(--amber);">${"★".repeat(r.stars)}${"☆".repeat(4 - r.stars)}</td>
+            <td style="color:var(--muted);">${r.note}</td>
+          </tr>
+        `;
+      }).join("");
+
+      if (confLeft > 0) {
+        clinStatus.className = "status-box warn";
+        clinStatus.textContent = `Showing ${rows.length} of ${sampleRows.length} variants — warning: ${confLeft} conflicting label(s) still in your pool!`;
+      } else {
+        clinStatus.className = "status-box";
+        clinStatus.textContent = `Showing ${rows.length} clean, conflict-free variant(s) at ${minStars}★+ review quality!`;
+      }
+    }
+
+    document.querySelectorAll("[data-min]").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("[data-min]").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        minStars = parseInt(b.getAttribute("data-min"), 10);
+        renderClin();
+      };
+    });
+    dropConflicts.addEventListener("change", renderClin);
+    renderClin();
+  </script>
+</body>
+</html>
