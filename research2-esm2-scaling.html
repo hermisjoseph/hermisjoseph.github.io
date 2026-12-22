@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Step 2 — Scaling Emergence: ESM-2 35M vs. 650M</title>
+  <style>
+    :root {
+      --bg: #050a09;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(5, 10, 9, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 52px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.36);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 66ch;
+      margin-bottom: 42px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.44rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    /* Interactive 35M vs 650M Showdown */
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toggle-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mode-btn {
+      padding: 9px 16px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .mode-btn:hover { color: #fff; border-color: var(--mint); }
+    .mode-btn.active {
+      background: linear-gradient(120deg, rgba(16, 185, 129, 0.28), rgba(245, 158, 11, 0.20));
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .score-pill {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.38);
+    }
+
+    .mut-list { display: grid; gap: 9px; }
+    .mut-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 78px 92px;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .mut-name {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .mut-tag {
+      display: inline-block;
+      font-size: 0.66rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-right: 5px;
+      font-weight: 700;
+    }
+    .mut-tag.ben { background: rgba(16, 185, 129, 0.18); color: var(--mint); }
+    .mut-tag.can { background: rgba(251, 113, 133, 0.18); color: #fda4af; }
+
+    .bar-bg {
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-thresh {
+      position: absolute;
+      left: 38.5%; /* -5.0 / -13.0 threshold */
+      top: 0; bottom: 0;
+      width: 2px;
+      background: rgba(252, 211, 77, 0.6);
+    }
+    .bar-val {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+    }
+    .llr-num {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-align: right;
+    }
+    .verdict {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    /* Live Notebook Animations & Code Explorer */
+    .nb-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .nb-tab {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .nb-tab:hover { color: #fff; border-color: var(--mint); }
+    .nb-tab.active {
+      background: linear-gradient(120deg, rgba(16, 185, 129, 0.24), rgba(245, 158, 11, 0.16));
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .anim-stage {
+      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), rgba(3, 7, 6, 0.92) 72%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 14px;
+      margin-bottom: 16px;
+    }
+    .anim-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .anim-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .replay-btn {
+      padding: 4px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--mint);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .replay-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+    @keyframes pulseNode { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes growX { from { transform: scaleX(0.05); } to { transform: scaleX(1); } }
+    .flow-line { stroke-dasharray: 6 8; animation: dashFlow 1.2s linear infinite; }
+    .pulse-box { animation: pulseNode 2s ease-in-out infinite; }
+    .fade-in-1 { animation: fadeSlide 0.55s ease both; }
+    .fade-in-2 { animation: fadeSlide 0.55s ease 0.25s both; }
+    .fade-in-3 { animation: fadeSlide 0.55s ease 0.5s both; }
+    .fade-in-4 { animation: fadeSlide 0.55s ease 0.75s both; }
+    .bar-grow { transform-box: fill-box; transform-origin: left; animation: growX 1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both; }
+
+    .nb-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 14px 14px 0 0;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.8rem;
+      color: var(--mint);
+    }
+    .copy-btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--mint);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+    pre.code-box {
+      margin: 0;
+      padding: 18px;
+      background: #030706;
+      border: 1px solid var(--border);
+      border-radius: 0 0 14px 14px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      line-height: 1.58;
+      color: #e2efe9;
+    }
+    .nb-out {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.09);
+      border: 1px solid rgba(110, 231, 183, 0.28);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.79rem;
+      color: var(--mint);
+      white-space: pre-wrap;
+    }
+    .nb-note { margin-top: 12px; font-size: 0.9rem; color: var(--muted); }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .spec {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .spec .v { font-family: ui-monospace, Menlo, monospace; font-size: 1.15rem; font-weight: 700; color: var(--amber); }
+    .spec .k { font-size: 0.85rem; color: var(--muted); margin-top: 5px; }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 680px) {
+      .mut-row { grid-template-columns: 110px 1fr 64px; }
+      .verdict { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="research1-llm-from-scratch.html">← Step 1 (BioEvoGPT)</a>
+      <a href="research.html">All Research Steps</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Research Series • Step 02</div>
+    <h1>Scaling Emergence: <span class="grad">ESM-2 35M → 650M</span> on Human Disease</h1>
+    <p class="lead">
+      In Step 1 we learned causal GPT can't see the right side of a protein. Here we switched to Meta's bidirectional masked protein LLM (<strong>ESM-2</strong>) — and watched a jaw-dropping <strong>phase transition</strong> happen live between 35M and 650M parameters on real human <em>TP53</em>, <em>INS</em>, <em>BRCA1</em>, and <em>HBB</em>!
+    </p>
+
+    <!-- Section 1: Interactive 35M vs 650M Emergence Switcher -->
+    <section class="section">
+      <h2>1. Interactive Emergence Lab: ESM-2 35M vs. 650M on Real Human TP53</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Click between <strong>ESM-2 35M</strong> and <strong>ESM-2 650M</strong> below. Higher negative <code>LLR = log P(mut) − log P(wt)</code> means evolution screams <em>"FORBIDDEN!"</em> The vertical gold line marks the <code>-5.0</code> cancer-hotspot threshold:
+        </p>
+
+        <div class="toggle-row">
+          <div class="toggle-group">
+            <button class="mode-btn active" id="btn35">ESM-2 35M (12 Layers)</button>
+            <button class="mode-btn" id="btn650">ESM-2 650M (33 Layers) ⚡</button>
+          </div>
+          <div class="score-pill" id="scorePill">Hotspots Caught: 0 / 6 (Core: 0.34)</div>
+        </div>
+
+        <div class="mut-list" id="mutList"></div>
+
+        <div class="quote" id="emergenceNote">
+          <strong>35M Verdict:</strong> Completely blind to TP53 cancer hotspots! It even thought <code>G245S (+0.52)</code> was favorable and scored benign <code>P72R (-3.31)</code> scarier than #1 cancer hotspot <code>R248W (-1.90)</code>! Click <strong>ESM-2 650M ⚡</strong> above to watch emergence happen!
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Real Notebook Code + Live SVG Animations -->
+    <section class="section">
+      <h2>2. Real Jupyter Notebook Code &amp; Live Step Animations</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Explore the exact PyTorch notebooks we ran on Apple Silicon (<code>mps</code>) — with live animations showing what happens inside the model at each step:
+        </p>
+
+        <div class="nb-tabs">
+          <button class="nb-tab active" data-nb="exp1">01 · Bidirectional Masking &amp; LLR</button>
+          <button class="nb-tab" data-nb="exp2">02 · 11× TP53 Domain Jump</button>
+          <button class="nb-tab" data-nb="exp3">03 · Multi-Gene Scanner (INS/BRCA1/HBB)</button>
+        </div>
+
+        <div class="anim-stage">
+          <div class="anim-head">
+            <span class="anim-title" id="animTitle"></span>
+            <button class="replay-btn" id="replayAnimBtn">↻ Replay Animation</button>
+          </div>
+          <div id="animCanvas"></div>
+        </div>
+
+        <div class="nb-bar">
+          <span id="nbFile"></span>
+          <button class="copy-btn" id="copyCodeBtn">Copy Code</button>
+        </div>
+        <pre class="code-box" id="nbCode"></pre>
+        <div class="nb-out" id="nbOut"></div>
+        <p class="nb-note" id="nbNote"></p>
+      </div>
+    </section>
+
+    <!-- Section 3: Multi-Gene Zero-Shot Summary -->
+    <section class="section">
+      <h2>3. Zero-Shot Disease Scan Across 4 Real Human Genes (No Fine-Tuning!)</h2>
+      <div class="card">
+        <div class="spec-grid">
+          <div class="spec">
+            <div class="v">TP53 — 9 / 9</div>
+            <div class="k"><strong>100% separation</strong> of 6 cancer hotspots (<code>R248W = -12.43</code>) from 3 benign variants (<code>P47S = +0.24</code>).</div>
+          </div>
+          <div class="spec">
+            <div class="v">INS — 3 / 3</div>
+            <div class="k"><strong>100% caught</strong> neonatal diabetes disulfide &amp; cleavage breaks (<code>C43G = -14.02</code>, <code>C96Y = -10.96</code>, <code>R89C = -9.76</code>).</div>
+          </div>
+          <div class="spec">
+            <div class="v">HBB — 5 / 5 Rank</div>
+            <div class="k">Exact clinical severity ladder: <code>D74N (-0.69) &lt; E7K (-2.52) &lt; E7V Sickle (-3.76) &lt; H93Y (-6.46) &lt; H64Y (-8.97)</code>.</div>
+          </div>
+          <div class="spec">
+            <div class="v">BRCA1 — 6 / 7</div>
+            <div class="k">Nailed zinc-finger breaks (<code>C61G = -10.34</code>, <code>C64G = -9.24</code>) — missed <code>M18T (-3.38)</code> (see Mistake #2!).</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Real Mistakes & Bugs We Hit in Step 2 -->
+    <section class="section">
+      <h2>4. Real Mistakes &amp; Bugs We Hit in Step 2</h2>
+      <div class="card">
+        <div class="spec-grid" style="grid-template-columns: 1fr;">
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #1 — Testing 35M First Looked Like Protein LLMs "Don't Work"</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              On real Human <em>TP53</em>, <strong>ESM-2 35M scored 0/6 cancer hotspots</strong> and gave the DNA-binding core an almost flat constraint (<code>0.34</code>). If we had stopped at 35M, we would have falsely concluded zero-shot LLMs fail on cancer. <strong>Fix:</strong> Crossing the 650M emergence threshold (33 layers) jumped DNA-core sensitivity <strong>11× (0.34 → 3.79)</strong> and nailed <strong>9/9</strong>!
+            </div>
+          </div>
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #2 — Single-Sequence Blind Spot: Why ESM-2 650M Missed BRCA1 M18T (-3.38)</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              <code>BRCA1 M18T</code> is a real hereditary breast-cancer mutation, yet 650M scored it mild (<code>-3.38</code>). Why? Because <code>M18T</code> doesn't collapse BRCA1's own fold — it breaks the <strong>binding interface with partner protein BARD1</strong>, which wasn't in our single-chain input! <strong>Lesson:</strong> Always know your model's physical blind spots.
+            </div>
+          </div>
+          <div class="spec">
+            <div class="v" style="font-size:1rem; color:#fda4af;">Mistake #3 — UniProt Numbering Trap (Sickle Cell "E6V" Is Actually "E7V"!)</div>
+            <div class="k" style="font-size:0.9rem; margin-top:6px;">
+              Clinical textbooks call Sickle Cell <code>HBB E6V</code> (counting after the initiator Methionine is cleaved off), whereas UniProt <code>P68871</code> counts Methionine as position 1 — making it <code>E7V</code>! Running <code>assert seq[pos-1] == wt</code> immediately caught the off-by-one shift before scoring garbage.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="research1-llm-from-scratch.html">← Step 1: BioEvoGPT From Scratch</a>
+      <a class="btn primary" href="research.html">Back to Research Roadmap →</a>
+    </div>
+
+    <footer>
+      Research Series • Step 02 • Educational &amp; research prototype only • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.08 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // Exact verified 35M vs 650M TP53 scores from tp53_esm2_650m_elephant.ipynb Cell 3!
+    const TP53_DATA = [
+      { mut: "P47S",  type: "ben", llr35: -0.34, llr650:  +0.24 },
+      { mut: "S366A", type: "ben", llr35: -0.90, llr650:  -0.98 },
+      { mut: "P72R",  type: "ben", llr35: -3.31, llr650:  -2.73 },
+      { mut: "R175H", type: "can", llr35: -0.52, llr650:  -5.97 },
+      { mut: "R273H", type: "can", llr35: -1.14, llr650:  -6.29 },
+      { mut: "G245S", type: "can", llr35: +0.52, llr650:  -7.51 },
+      { mut: "R282W", type: "can", llr35: -1.47, llr650:  -7.94 },
+      { mut: "R248Q", type: "can", llr35: -0.44, llr650:  -9.55 },
+      { mut: "R248W", type: "can", llr35: -1.90, llr650: -12.43 },
+    ];
+
+    let mode = "35m";
+    function renderTP53() {
+      const list = document.getElementById("mutList");
+      list.innerHTML = "";
+      let caught = 0;
+      TP53_DATA.forEach((d) => {
+        const val = mode === "35m" ? d.llr35 : d.llr650;
+        const mag = Math.min(100, Math.max(2, (Math.max(0, -val) / 13.0) * 100));
+        const flagged = val <= -5.0;
+        const ok = (d.type === "can" && flagged) || (d.type === "ben" && !flagged);
+        if (d.type === "can" && flagged) caught++;
+
+        const barCol = flagged
+          ? "linear-gradient(90deg, #f59e0b, #fb7185)"
+          : "linear-gradient(90deg, #10b981, #6ee7b7)";
+
+        const row = document.createElement("div");
+        row.className = "mut-row";
+        row.innerHTML = `
+          <div class="mut-name">
+            <span class="mut-tag ${d.type}">${d.type === "can" ? "CANCER" : "BENIGN"}</span>${d.mut}
+          </div>
+          <div class="bar-bg">
+            <div class="bar-thresh" title="-5.0 threshold"></div>
+            <div class="bar-val" style="width:${mag.toFixed(1)}%; background:${barCol};"></div>
+          </div>
+          <div class="llr-num" style="color:${flagged ? "#fda4af" : "#6ee7b7"};">${val >= 0 ? "+" : ""}${val.toFixed(2)}</div>
+          <div class="verdict" style="color:${ok ? "#6ee7b7" : "#fda4af"};">${ok ? (flagged ? "CAUGHT ✓" : "BENIGN ✓") : "MISSED ✗"}</div>
+        `;
+        list.appendChild(row);
+      });
+
+      const pill = document.getElementById("scorePill");
+      const note = document.getElementById("emergenceNote");
+      if (mode === "35m") {
+        pill.style.color = "#fda4af";
+        pill.textContent = `Hotspots Caught: ${caught} / 6 (DNA Core: 0.34)`;
+        note.innerHTML = `<strong>35M Verdict:</strong> Completely blind to TP53 cancer hotspots! It thought <code>G245S (+0.52)</code> looked fine and scored benign <code>P72R (-3.31)</code> scarier than #1 cancer hotspot <code>R248W (-1.90)</code>! Click <strong>ESM-2 650M ⚡</strong> above to watch emergence happen!`;
+      } else {
+        pill.style.color = "#6ee7b7";
+        pill.textContent = `Hotspots Caught: ${caught} / 6 • 9 / 9 = 100% (DNA Core: 3.79 = 11×!)`;
+        note.innerHTML = `<strong>650M Emergence:</strong> Every single benign variant stays cleanly above <code>-5.0</code>, and <strong>all 6 cancer hotspots explode past -5.97 to -12.43</strong> — zero cancer training labels ever shown!`;
+      }
+    }
+
+    document.getElementById("btn35").onclick = () => {
+      mode = "35m";
+      document.getElementById("btn35").classList.add("active");
+      document.getElementById("btn650").classList.remove("active");
+      renderTP53();
+    };
+    document.getElementById("btn650").onclick = () => {
+      mode = "650m";
+      document.getElementById("btn650").classList.add("active");
+      document.getElementById("btn35").classList.remove("active");
+      renderTP53();
+    };
+    renderTP53();
+
+    // Real Notebook Code + Custom Live SVG Animations
+    const EXPS = {
+      exp1: {
+        file: "tp53_esm2_650m_elephant.ipynb (Cells 2–3)",
+        animTitle: "Live Flow — Bidirectional Masking: Left + Right Context → LLR = log P(mut) − log P(wt)",
+        anim: `
+          <svg viewBox="0 0 760 165" width="100%" aria-label="Bidirectional ESM-2 Masking and LLR Flow">
+            <!-- Sequence with masked center -->
+            <g class="fade-in-1" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" text-anchor="middle">
+              <text x="190" y="22" fill="#98aea6" font-size="10">TP53 DNA-BINDING CORE AROUND POS 248</text>
+              <rect x="20"  y="36" width="42" height="36" rx="8" fill="#0b1814" stroke="#6ee7b7"/><text x="41"  y="59" fill="#6ee7b7">G</text>
+              <rect x="68"  y="36" width="42" height="36" rx="8" fill="#0b1814" stroke="#6ee7b7"/><text x="89"  y="59" fill="#6ee7b7">M</text>
+              <rect x="116" y="36" width="42" height="36" rx="8" fill="#0b1814" stroke="#6ee7b7"/><text x="137" y="59" fill="#6ee7b7">N</text>
+              <rect x="164" y="32" width="66" height="44" rx="10" fill="rgba(245,158,11,0.22)" stroke="#fcd34d" stroke-width="2" class="pulse-box"/>
+              <text x="197" y="59" fill="#fcd34d" font-size="11">&lt;mask&gt;</text>
+              <rect x="236" y="36" width="42" height="36" rx="8" fill="#0b1814" stroke="#6ee7b7"/><text x="257" y="59" fill="#6ee7b7">R</text>
+              <rect x="284" y="36" width="42" height="36" rx="8" fill="#0b1814" stroke="#6ee7b7"/><text x="305" y="59" fill="#6ee7b7">P</text>
+              <rect x="332" y="36" width="42" height="36" rx="8" fill="#0b1814" stroke="#6ee7b7"/><text x="353" y="59" fill="#6ee7b7">I</text>
+            </g>
+            <!-- Bidirectional arrows from BOTH left and right! -->
+            <path d="M 41 78 C 80 114, 150 114, 186 80" fill="none" stroke="#10b981" stroke-width="2.2" class="flow-line"/>
+            <path d="M 353 78 C 314 114, 244 114, 208 80" fill="none" stroke="#fcd34d" stroke-width="2.2" class="flow-line"/>
+            <text x="197" y="132" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700">Bidirectional Attention sees BOTH left &amp; right!</text>
+
+            <!-- Arrow to 650M Log-Prob Comparison -->
+            <line x1="382" y1="54" x2="432" y2="54" stroke="#fcd34d" stroke-width="2" class="flow-line"/>
+            <g class="fade-in-3">
+              <rect x="436" y="18" width="310" height="124" rx="14" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.5"/>
+              <text x="591" y="40" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">ESM-2 650M PROBABILITY AT POS 248</text>
+              <text x="454" y="68" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="11">Wild-Type R:</text>
+              <rect x="546" y="56" width="180" height="14" rx="7" fill="#10b981" class="bar-grow"/>
+              <text x="454" y="96" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">Mutant W:   </text>
+              <rect x="546" y="84" width="6" height="14" rx="3" fill="#fb7185"/>
+              <text x="562" y="96" fill="#fda4af" font-size="10">~0.0004% (FORBIDDEN!)</text>
+              <text x="591" y="126" text-anchor="middle" fill="#ffffff" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">LLR(R248W) = log P(W) − log P(R) = -12.43</text>
+            </g>
+          </svg>`,
+        code: `# Zero-Shot Bidirectional Masked Scoring with Meta ESM-2 650M (33 Layers!)
+import torch, torch.nn.functional as F
+from transformers import AutoTokenizer, AutoModelForMaskedLM
+
+MODEL_ID = "facebook/esm2_t33_650M_UR50D"
+tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+model = AutoModelForMaskedLM.from_pretrained(MODEL_ID).to(device).eval()
+
+@torch.no_grad()
+def score_mutation(seq: str, mutation: str) -> float:
+    wt, pos_1idx, mut = mutation[0], int(mutation[1:-1]), mutation[-1]
+    assert seq[pos_1idx - 1] == wt, f"Expected {wt} at pos {pos_1idx}, found {seq[pos_1idx - 1]}"
+    inputs = tokenizer(seq, return_tensors="pt").to(device)
+    inputs["input_ids"][0, pos_1idx] = tokenizer.mask_token_id  # pos_1idx skips <cls> at 0
+    logits = model(**inputs).logits[0, pos_1idx]
+    log_probs = F.log_softmax(logits, dim=-1)
+    return (log_probs[tokenizer.convert_tokens_to_ids(mut)]
+          - log_probs[tokenizer.convert_tokens_to_ids(wt)]).item()`,
+        out: `Loading facebook/esm2_t33_650M_UR50D onto mps (651M params, 33 layers)...
+[BENIGN] P47S  | 35M: -0.34 -> 650M:  +0.24  | TOLERATED / BENIGN
+[BENIGN] P72R  | 35M: -3.31 -> 650M:  -2.73  | TOLERATED / BENIGN
+[CANCER] R175H | 35M: -0.52 -> 650M:  -5.97  | PATHOGENIC (Conserved!)
+[CANCER] G245S | 35M: +0.52 -> 650M:  -7.51  | PATHOGENIC (Conserved!)
+[CANCER] R248W | 35M: -1.90 -> 650M: -12.43  | PATHOGENIC (Conserved!)`,
+        note: "Why this beat Step 1's causal GPT: ESM-2 masks ONLY the single target residue and lets all 33 Transformer layers attend across BOTH left and right sides of the folded protein!"
+      },
+      exp2: {
+        file: "tp53_esm2_650m_elephant.ipynb (Cell 4)",
+        animTitle: "Live Flow — Batched TP53 Domain Constraint Scan: DNA-Binding Core Jumps 11× (0.34 → 3.79)",
+        anim: `
+          <svg viewBox="0 0 760 165" width="100%" aria-label="TP53 Domain Evolutionary Lockdown 35M vs 650M">
+            <text x="20" y="24" fill="#98aea6" font-size="10.5" font-weight="700">EVOLUTIONARY LOCKDOWN BY TP53 DOMAIN (Higher = Strictly Forbidden to Mutate)</text>
+
+            <!-- MDM2 Box-I -->
+            <g class="fade-in-1">
+              <text x="20" y="54" fill="#e2efe9" font-size="11" font-weight="600">MDM2 Box-I (17–29)</text>
+              <rect x="210" y="42" width="76"  height="10" rx="5" fill="#64748b"/>
+              <rect x="210" y="55" width="125" height="10" rx="5" fill="#10b981" class="bar-grow"/>
+              <text x="345" y="59" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="10.5">35M: 0.83 → 650M: 1.36</text>
+            </g>
+
+            <!-- Proline Spacer -->
+            <g class="fade-in-2">
+              <text x="20" y="92" fill="#e2efe9" font-size="11" font-weight="600">Proline Spacer (61–94)</text>
+              <rect x="210" y="80" width="238" height="10" rx="5" fill="#64748b"/>
+              <rect x="210" y="93" width="246" height="10" rx="5" fill="#10b981" class="bar-grow"/>
+              <text x="466" y="97" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="10.5">35M: 2.59 → 650M: 2.68</text>
+            </g>
+
+            <!-- DNA-Binding Core (11x JUMP!) -->
+            <g class="fade-in-3">
+              <text x="20" y="132" fill="#fcd34d" font-size="11.5" font-weight="700">DNA-Binding Core (102–292)</text>
+              <rect x="210" y="118" width="31"  height="11" rx="5" fill="#fb7185"/>
+              <rect x="210" y="132" width="349" height="13" rx="6" fill="#fcd34d" class="bar-grow"/>
+              <text x="568" y="142" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="700">0.34 → 3.79 (11× JUMP!)</text>
+            </g>
+          </svg>`,
+        code: `# Batched Domain-by-Domain Evolutionary Constraint Scan on Human TP53
+STD_AA = "ACDEFGHIKLMNPQRSTVWY"
+STD_IDS = [tokenizer.convert_tokens_to_ids(a) for a in STD_AA]
+
+@torch.no_grad()
+def domain_constraint_score(seq: str, start_1idx: int, end_1idx: int, step: int = 2, batch_size: int = 8) -> float:
+    base_ids = tokenizer(seq, return_tensors="pt")["input_ids"][0]
+    positions = list(range(start_1idx, end_1idx + 1, step))
+    penalties = []
+    for i in range(0, len(positions), batch_size):
+        chunk = positions[i : i + batch_size]
+        batch = base_ids.unsqueeze(0).repeat(len(chunk), 1).to(device)
+        for b_idx, pos in enumerate(chunk):
+            batch[b_idx, pos] = tokenizer.mask_token_id
+        logits = model(input_ids=batch).logits
+        for b_idx, pos in enumerate(chunk):
+            lp = F.log_softmax(logits[b_idx, pos, STD_IDS], dim=-1)
+            wt_idx = STD_AA.index(seq[pos - 1])
+            penalties.append((lp[wt_idx] - lp.mean()).item())
+    return sum(penalties) / len(penalties)`,
+        out: `=== EVOLUTIONARY LOCKDOWN BY TP53 DOMAIN (35M vs. 650M) ===
+  MDM2-Binding Box-I (17-29) [Elephant Leash!] | 35M: 0.83 -> 650M: 1.36
+  Proline-Rich Spacer (61-94) [Benign P72R]    | 35M: 2.59 -> 650M: 2.68
+  DNA-Binding Core (102-292) [>85% Cancers!]   | 35M: 0.34 -> 650M: 3.79  <-- 11x JUMP!`,
+        note: "Over 85% of real human TP53 cancer mutations happen inside residues 102–292. Without ever seeing a cancer textbook, ESM-2 650M discovered that exact domain purely from evolution!"
+      },
+      exp3: {
+        file: "human_disease_scanner_esm2_650m.ipynb (Cells 2–5)",
+        animTitle: "Live Flow — Multi-Gene Zero-Shot Scanner: INS (3/3), BRCA1 (6/7), HBB Sickle Cell Ladder",
+        anim: `
+          <svg viewBox="0 0 760 165" width="100%" aria-label="Multi-Gene Human Disease Scanner">
+            <!-- INS -->
+            <g class="fade-in-1">
+              <rect x="16" y="18" width="224" height="126" rx="14" fill="rgba(16,185,129,0.12)" stroke="#6ee7b7"/>
+              <text x="128" y="40" text-anchor="middle" fill="#6ee7b7" font-size="11.5" font-weight="700">INS (Insulin • 3/3)</text>
+              <text x="32" y="68" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">C43G : -14.02 (Disulfide)</text>
+              <text x="32" y="92" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">C96Y : -10.96 (Akita)</text>
+              <text x="32" y="116" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">R89C :  -9.76 (Cleavage)</text>
+            </g>
+            <!-- HBB Severity Ladder -->
+            <g class="fade-in-2">
+              <rect x="260" y="18" width="240" height="126" rx="14" fill="rgba(245,158,11,0.10)" stroke="#fcd34d"/>
+              <text x="380" y="40" text-anchor="middle" fill="#fcd34d" font-size="11.5" font-weight="700">HBB (Hemoglobin • Ladder)</text>
+              <text x="276" y="62" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="10.5">D74N (Benign) : -0.69</text>
+              <text x="276" y="80" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="10.5">E7K  (HbC)    : -2.52</text>
+              <text x="276" y="98" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="10.5">E7V  (Sickle) : -3.76</text>
+              <text x="276" y="116" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="10.5">H93Y (Heme)   : -6.46</text>
+              <text x="276" y="134" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="10.5">H64Y (Oxygen) : -8.97</text>
+            </g>
+            <!-- BRCA1 -->
+            <g class="fade-in-3">
+              <rect x="520" y="18" width="224" height="126" rx="14" fill="rgba(251,113,133,0.09)" stroke="#fb7185"/>
+              <text x="632" y="40" text-anchor="middle" fill="#fda4af" font-size="11.5" font-weight="700">BRCA1 RING (6/7)</text>
+              <text x="536" y="68" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">C61G : -10.34 (Zn Core)</text>
+              <text x="536" y="92" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">C64G :  -9.24 (Zn Core)</text>
+              <text x="536" y="116" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="11">M18T :  -3.38 (BARD1!)</text>
+            </g>
+          </svg>`,
+        code: `# Live UniProt Fetch + Zero-Shot Scan on BRCA1 (P38398), HBB (P68871), INS (P01308)
+def fetch_uniprot_seq(accession: str):
+    r = requests.get(f"https://rest.uniprot.org/uniprotkb/{accession}.fasta", timeout=15)
+    r.raise_for_status()
+    lines = [ln.strip() for ln in r.text.splitlines() if ln.strip()]
+    return lines[0][1:], "".join(lines[1:])
+
+# Note: Clinical Sickle Cell "E6V" is UniProt "E7V" (counts initiator Met as #1!)
+for mut, truth in [("D74N","BENIGN"), ("E7K","HbC"), ("E7V","SICKLE"), ("H93Y","HEME"), ("H64Y","OXYGEN")]:
+    llr = score_mutation(HBB_SEQ, mut)
+    print(f"[{truth:<6}] HBB {mut} -> LLR = {llr:+6.2f}")`,
+        out: `[INS  ] C43G = -14.02 (100% WT) | C96Y = -10.96 | R89C = -9.76  -> 3/3 caught!
+[HBB  ] D74N = -0.69 < E7K = -2.52 < E7V (Sickle) = -3.76 < H93Y = -6.46 < H64Y = -8.97
+[BRCA1] C61G = -10.34 | C64G = -9.24 | C39Y = -8.45 | L22S = -5.96 | M18T = -3.38 (missed: needs BARD1)`,
+        note: "Zero-shot ESM-2 650M ranked all 5 Hemoglobin variants in exact clinical severity order — and exposed the single-chain BARD1 blind spot on BRCA1 M18T."
+      }
+    };
+
+    let currentExp = "exp1";
+    function renderExp() {
+      const d = EXPS[currentExp];
+      document.getElementById("animTitle").textContent = d.animTitle;
+      const box = document.getElementById("animCanvas");
+      box.innerHTML = "";
+      void box.offsetWidth;
+      box.innerHTML = d.anim;
+      document.getElementById("nbFile").textContent = d.file;
+      document.getElementById("nbCode").textContent = d.code;
+      document.getElementById("nbOut").textContent = d.out;
+      document.getElementById("nbNote").textContent = d.note;
+    }
+
+    document.querySelectorAll(".nb-tab").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nb-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentExp = btn.dataset.nb;
+        renderExp();
+      };
+    });
+    document.getElementById("replayAnimBtn").onclick = () => renderExp();
+    document.getElementById("copyCodeBtn").onclick = async () => {
+      await navigator.clipboard.writeText(EXPS[currentExp].code);
+      const b = document.getElementById("copyCodeBtn");
+      b.textContent = "Copied ✓";
+      setTimeout(() => (b.textContent = "Copy Code"), 1400);
+    };
+    renderExp();
+  </script>
+</body>
+</html>
