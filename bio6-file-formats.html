@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioinformatics From Scratch — Lesson 6: File Formats (FASTA, FASTQ, VCF, PDB)</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.80);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.17), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 50px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.07rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    @keyframes flowDash {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    .anim-flow { stroke-dasharray: 6 4; animation: flowDash 1.4s linear infinite; }
+
+    .tabs-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .ftab {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.30);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      font-family: ui-monospace, Menlo, monospace;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .ftab.active {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber);
+    }
+
+    .file-view {
+      background: rgba(2, 7, 6, 0.90);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.84rem;
+      line-height: 1.75;
+      overflow-x: auto;
+      margin-bottom: 14px;
+      white-space: pre;
+    }
+    .tok {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.14s ease;
+    }
+    .tok:hover { border-color: var(--amber); background: rgba(245, 158, 11, 0.16); }
+    .tok.sel { border-color: var(--amber); background: rgba(245, 158, 11, 0.24); color: var(--amber); }
+    .t-mint { color: var(--mint); }
+    .t-amber { color: var(--amber); }
+    .t-sky { color: var(--sky); }
+    .t-rose { color: #fda4af; }
+    .t-muted { color: var(--muted); }
+
+    .status-box {
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.10);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.89rem;
+    }
+    .status-box strong { color: var(--amber); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.06rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.9rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.85em;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .tabs-4 { grid-template-columns: 1fr 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="bio5-evolution-alignment.html">← Bio 5</a>
+      <a href="blog.html#bioinformatics">Bioinformatics</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Bioinformatics From Scratch • Lesson 6</div>
+    <h1>Reading Real Biology Files: <span class="grad">FASTA, FASTQ, VCF &amp; PDB</span></h1>
+    <p class="lead">
+      Every bioinformatics pipeline speaks in <strong>4 plain-text file formats</strong>. Once you know how to read these four, real genomic &amp; protein datasets stop looking scary!
+    </p>
+
+    <!-- Section 1: Interactive File Format Inspector -->
+    <section class="section">
+      <h2>1. Interactive File Format Inspector (Click Any Field!)</h2>
+      <div class="card">
+        <div class="tabs-4" id="fmtTabs">
+          <button class="ftab active" data-fmt="fasta">FASTA</button>
+          <button class="ftab" data-fmt="fastq">FASTQ</button>
+          <button class="ftab" data-fmt="vcf">VCF</button>
+          <button class="ftab" data-fmt="pdb">PDB</button>
+        </div>
+
+        <div class="file-view" id="fileView"></div>
+        <div class="status-box" id="fmtExplain">Click any highlighted piece above to decode what it means!</div>
+      </div>
+    </section>
+
+    <!-- Section 2: How Files Connect in Real Pipelines -->
+    <section class="section">
+      <h2>2. How These Files Flow Together</h2>
+      <div class="card">
+        <div class="svg-box">
+          <svg viewBox="0 0 760 156" width="100%" aria-label="Genomics and protein file format flow pipeline">
+            <!-- Top Genomics lane -->
+            <line class="anim-flow" x1="172" y1="48" x2="218" y2="48" stroke="#6ee7b7" stroke-width="2.5"/>
+            <polygon points="218,43 228,48 218,53" fill="#6ee7b7"/>
+            <line class="anim-flow" x1="398" y1="48" x2="444" y2="48" stroke="#fcd34d" stroke-width="2.5"/>
+            <polygon points="444,43 454,48 444,53" fill="#fcd34d"/>
+
+            <rect x="18" y="20" width="154" height="56" rx="12" fill="#0d261f" stroke="#6ee7b7" stroke-width="1.8"/>
+            <text x="95" y="45" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">FASTQ</text>
+            <text x="95" y="62" text-anchor="middle" fill="#98aea6" font-size="9.5">Raw reads + quality</text>
+
+            <rect x="230" y="20" width="168" height="56" rx="12" fill="#0b1814" stroke="#7dd3fc" stroke-width="1.8"/>
+            <text x="314" y="45" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="700">BAM / CRAM</text>
+            <text x="314" y="62" text-anchor="middle" fill="#98aea6" font-size="9.5">Reads aligned to ref</text>
+
+            <rect x="456" y="20" width="168" height="56" rx="12" fill="#1b1a0c" stroke="#fcd34d" stroke-width="1.8"/>
+            <text x="540" y="45" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="700">VCF</text>
+            <text x="540" y="62" text-anchor="middle" fill="#98aea6" font-size="9.5">Patient variants list</text>
+
+            <text x="692" y="52" text-anchor="middle" fill="#98aea6" font-size="10">Genomics lane</text>
+
+            <!-- Bottom Protein lane -->
+            <line class="anim-flow" x1="172" y1="118" x2="218" y2="118" stroke="#6ee7b7" stroke-width="2.5"/>
+            <polygon points="218,113 228,118 218,123" fill="#6ee7b7"/>
+
+            <rect x="18" y="90" width="154" height="56" rx="12" fill="#0d261f" stroke="#10b981" stroke-width="1.8"/>
+            <text x="95" y="115" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">FASTA</text>
+            <text x="95" y="132" text-anchor="middle" fill="#98aea6" font-size="9.5">Clean DNA/protein seq</text>
+
+            <rect x="230" y="90" width="168" height="56" rx="12" fill="#1b1a0c" stroke="#fcd34d" stroke-width="1.8"/>
+            <text x="314" y="115" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="700">PDB / mmCIF</text>
+            <text x="314" y="132" text-anchor="middle" fill="#98aea6" font-size="9.5">3D X,Y,Z coordinates</text>
+
+            <text x="692" y="122" text-anchor="middle" fill="#98aea6" font-size="10">Protein lane</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 4 Classic Traps -->
+    <section class="section">
+      <h2>3. 4 Classic File-Format Traps to Watch Out For</h2>
+      <div class="grid-2">
+        <div class="mini">
+          <div class="k">TRAP 1 • 0-BASED VS 1-BASED</div>
+          <h3>Off-by-One Bugs</h3>
+          <p><code>VCF</code> &amp; <code>PDB</code> count starting at <strong>1</strong>, while Python strings &amp; <code>BED</code> files start at <strong>0</strong>. Always double-check before slicing!</p>
+        </div>
+        <div class="mini">
+          <div class="k">TRAP 2 • PDB OFFSETS</div>
+          <h3>Crystal Numbers ≠ UniProt</h3>
+          <p>Solved X-ray crystals often trim floppy tails or shift residue numbers (like a <code>−2</code> offset in <code>SIRT6</code> PDB <code>3ZG6</code>). Always align sequences first!</p>
+        </div>
+        <div class="mini">
+          <div class="k">TRAP 3 • PHRED QUALITY</div>
+          <h3><code>Q30</code> Means 99.9% Sure</h3>
+          <p>In <code>FASTQ</code>, <code>Q = ASCII − 33</code>. <code>Q20 = 99%</code> accuracy, <code>Q30 = 99.9%</code>, <code>Q40 = 99.99%</code> — low scores mean likely sequencing errors.</p>
+        </div>
+        <div class="mini">
+          <div class="k">TRAP 4 • GENOME BUILD</div>
+          <h3><code>hg19</code> vs. <code>hg38</code></h3>
+          <p>A chromosome position in <code>VCF</code> only makes sense paired with its reference genome build. Never mix <code>hg19</code> and <code>hg38</code> coordinates!</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="bio5-evolution-alignment.html">← Bio 5: Evolution &amp; Alignment</a>
+      <a class="btn primary" href="blog.html#bioinformatics">Back to Bioinformatics Track →</a>
+    </div>
+
+    <footer>
+      Bioinformatics From Scratch • Lesson 6 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    const formats = {
+      fasta: {
+        defaultNote: "<strong>FASTA (.fasta / .fa):</strong> The simplest format in biology — just a <code>&gt;</code> header line followed by DNA or protein letters. Click any piece above!",
+        html: `<span class="tok t-amber sel" data-note="<strong>Header line (&gt;):</strong> Always starts with &gt;, holding the database ID (e.g. UniProt P04637), gene name, and species.">&gt;sp|P04637|P53_HUMAN Cellular tumor antigen p53 OS=Homo sapiens</span>
+<span class="tok t-mint" data-note="<strong>Sequence line 1:</strong> Standard 1-letter amino acid (or DNA A/T/C/G) characters. Spaces aren't allowed inside sequences.">MEEPQSDPSVEPPLSQETFSDLWKLLPENNVLSPLPSQAMDDLMLSPDDIEQWFTEDPGP</span>
+<span class="tok t-mint" data-note="<strong>Sequence line 2:</strong> Long sequences simply wrap to the next line until the next &gt; header begins a new entry.">DEAPRMPEAAPPVAPAPAAPTPAAPAPAPSWPLSSSVPSQKTYQGSYGFRLGFLHSGTAK</span>`
+      },
+      fastq: {
+        defaultNote: "<strong>FASTQ (.fastq / .fq):</strong> Used for raw DNA sequencing machine reads — always exactly <strong>4 lines per read</strong>! Click any line above.",
+        html: `<span class="tok t-amber sel" data-note="<strong>Line 1 (@Read ID):</strong> Unique identifier from the sequencing machine, lane, and tile coordinates.">@SEQ_ID_00123:LANE1:TILE4:1024</span>
+<span class="tok t-mint" data-note="<strong>Line 2 (DNA Read):</strong> The raw DNA letters the sequencer read (N = couldn't tell).">ATGGTGCTGACTCCTGAAGAATAA</span>
+<span class="tok t-muted" data-note="<strong>Line 3 (+):</strong> Simple separator line between sequence and quality scores.">+</span>
+<span class="tok t-sky" data-note="<strong>Line 4 (Phred Quality):</strong> One ASCII symbol per letter! 'I' = Q40 (99.99% sure), '?' = Q30 (99.9% sure), '#' = Q2 (low confidence!).">IIIIIIIII????IIIIII###II</span>`
+      },
+      vcf: {
+        defaultNote: "<strong>VCF (.vcf):</strong> Lists differences (variants) between a sample and the reference human genome. Click any column below!",
+        html: `<span class="t-muted">#CHROM  POS      ID          REF  ALT  QUAL  FILTER  INFO</span>
+<span class="tok t-sky sel" data-note="<strong>CHROM (chr11):</strong> Which chromosome the variant lives on.">chr11</span>   <span class="tok t-amber" data-note="<strong>POS (5227002):</strong> 1-based position on that chromosome (always check genome build, e.g. hg38!).">5227002</span>  <span class="tok t-muted" data-note="<strong>ID (rs334):</strong> Optional dbSNP reference ID (rs334 is the famous Sickle Cell variant!).">rs334</span>       <span class="tok t-mint" data-note="<strong>REF (T):</strong> Reference genome letter on the forward strand.">T</span>    <span class="tok t-rose" data-note="<strong>ALT (A):</strong> Alternate (mutated) letter found in this sample.">A</span>    <span class="tok t-sky" data-note="<strong>QUAL (99):</strong> Phred-scaled confidence that a real variant is present (higher = better).">99</span>    <span class="tok t-mint" data-note="<strong>FILTER (PASS):</strong> Passed all sequencing quality checks.">PASS</span>    <span class="tok t-amber" data-note="<strong>INFO:</strong> Extra key=value notes (gene name, allele depth, frequency, ClinVar tags).">GENE=HBB;AF=0.002</span>`
+      },
+      pdb: {
+        defaultNote: "<strong>PDB (.pdb):</strong> Stores exact 3D atomic coordinates — used for both X-ray crystals and AlphaFold predictions! Click any field.",
+        html: `<span class="tok t-amber sel" data-note="<strong>Record (ATOM):</strong> Marks an atom in a protein chain (HETATM is used for ligands/ions/water like NAD+).">ATOM</span>   <span class="t-muted">1921</span>  <span class="tok t-sky" data-note="<strong>Atom Name (CA):</strong> Alpha-carbon (Cα) — the central backbone atom of each amino acid.">CA</span>  <span class="tok t-mint" data-note="<strong>Residue (GLU):</strong> 3-letter amino acid name at this position.">GLU</span> <span class="tok t-sky" data-note="<strong>Chain (A):</strong> Which protein chain this atom belongs to in a multi-chain complex.">A</span> <span class="tok t-amber" data-note="<strong>Residue # (260):</strong> Position index in the PDB file (always check for numbering offsets vs. UniProt!).">260</span>      <span class="tok t-mint" data-note="<strong>X, Y, Z Coordinates:</strong> Exact 3D position measured in Ångströms (1 Å = 0.1 nm)!">14.210  -8.442  22.105</span>  <span class="t-muted">1.00</span>  <span class="tok t-rose" data-note="<strong>B-factor / pLDDT (94.50):</strong> In crystal PDBs, flexibility (lower=stiffer). In AlphaFold PDBs, confidence score (higher=better, max 100)!">94.50</span>`
+      }
+    };
+
+    const fileView = document.getElementById("fileView");
+    const fmtExplain = document.getElementById("fmtExplain");
+    let activeFmt = "fasta";
+
+    function renderFmt() {
+      const f = formats[activeFmt];
+      document.querySelectorAll(".ftab").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-fmt") === activeFmt);
+      });
+      fileView.innerHTML = f.html;
+      fmtExplain.innerHTML = f.defaultNote;
+      fileView.querySelectorAll(".tok").forEach((t) => {
+        t.onclick = () => {
+          fileView.querySelectorAll(".tok").forEach((x) => x.classList.remove("sel"));
+          t.classList.add("sel");
+          fmtExplain.innerHTML = t.getAttribute("data-note");
+        };
+      });
+    }
+
+    document.querySelectorAll(".ftab").forEach((b) => {
+      b.onclick = () => { activeFmt = b.getAttribute("data-fmt"); renderFmt(); };
+    });
+    renderFmt();
+  </script>
+</body>
+</html>
