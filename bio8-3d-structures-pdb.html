@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bioinformatics From Scratch — Lesson 8: 3D Structures, PDB &amp; AlphaFold</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.80);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --sky: #7dd3fc;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.17), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 50px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--border);
+      color: var(--mint);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.07rem;
+      color: var(--muted);
+      max-width: 64ch;
+      margin-bottom: 34px;
+    }
+
+    .section {
+      margin: 44px 0;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .section.visible { opacity: 1; transform: translateY(0); }
+
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    .svg-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mini:hover { transform: translateY(-3px); border-color: var(--amber); }
+    .mini .k {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.75rem;
+      color: var(--amber);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .mini h3 { font-size: 1.05rem; margin-bottom: 6px; }
+    .mini p { font-size: 0.89rem; color: var(--muted); }
+    .mini code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--mint);
+      font-size: 0.85em;
+    }
+
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .res-node { cursor: pointer; transition: transform 0.14s ease; transform-box: fill-box; transform-origin: center; }
+    .res-node:hover { transform: scale(1.18); }
+
+    .plddt-bar {
+      display: flex;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 14px 0 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .plddt-seg { padding: 8px 4px; flex: 1; color: #041510; }
+
+    .detail-box {
+      padding: 18px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(110, 231, 183, 0.18);
+    }
+    .stat-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .stat {
+      background: rgba(11, 24, 20, 0.8);
+      border: 1px solid rgba(110, 231, 183, 0.14);
+      border-radius: 11px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat .label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .stat .val { font-family: ui-monospace, Menlo, monospace; font-size: 1.1rem; font-weight: 800; color: var(--amber); margin-top: 2px; }
+
+    .slider-row { margin: 12px 0; }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .slider-row label strong { color: var(--amber); font-family: ui-monospace, Menlo, monospace; }
+    input[type="range"] { width: 100%; accent-color: var(--emerald); cursor: pointer; }
+
+    .status-box {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.10);
+      color: var(--mint);
+    }
+    .status-box.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(252, 211, 77, 0.34);
+      color: var(--amber);
+    }
+
+    .journey {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .j-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--mint);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .j-pill:hover { border-color: var(--amber); color: var(--amber); }
+
+    .quote {
+      border-left: 3px solid var(--amber);
+      padding: 14px 20px;
+      background: rgba(245, 158, 11, 0.08);
+      border-radius: 0 14px 14px 0;
+      margin-top: 16px;
+      font-size: 0.92rem;
+    }
+
+    .nav-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 44px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(120deg, var(--emerald), var(--amber));
+      color: #051310;
+      border: none;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 740px) {
+      .grid-3, .grid-2, .split-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="bio7-bio-databases.html">← Bio 7</a>
+      <a href="blog.html#bioinformatics">Bioinformatics</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Bioinformatics From Scratch • Lesson 8 • Finale</div>
+    <h1>Seeing in 3D: <span class="grad">PDB, Packing &amp; AlphaFold</span></h1>
+    <p class="lead">
+      A protein's true story lives in <strong>3D atomic coordinates (Ångströms)</strong>. Here's how to read experimental crystal structures, interpret <strong>AlphaFold pLDDT confidence</strong>, measure <strong>packing density &amp; salt bridges</strong>, and avoid classic numbering bugs.
+    </p>
+
+    <!-- Section 1: Where 3D Structures Come From -->
+    <section class="section">
+      <h2>1. Where Do 3D Protein Structures Come From?</h2>
+      <div class="grid-3">
+        <div class="mini">
+          <div class="k">X-RAY CRYSTALLOGRAPHY</div>
+          <h3>Experimental Gold Standard</h3>
+          <p>Grows protein crystals and bounces X-rays off them to map exact atoms (e.g. <code>SIRT6</code> PDB <code>3ZG6</code>).</p>
+        </div>
+        <div class="mini">
+          <div class="k">CRYO-EM</div>
+          <h3>Flash-Frozen Giants</h3>
+          <p>Freezes huge protein complexes in thin ice and photographs them with electrons — great for giant machines!</p>
+        </div>
+        <div class="mini">
+          <div class="k">ALPHAFOLD</div>
+          <h3>Predicted Structures</h3>
+          <p>AI-predicted 3D models covering 200M+ proteins — includes a per-residue confidence score (<strong>pLDDT</strong>) from 0 to 100.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive pLDDT & Packing Explorer -->
+    <section class="section">
+      <h2>2. Interactive pLDDT Confidence &amp; Packing Explorer</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Click any of the <strong>4 highlighted spots</strong> on the protein below to compare its <strong>AlphaFold pLDDT confidence</strong> and <strong>packing density</strong> (how many neighbor atoms sit within <code>8 Å</code>):
+        </p>
+
+        <div class="split-2">
+          <div class="svg-box">
+            <svg viewBox="0 0 360 230" width="100%" aria-label="Interactive 3D protein showing core helix, salt bridge, binding loop, and disordered tail">
+              <!-- Outer floppy disordered tail -->
+              <path d="M250,148 C295,152 312,92 332,102 C346,110 330,180 296,192" fill="none" stroke="#fb7185" stroke-width="5" stroke-dasharray="6 4" stroke-linecap="round"/>
+              <!-- Protein globular fold -->
+              <circle cx="152" cy="118" r="82" fill="rgba(16,185,129,0.12)" stroke="#6ee7b7" stroke-width="2.2"/>
+              <path d="M98,118 C114,68 134,166 152,118 C170,68 188,166 206,118" fill="none" stroke="#10b981" stroke-width="7" stroke-linecap="round"/>
+              <!-- Binding loop -->
+              <path d="M204,76 C236,34 268,66 232,108" fill="none" stroke="#fcd34d" stroke-width="5" stroke-linecap="round"/>
+
+              <!-- Clickable spots -->
+              <circle class="res-node" data-r="core" cx="152" cy="118" r="13" fill="#6ee7b7" stroke="#040807" stroke-width="2.5"/>
+              <text x="152" y="148" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="700">Core Helix</text>
+
+              <circle class="res-node" data-r="salt" cx="112" cy="96" r="12" fill="#7dd3fc" stroke="#040807" stroke-width="2.5"/>
+              <text x="108" y="76" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="700">Salt Bridge</text>
+
+              <circle class="res-node" data-r="loop" cx="242" cy="64" r="12" fill="#fcd34d" stroke="#040807" stroke-width="2.5"/>
+              <text x="242" y="42" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-weight="700">Binding Loop</text>
+
+              <circle class="res-node" data-r="tail" cx="322" cy="146" r="12" fill="#fb7185" stroke="#040807" stroke-width="2.5"/>
+              <text x="298" y="212" text-anchor="middle" fill="#fda4af" font-size="9.5" font-weight="700">Disordered Tail</text>
+            </svg>
+          </div>
+
+          <div class="detail-box" id="resDetail"></div>
+        </div>
+
+        <div class="plddt-bar">
+          <div class="plddt-seg" style="background:#fb7185;">&lt;50 Disordered</div>
+          <div class="plddt-seg" style="background:#fcd34d;">50–70 Low</div>
+          <div class="plddt-seg" style="background:#7dd3fc;">70–90 Confident</div>
+          <div class="plddt-seg" style="background:#6ee7b7;">&gt;90 Very High</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive Ångström Salt-Bridge Ruler -->
+    <section class="section">
+      <h2>3. Interactive Distance Ruler (Ångströms &amp; Salt Bridges)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:10px;">
+          In PDB files, every distance is measured in <strong>Ångströms (1 Å = 0.1 nm)</strong>. Slide the distance between a negative <strong><code>Glu⁻</code></strong> and positive <strong><code>Arg⁺</code></strong> side chain (like the real <strong><code>Glu260↔Arg264 = 2.70 Å</code></strong> bridge in <code>SIRT6</code>!):
+        </p>
+
+        <div class="slider-row">
+          <label><span>Distance Between <code>Glu⁻</code> and <code>Arg⁺</code></span><strong id="distVal">2.70 Å</strong></label>
+          <input type="range" id="distSlider" min="2.0" max="8.0" step="0.1" value="2.7" />
+        </div>
+
+        <div class="svg-box" style="margin-bottom:12px;">
+          <svg id="rulerSvg" viewBox="0 0 600 92" width="100%" aria-label="Distance ruler between Glu negative and Arg positive residues">
+            <line id="bridgeLine" x1="200" y1="46" x2="360" y2="46" stroke="#fcd34d" stroke-width="3" stroke-dasharray="5 4"/>
+            <circle id="gluDot" cx="200" cy="46" r="24" fill="rgba(251,113,133,0.22)" stroke="#fb7185" stroke-width="2"/>
+            <text id="gluTxt" x="200" y="50" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="700">Glu⁻</text>
+
+            <circle id="argDot" cx="360" cy="46" r="24" fill="rgba(125,211,252,0.22)" stroke="#7dd3fc" stroke-width="2"/>
+            <text id="argTxt" x="360" y="50" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700">Arg⁺</text>
+            <text id="midDist" x="280" y="34" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">2.70 Å</text>
+          </svg>
+        </div>
+
+        <div class="status-box" id="distStatus"></div>
+
+        <div class="quote">
+          <strong>Numbering Offset Watchout!</strong> Always check experimental PDB residue numbers against UniProt — for example, in <code>SIRT6</code> crystal <code>3ZG6</code>, the PDB sequence is shifted by <strong><code>−2</code></strong> relative to canonical UniProt numbering!
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Track Complete -->
+    <section class="section">
+      <div class="card" style="text-align:center;">
+        <h2 style="margin-bottom:8px;">You Completed Bioinformatics From Scratch!</h2>
+        <p style="color:var(--muted); max-width:60ch; margin:0 auto;">
+          From cells &amp; <code>A/T/C/G</code> → DNA/RNA/Uracil &amp; codons → 3D protein folding → mutations &amp; diseases → evolution &amp; <code>SIRT6</code> → file formats → public databases → 3D structures &amp; AlphaFold!
+        </p>
+        <div class="journey">
+          <a class="j-pill" href="bio1-cells-dna.html">1. Cells &amp; DNA</a>
+          <a class="j-pill" href="bio2-central-dogma.html">2. Central Dogma</a>
+          <a class="j-pill" href="bio3-proteins-3d.html">3. 3D Folding</a>
+          <a class="j-pill" href="bio4-mutations-variants.html">4. Mutations</a>
+          <a class="j-pill" href="bio5-evolution-alignment.html">5. Evolution</a>
+          <a class="j-pill" href="bio6-file-formats.html">6. Files</a>
+          <a class="j-pill" href="bio7-bio-databases.html">7. Databases</a>
+          <a class="j-pill" href="bio8-3d-structures-pdb.html" style="border-color:var(--amber); color:var(--amber);">8. 3D &amp; AlphaFold</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="nav-bottom">
+      <a class="btn" href="bio7-bio-databases.html">← Bio 7: Databases</a>
+      <a class="btn primary" href="blog.html">Back to All Tracks →</a>
+    </div>
+
+    <footer>
+      Bioinformatics From Scratch • Lesson 8 • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add("visible"); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll(".section").forEach((s) => io.observe(s));
+
+    // ---- Section 2: pLDDT & Packing Explorer ----
+    const resData = {
+      core: {
+        title: "Buried Core α-Helix",
+        plddt: "96",
+        pack: "18 neighbors",
+        desc: "Rock-solid, tightly packed interior. AlphaFold is extremely confident here — mutations inside this pocket often destabilize the whole fold."
+      },
+      salt: {
+        title: "Salt Bridge (e.g. Glu260↔Arg264)",
+        plddt: "92",
+        pack: "14 neighbors",
+        desc: "Real example in SIRT6 (PDB 3ZG6): a 2.70 Å ionic bond snapping two helices together. Breaking a salt bridge can weaken enzyme stability!"
+      },
+      loop: {
+        title: "Surface Binding Loop",
+        plddt: "78",
+        pack: "9 neighbors",
+        desc: "Exposed to water with moderate flexibility. Often tolerates mild swaps — UNLESS it's a binding interface or catalytic pocket!"
+      },
+      tail: {
+        title: "Disordered Floppy Tail",
+        plddt: "38",
+        pack: "3 neighbors",
+        desc: "No fixed 3D shape in real life! AlphaFold marks it red/low pLDDT honestly because it constantly wiggles in solution."
+      }
+    };
+
+    const resDetail = document.getElementById("resDetail");
+    function renderRes(key) {
+      const r = resData[key];
+      resDetail.innerHTML = `
+        <h3 style="font-size:1.1rem; color:#fff; margin-bottom:4px;">${r.title}</h3>
+        <div class="stat-row">
+          <div class="stat"><div class="label">pLDDT Confidence</div><div class="val">${r.plddt} / 100</div></div>
+          <div class="stat"><div class="label">Packing (≤ 8 Å)</div><div class="val" style="color:var(--mint);">${r.pack}</div></div>
+        </div>
+        <p style="font-size:0.89rem; color:var(--muted); margin:0;">${r.desc}</p>
+      `;
+    }
+    document.querySelectorAll(".res-node").forEach((n) => {
+      n.onclick = () => renderRes(n.getAttribute("data-r"));
+    });
+    renderRes("core");
+
+    // ---- Section 3: Distance Ruler ----
+    const distSlider = document.getElementById("distSlider");
+    const distVal = document.getElementById("distVal");
+    const distStatus = document.getElementById("distStatus");
+    const gluDot = document.getElementById("gluDot");
+    const gluTxt = document.getElementById("gluTxt");
+    const argDot = document.getElementById("argDot");
+    const argTxt = document.getElementById("argTxt");
+    const bridgeLine = document.getElementById("bridgeLine");
+    const midDist = document.getElementById("midDist");
+
+    function renderDist() {
+      const d = parseFloat(distSlider.value);
+      distVal.textContent = d.toFixed(2) + " Å";
+      midDist.textContent = d.toFixed(2) + " Å";
+      const gap = 58 + (d - 2.0) * 58;
+      const x1 = 300 - gap / 2;
+      const x2 = 300 + gap / 2;
+
+      gluDot.setAttribute("cx", x1.toFixed(1));
+      gluTxt.setAttribute("x", x1.toFixed(1));
+      argDot.setAttribute("cx", x2.toFixed(1));
+      argTxt.setAttribute("x", x2.toFixed(1));
+      bridgeLine.setAttribute("x1", x1.toFixed(1));
+      bridgeLine.setAttribute("x2", x2.toFixed(1));
+
+      if (d <= 3.5) {
+        bridgeLine.setAttribute("stroke", "#fcd34d");
+        bridgeLine.setAttribute("opacity", "1");
+        distStatus.className = "status-box";
+        distStatus.textContent = `${d.toFixed(2)} Å — Strong salt bridge! Opposite charges snap together tightly (like SIRT6 Glu260↔Arg264 at 2.70 Å).`;
+      } else if (d <= 5.0) {
+        bridgeLine.setAttribute("stroke", "#7dd3fc");
+        bridgeLine.setAttribute("opacity", "0.75");
+        distStatus.className = "status-box warn";
+        distStatus.textContent = `${d.toFixed(2)} Å — Weak electrostatic contact (longer-range attraction, easily broken by water).`;
+      } else {
+        bridgeLine.setAttribute("stroke", "#64748b");
+        bridgeLine.setAttribute("opacity", "0.3");
+        distStatus.className = "status-box warn";
+        distStatus.textContent = `${d.toFixed(2)} Å — Too far apart for a direct salt bridge or hydrogen bond.`;
+      }
+    }
+    distSlider.addEventListener("input", renderDist);
+    renderDist();
+  </script>
+</body>
+</html>
