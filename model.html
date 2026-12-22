@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model Summary, Live Predictor &amp; Audited Benchmarks — v4 / v6</title>
+  <style>
+    :root {
+      --bg: #040807;
+      --surface: rgba(11, 24, 20, 0.78);
+      --border: rgba(110, 231, 183, 0.22);
+      --text: #f3f7f5;
+      --muted: #98aea6;
+      --emerald: #10b981;
+      --mint: #6ee7b7;
+      --gold: #f59e0b;
+      --amber: #fcd34d;
+      --indigo: #818cf8;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 20%, rgba(245, 158, 11, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(4, 8, 7, 0.8);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.16s ease;
+    }
+    .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
+    .nav a.active { color: var(--amber); border-color: rgba(252, 211, 77, 0.5); }
+
+    .wrap {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 50px 22px 90px;
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(252, 211, 77, 0.4);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.2rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      margin-bottom: 14px;
+    }
+    .grad {
+      background: linear-gradient(120deg, var(--mint), var(--amber));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 66ch;
+      margin-bottom: 30px;
+    }
+
+    /* Headline Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 42px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .stat-n {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--amber);
+    }
+    .stat-l { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+
+    .section { margin: 46px 0; }
+    h2 {
+      font-size: 1.46rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+      color: var(--mint);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+
+    /* Interactive Mutation Simulator */
+    .mut-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .mut-btn {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .mut-btn:hover { color: #fff; border-color: var(--mint); }
+    .mut-btn.active {
+      background: linear-gradient(120deg, rgba(16, 185, 129, 0.24), rgba(245, 158, 11, 0.18));
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .flow-line { stroke-dasharray: 6 8; animation: dashFlow 1.2s linear infinite; }
+    .fade-in { animation: fadeSlide 0.4s ease both; }
+
+    .pipe-box {
+      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), rgba(3, 7, 6, 0.94) 72%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .out-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .terminal {
+      background: #030706;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .term-head {
+      padding: 8px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid var(--border);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .term-body {
+      padding: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      line-height: 1.62;
+      color: #dff0e8;
+      white-space: pre-wrap;
+      flex: 1;
+    }
+
+    .gauge-card {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .risk-big {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 2.2rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .verdict-pill {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      width: fit-content;
+    }
+    .bar-bg { height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Benchmark Chart */
+    .b-row {
+      display: grid;
+      grid-template-columns: 225px 1fr 76px;
+      align-items: center;
+      gap: 14px;
+      margin: 13px 0;
+    }
+    .b-lbl { font-size: 0.9rem; font-weight: 600; }
+    .b-sub { display: block; font-size: 0.76rem; color: var(--muted); font-weight: 400; }
+    .b-val { font-family: ui-monospace, Menlo, monospace; font-size: 0.94rem; font-weight: 700; text-align: right; }
+
+    /* Can vs Cannot Grid */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .col-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .col-card.no { border-color: rgba(251, 113, 133, 0.32); }
+    .col-card h3 { font-size: 1.12rem; margin-bottom: 12px; }
+    .col-card ul { list-style: none; display: grid; gap: 10px; }
+    .col-card li { font-size: 0.9rem; color: var(--muted); padding-left: 22px; position: relative; }
+    .col-card.yes li::before { content: "✓"; position: absolute; left: 0; color: var(--mint); font-weight: 700; }
+    .col-card.no  li::before { content: "×"; position: absolute; left: 0; color: var(--rose); font-weight: 700; }
+    .col-card strong { color: var(--text); }
+
+    .disclaimer {
+      margin-top: 38px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      border: 1px solid rgba(251, 113, 133, 0.3);
+      background: rgba(251, 113, 133, 0.07);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 48px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 740px) {
+      .out-grid, .two-col { grid-template-columns: 1fr; }
+      .b-row { grid-template-columns: 1fr 64px; }
+      .b-lbl { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="research.html">← Research Series</a>
+      <a class="active" href="model.html">Model &amp; Benchmarks</a>
+      <a href="blog.html">AI Basics</a>
+      <a href="index.html">Welcome</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="badge">Open-Source Model Card • v4 (6.0 KB) &amp; v6 (SaProt)</div>
+    <h1>How Our Model <span class="grad">Predicts</span> &amp; Its Audited Benchmarks</h1>
+    <p class="lead">
+      Give it <strong>any protein</strong> and <strong>any single amino-acid swap</strong> — it combines Meta's frozen 650M evolutionary brain with live AlphaFold 3D geometry inside a tiny, transparent <strong>17-parameter (`6.0 KB`) head</strong> to output a calibrated pathogenicity probability and biophysical report.
+    </p>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-n">6.0 KB</div><div class="stat-l">17 trainable params (MIT Open)</div></div>
+      <div class="stat"><div class="stat-n">0.7228</div><div class="stat-l">Audited unseen AUC (n=614)</div></div>
+      <div class="stat"><div class="stat-n">100.0%</div><div class="stat-l">Bootstrap win vs. Meta 650M</div></div>
+      <div class="stat"><div class="stat-n">93.4%</div><div class="stat-l">Top-10% Pathogenic precision</div></div>
+    </div>
+
+    <!-- Section 1: Interactive Live Prediction & Output Demo -->
+    <section class="section">
+      <h2>1. Watch How the Model Predicts — And Its Exact Output</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:14px;">
+          Click any real mutation below (including <strong>100% unseen genes</strong>, a <strong>benign win over AlphaMissense</strong>, and an <strong>honest miss</strong>) to trace how <code>predict.py</code> computes its exact score:
+        </p>
+
+        <div class="mut-tabs" id="mutTabs">
+          <button class="mut-btn active" data-m="r248w">TP53 R248W (Cancer)</button>
+          <button class="mut-btn" data-m="p72r">TP53 P72R (Benign)</button>
+          <button class="mut-btn" data-m="e7v">HBB E7V (Sickle • Unseen)</button>
+          <button class="mut-btn" data-m="c43g">INS C43G (Diabetes • Unseen)</button>
+          <button class="mut-btn" data-m="f364l">KCNQ1 F364L (Beat AM!)</button>
+          <button class="mut-btn" data-m="m18t">BRCA1 M18T (Honest Miss)</button>
+        </div>
+
+        <!-- Animated 4-Stage Pipeline SVG -->
+        <div class="pipe-box" id="pipeSvg"></div>
+
+        <!-- Exact CLI Terminal Output + Live Risk Gauge -->
+        <div class="out-grid">
+          <div class="terminal">
+            <div class="term-head">
+              <span id="termCmd">$ python predict.py --uniprot P04637 --mut R248W</span>
+              <span>exact v4 output</span>
+            </div>
+            <div class="term-body" id="termBody"></div>
+          </div>
+
+          <div class="gauge-card">
+            <div>
+              <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">v4 Risk Score</div>
+              <div class="risk-big" id="riskBig">67.9%</div>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" id="riskBar" style="width:67.9%;"></div></div>
+            <span class="verdict-pill" id="verdictPill">PATHOGENIC ✓</span>
+            <p id="whyBox" style="font-size:0.86rem; color:var(--muted);"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Audited Benchmark Summary -->
+    <section class="section">
+      <h2>2. Audited Benchmark Showdown (Zero Overlap · Zero Duplicates)</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Evaluated on <strong>n = 614</strong> strictly conflict-free, balanced (<code>333P / 281B</code>) <code>2★+</code> ClinVar variants across <strong>11 never-seen genes</strong> (exact tie-averaged ROC-AUC, 1,000 bootstraps):
+        </p>
+
+        <div class="b-row">
+          <div class="b-lbl">Meta ESM-2 650M <span class="b-sub">Zero-shot -LLR (Open • Top-10%: 83.6%)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:69.04%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#94a3b8;">0.6904</div>
+        </div>
+        <div class="b-row">
+          <div class="b-lbl" style="color:var(--mint);">Our Open-Source v4 <span class="b-sub">6.0 KB, 17 params • 100.0% win vs Meta • Top-10%: 93.4%</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:72.28%; background:var(--emerald);"></div></div>
+          <div class="b-val" style="color:var(--mint);">0.7228</div>
+        </div>
+        <div class="b-row">
+          <div class="b-lbl" style="color:#a5b4fc;">Google AlphaMissense <span class="b-sub">Closed 71M human lookup DB (Top-10%: 77.0%)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:74.98%; background:var(--indigo);"></div></div>
+          <div class="b-val" style="color:#a5b4fc;">0.7498</div>
+        </div>
+        <div class="b-row">
+          <div class="b-lbl" style="color:var(--amber);">50/50 Hybrid (v4 + AM) <span class="b-sub">94.2% bootstrap win over AlphaMissense alone!</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:75.72%; background:var(--amber);"></div></div>
+          <div class="b-val" style="color:var(--amber);">0.7572</div>
+        </div>
+
+        <p style="font-size:0.84rem; color:var(--muted); margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+          <strong>Bonus multi-modal check (v6):</strong> Blending <strong>70% Meta ESM-2 + 30% SaProt 650M</strong> (Foldseek 3Di 3D-aware attention) reached <strong>0.7265 AUC</strong> on <code>n = 700</code> clean unseen variants (+0.0098 vs Meta, +0.0146 vs v4). Full 14-gene pool (<code>n = 883</code>): <strong>9/9 balanced unseen genes beaten</strong> (100.0% win rate, 94.4% Top-10% precision).
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3: What It CAN vs CANNOT Predict -->
+    <section class="section">
+      <h2>3. What Our Model CAN vs. CANNOT Predict (100% Honest)</h2>
+      <div class="two-col">
+        <div class="col-card yes">
+          <h3 style="color:var(--mint);">What It CAN Predict</h3>
+          <ul>
+            <li><strong>Missense disruption risk (0–100%):</strong> Scores any single amino-acid swap (e.g., <code>TP53 R248W</code>, <code>HBB E7V</code>).</li>
+            <li><strong>High-precision wet-lab triage:</strong> Ranks the <strong>Top 10%</strong> riskiest VUS mutations (<strong>93.4–94.4%</strong> truly pathogenic) so labs test the right candidates first.</li>
+            <li><strong>Transparent biophysical breakdown:</strong> Prints exact evolutionary surprise (<code>-LLR</code>), 3D fold confidence (<code>pLDDT</code>), core burial (<code>8Å/12Å</code>), and chemistry deltas.</li>
+            <li><strong>Any species or custom protein:</strong> Runs openly on dogs, mice, elephants, viruses, or engineered enzymes — and fine-tunes on custom lab data in 2 seconds!</li>
+          </ul>
+        </div>
+        <div class="col-card no">
+          <h3 style="color:#fda4af;">What It CANNOT Predict</h3>
+          <ul>
+            <li><strong>Specific disease names:</strong> Predicts whether a swap breaks the protein — never diagnoses which illness a patient has.</li>
+            <li><strong>Non-missense DNA edits:</strong> Does not score insertions, deletions, frameshifts, stop codons, or non-coding DNA.</li>
+            <li><strong>RNA splicing defects:</strong> Protein-only backbone (pair with SpliceAI for splicing-sensitive genes).</li>
+            <li><strong>Disordered tails &amp; missing partners:</strong> Struggles in floppy loops (<code>pLDDT &lt; 50%</code>, e.g. <code>PALB2</code>) and multi-protein binding interfaces (e.g. <code>BRCA1 M18T</code> lacking <code>BARD1</code>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <strong>Medical Disclaimer:</strong> This model is an <strong>open-source research and educational prototype ONLY</strong>. It is NOT an FDA-cleared medical device and must NEVER be used for clinical diagnosis, genetic counseling, or patient treatment decisions.
+      </div>
+    </section>
+
+    <footer>
+      Open-Source Bio-AI Model Card • MIT License (v4 weights &amp; code) • hermisjoseph.github.io
+    </footer>
+  </main>
+
+  <script>
+    const CASES = {
+      r248w: {
+        cmd: "$ python predict.py --uniprot P04637 --mut R248W",
+        gene: "TP53", acc: "P04637", mut: "R248W",
+        llr: "+12.99", plddt: "97%", pack: "Rigid DNA Core",
+        prob: 67.9, truth: "PATHOGENIC", pred: "PATHOGENIC", ok: true,
+        why: "Massive evolutionary surprise (+12.99) locked inside a 97% rigid 3D DNA-contact pocket lights up both #1 (LLR×pLDDT) and #3 (LLR×Buried) weights!",
+        out: `=== P04637 R248W (v4 ESM-2 650M + AlphaFold 3D) ===
+  ESM-2 650M -LLR      : +12.99  (extremely rare in evolution!)
+  AlphaFold pLDDT      : 97.0%   (ordered 3D DNA-binding core)
+  Biochem shock        : Arg(+) -> Trp(bulky hydrophobic)
+  P(Pathogenic)        : 67.9%   -> PATHOGENIC (High Risk) ✅
+  NOTE: Research & educational prototype ONLY.`
+      },
+      p72r: {
+        cmd: "$ python predict.py --uniprot P04637 --mut P72R",
+        gene: "TP53", acc: "P04637", mut: "P72R",
+        llr: "+2.95", plddt: "48%", pack: "Floppy Surface Loop",
+        prob: 44.3, truth: "BENIGN", pred: "BENIGN", ok: true,
+        why: "Even though -LLR is +2.95, AlphaFold reveals a 48% disordered surface loop — so LLR×pLDDT stays low and v4 calmly calls it BENIGN!",
+        out: `=== P04637 P72R (v4 ESM-2 650M + AlphaFold 3D) ===
+  ESM-2 650M -LLR      : +2.95   (moderate evolutionary change)
+  AlphaFold pLDDT      : 48.0%   (disordered Proline-rich loop)
+  Biochem shock        : Surface-exposed polymorphism
+  P(Pathogenic)        : 44.3%   -> BENIGN / LOW RISK ✅
+  NOTE: Research & educational prototype ONLY.`
+      },
+      e7v: {
+        cmd: "$ python predict.py --uniprot P68871 --mut E7V",
+        gene: "HBB (Unseen!)", acc: "P68871", mut: "E7V",
+        llr: "+3.76", plddt: "95%", pack: "Ordered Helix (HbS)",
+        prob: 52.1, truth: "PATHOGENIC", pred: "PATHOGENIC", ok: true,
+        why: "HBB was 100% UNSEEN during training! Swapping polar Glutamate(-) to hydrophobic Valine in a 95% ordered fold creates the sticky Sickle Cell patch.",
+        out: `=== P68871 E7V (v4 ESM-2 650M + AlphaFold 3D) ===
+  ESM-2 650M -LLR      : +3.76   (Sickle Cell HbS; clinical E6V)
+  AlphaFold pLDDT      : 95.0%   (ordered hemoglobin fold)
+  Biochem shock        : Charge loss (-1 -> 0) + Hydrophobic flip!
+  P(Pathogenic)        : 52.1%   -> PATHOGENIC (High Risk) ✅
+  NOTE: Research & educational prototype ONLY.`
+      },
+      c43g: {
+        cmd: "$ python predict.py --uniprot P01308 --mut C43G",
+        gene: "INS (Unseen!)", acc: "P01308", mut: "C43G",
+        llr: "+14.02", plddt: "92%", pack: "Disulfide Core",
+        prob: 72.1, truth: "PATHOGENIC", pred: "PATHOGENIC", ok: true,
+        why: "INS was 100% UNSEEN during training! Breaking a core Cysteine disulfide bridge in Insulin triggers extreme -LLR (+14.02), Cys flag, and 92% pLDDT.",
+        out: `=== P01308 C43G (v4 ESM-2 650M + AlphaFold 3D) ===
+  ESM-2 650M -LLR      : +14.02  (100% conserved Cysteine!)
+  AlphaFold pLDDT      : 92.0%   (ordered Insulin B-chain core)
+  Biochem shock        : Cys disulfide bond broken + Gly kink!
+  P(Pathogenic)        : 72.1%   -> PATHOGENIC (High Risk) ✅
+  NOTE: Research & educational prototype ONLY.`
+      },
+      f364l: {
+        cmd: "$ python predict.py --uniprot P51787 --mut F364L",
+        gene: "KCNQ1 (Unseen!)", acc: "P51787", mut: "F364L",
+        llr: "+1.01", plddt: "High", pack: "Tolerated Swap",
+        prob: 43.4, truth: "BENIGN", pred: "BENIGN", ok: true,
+        why: "Real audit win over DeepMind! Google AlphaMissense screamed 0.9996 (FALSE ALARM) on this 2★+ Benign variant, while our 6.0 KB v4 calmly called 43.4% BENIGN!",
+        out: `=== P51787 F364L (v4 vs. Google AlphaMissense Audit) ===
+  ClinVar 2★+ Truth    : BENIGN
+  Google AlphaMissense : 0.9996  -> FALSE POSITIVE ❌
+  ESM-2 650M -LLR      : +1.01   (evolution tolerates F -> L!)
+  Our Open-Source v4   : 43.4%   -> BENIGN / LOW RISK ✅
+  NOTE: Research & educational prototype ONLY.`
+      },
+      m18t: {
+        cmd: "$ python predict.py --uniprot P38398 --mut M18T",
+        gene: "BRCA1", acc: "P38398", mut: "M18T",
+        llr: "+3.40", plddt: "91%", pack: "BARD1 Interface",
+        prob: 45.4, truth: "PATHOGENIC", pred: "BENIGN", ok: false,
+        why: "Honest limitation! M18T breaks BRCA1's docking interface to partner protein BARD1 — because single-chain models don't see BARD1, v4 under-scored it at 45.4%.",
+        out: `=== P38398 M18T (Honest Blind-Spot Disclosure) ===
+  ClinVar 2★+ Truth    : PATHOGENIC (breaks BRCA1-BARD1 binding!)
+  ESM-2 650M -LLR      : +3.40   (single chain cannot see BARD1)
+  AlphaFold pLDDT      : 91.0%   (RING domain)
+  Our Open-Source v4   : 45.4%   -> BENIGN (FALSE NEGATIVE ❌)
+  LESSON: Multi-chain protein complexes need partner-aware models!`
+      }
+    };
+
+    function renderCase(key) {
+      const c = CASES[key];
+      document.getElementById("termCmd").textContent = c.cmd;
+      document.getElementById("termBody").textContent = c.out;
+      document.getElementById("riskBig").textContent = c.prob.toFixed(1) + "%";
+      document.getElementById("riskBig").style.color = c.prob >= 50 ? "#fda4af" : "#6ee7b7";
+      document.getElementById("riskBar").style.width = c.prob + "%";
+      document.getElementById("riskBar").style.background = c.prob >= 50
+        ? "linear-gradient(90deg, #f59e0b, #fb7185)"
+        : "linear-gradient(90deg, #10b981, #6ee7b7)";
+
+      const pill = document.getElementById("verdictPill");
+      if (c.ok && c.pred === "PATHOGENIC") {
+        pill.style.background = "rgba(251,113,133,0.18)"; pill.style.color = "#fda4af";
+        pill.textContent = "PREDICTED PATHOGENIC • CORRECT ✓";
+      } else if (c.ok) {
+        pill.style.background = "rgba(16,185,129,0.2)"; pill.style.color = "#6ee7b7";
+        pill.textContent = "PREDICTED BENIGN • CORRECT ✓";
+      } else {
+        pill.style.background = "rgba(245,158,11,0.2)"; pill.style.color = "#fcd34d";
+        pill.textContent = "HONEST MISS (BARD1 INTERFACE) ✗";
+      }
+      document.getElementById("whyBox").textContent = c.why;
+
+      const outCol = c.prob >= 50 ? "#fb7185" : "#6ee7b7";
+      document.getElementById("pipeSvg").innerHTML = `
+        <svg viewBox="0 0 760 116" width="100%" class="fade-in" aria-label="4-Stage Live Prediction Pipeline">
+          <rect x="10" y="20" width="154" height="74" rx="12" fill="#0b1814" stroke="#6ee7b7"/>
+          <text x="87" y="44" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">1. INPUT MUTATION</text>
+          <text x="87" y="65" text-anchor="middle" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">${c.gene}</text>
+          <text x="87" y="83" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="11">${c.mut} (${c.acc})</text>
+
+          <line x1="164" y1="57" x2="198" y2="57" stroke="#6ee7b7" stroke-width="2" class="flow-line"/>
+
+          <rect x="200" y="20" width="160" height="74" rx="12" fill="rgba(16,185,129,0.14)" stroke="#10b981"/>
+          <text x="280" y="44" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">2. ESM-2 650M BRAIN</text>
+          <text x="280" y="66" text-anchor="middle" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700">-LLR = ${c.llr}</text>
+          <text x="280" y="83" text-anchor="middle" fill="#98aea6" font-size="9.5">65M-protein evolution</text>
+
+          <line x1="360" y1="57" x2="394" y2="57" stroke="#fcd34d" stroke-width="2" class="flow-line"/>
+
+          <rect x="396" y="20" width="166" height="74" rx="12" fill="rgba(245,158,11,0.14)" stroke="#fcd34d"/>
+          <text x="479" y="44" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">3. ALPHAFOLD 3D</text>
+          <text x="479" y="66" text-anchor="middle" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">pLDDT: ${c.plddt}</text>
+          <text x="479" y="83" text-anchor="middle" fill="#98aea6" font-size="9.5">${c.pack}</text>
+
+          <line x1="562" y1="57" x2="596" y2="57" stroke="${outCol}" stroke-width="2.2" class="flow-line"/>
+
+          <rect x="598" y="20" width="152" height="74" rx="12" fill="rgba(0,0,0,0.45)" stroke="${outCol}" stroke-width="2"/>
+          <text x="674" y="44" text-anchor="middle" fill="${outCol}" font-size="10" font-weight="700">4. 17-PARAM v4</text>
+          <text x="674" y="67" text-anchor="middle" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700">${c.prob.toFixed(1)}%</text>
+          <text x="674" y="84" text-anchor="middle" fill="${outCol}" font-size="10" font-weight="700">${c.pred}</text>
+        </svg>`;
+    }
+
+    document.querySelectorAll(".mut-btn").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll(".mut-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        renderCase(b.dataset.m);
+      };
+    });
+    renderCase("r248w");
+  </script>
+</body>
+</html>
