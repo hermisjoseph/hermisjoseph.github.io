@@ -302,6 +302,36 @@
       border-top: 1px solid var(--border);
     }
 
+    /* Swap Guide Table */
+    .cmp-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.30);
+      margin-top: 16px;
+    }
+    table.cmp {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      min-width: 520px;
+    }
+    table.cmp th, table.cmp td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(110, 231, 183, 0.12);
+      vertical-align: top;
+    }
+    table.cmp th {
+      color: var(--amber);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    table.cmp tr:last-child td { border-bottom: none; }
+    table.cmp td:first-child { font-weight: 700; color: var(--mint); white-space: nowrap; }
+
     @media (max-width: 740px) {
       .tabs-4 { grid-template-columns: 1fr 1fr; }
       .split-2, .grid-2 { grid-template-columns: 1fr; }
@@ -400,6 +430,57 @@
 
             <div class="status-box" id="mutStatus"></div>
           </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:18px;">
+          <div class="mini" style="background:rgba(0,0,0,0.28); border-color:rgba(252,211,77,0.30);">
+            <div class="k">THE BURIED CORE</div>
+            <h3>Foundation Pillars</h3>
+            <p>Dry, tightly packed like <strong>3D Tetris</strong> with almost zero empty space. Even one mismatched brick can push neighboring helices apart and unfold the whole protein.</p>
+          </div>
+          <div class="mini" style="background:rgba(0,0,0,0.28); border-color:rgba(110,231,183,0.30);">
+            <div class="k">THE SURFACE LOOP</div>
+            <h3>Outer Wall &amp; Open Water</h3>
+            <p>Plenty of wiggle room and already surrounded by water — so swapping one surface brick is much more often harmless.</p>
+          </div>
+        </div>
+
+        <div class="cmp-wrap">
+          <table class="cmp">
+            <thead>
+              <tr><th>Swap Type</th><th>Example</th><th>Inside Buried Core</th><th>On Surface Loop</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Similar Brick</td>
+                <td><code>Val → Ile</code></td>
+                <td>Usually fine (both oil-like &amp; similar size).</td>
+                <td>Very safe.</td>
+              </tr>
+              <tr>
+                <td>Oil → Charged</td>
+                <td><code>Leu → Glu</code></td>
+                <td><strong>Severe misfold:</strong> pulls water into a dry core.</td>
+                <td>Usually fine (water welcomes charge).</td>
+              </tr>
+              <tr>
+                <td>Tiny → Bulky</td>
+                <td><code>Ala → Trp</code></td>
+                <td><strong>Steric clash:</strong> too big for a tight pocket.</td>
+                <td>Mostly fine (open space outside).</td>
+              </tr>
+              <tr>
+                <td>Insert Proline</td>
+                <td><code>Ala → Pro</code></td>
+                <td><strong>Helix breaker:</strong> adds a stiff backbone kink.</td>
+                <td>Often tolerated (loops already bend).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="status-box warn" style="margin-top:14px;">
+          <strong>The One Big Exception:</strong> A surface mutation <em>can</em> still break everything if it sits right on an <strong>active site</strong> (where chemical reactions happen) or a <strong>binding interface</strong> (where two proteins shake hands). Even if the protein stays folded, breaking the handshake ruins its job!
         </div>
       </div>
     </section>
