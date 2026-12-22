@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #040807;
-      --surface: rgba(11, 24, 20, 0.78);
+      --surface: rgba(11, 24, 20, 0.80);
       --border: rgba(110, 231, 183, 0.22);
       --text: #f3f7f5;
       --muted: #98aea6;
@@ -45,7 +45,7 @@
     }
 
     .nav {
-      max-width: 880px;
+      max-width: 900px;
       margin: 0 auto;
       padding: 14px 22px;
       display: flex;
@@ -68,9 +68,9 @@
     .nav a:hover { color: #fff; border-color: var(--amber); transform: translateY(-1px); }
 
     .wrap {
-      max-width: 880px;
+      max-width: 900px;
       margin: 0 auto;
-      padding: 52px 22px 90px;
+      padding: 50px 22px 90px;
     }
 
     .badge {
@@ -84,14 +84,14 @@
       font-weight: 600;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     h1 {
       font-size: clamp(2rem, 5vw, 3.1rem);
       line-height: 1.1;
       letter-spacing: -0.035em;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .grad {
       background: linear-gradient(120deg, var(--mint), var(--amber));
@@ -100,10 +100,10 @@
       color: transparent;
     }
     .lead {
-      font-size: 1.08rem;
+      font-size: 1.07rem;
       color: var(--muted);
       max-width: 64ch;
-      margin-bottom: 38px;
+      margin-bottom: 34px;
     }
 
     .section {
@@ -129,12 +129,29 @@
     }
 
     .svg-box {
-      background: rgba(0, 0, 0, 0.34);
+      background: rgba(0, 0, 0, 0.36);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 14px;
+      padding: 12px;
       overflow-x: auto;
     }
+
+    /* Lightweight CSS animations (zero shadowBlur!) */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+    @keyframes flowDash {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    .anim-float { animation: floatSlow 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-pulse { animation: pulseSoft 2.4s ease-in-out infinite; }
+    .anim-flow { stroke-dasharray: 6 4; animation: flowDash 1.4s linear infinite; }
 
     /* Zoom Ladder */
     .zoom-tabs {
@@ -162,8 +179,13 @@
       color: var(--amber);
     }
 
+    .zoom-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: center;
+    }
     .zoom-detail {
-      margin-top: 14px;
       padding: 18px 20px;
       border-radius: 14px;
       background: rgba(0, 0, 0, 0.34);
@@ -172,13 +194,62 @@
     .zoom-meta {
       display: inline-block;
       font-family: ui-monospace, Menlo, monospace;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--amber);
       background: rgba(245, 158, 11, 0.14);
       border: 1px solid rgba(252, 211, 77, 0.32);
       padding: 3px 10px;
       border-radius: 999px;
       margin-bottom: 8px;
+    }
+
+    /* Live Rotating Double Helix */
+    .helix-stage {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    /* Same DNA, Different Cell Cards */
+    .cell-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 14px;
+    }
+    .cell-card {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .gene-switch {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      margin-top: 6px;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .pill-on {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.24);
+      color: var(--mint);
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+    .pill-off {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.72rem;
     }
 
     /* DNA Builder */
@@ -353,9 +424,9 @@
       border-top: 1px solid var(--border);
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: 760px) {
       .zoom-tabs { grid-template-columns: 1fr 1fr; }
-      .grid-2, .stats { grid-template-columns: 1fr; }
+      .zoom-grid, .helix-stage, .cell-compare, .grid-2, .stats { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -370,40 +441,138 @@
 
   <main class="wrap">
     <div class="badge">Bioinformatics From Scratch • Lesson 1</div>
-    <h1>The Code of Life: <span class="grad">Cells, Chromosomes, Genes &amp; DNA</span></h1>
+    <h1>The Code of Life: <span class="grad">Cells, Genes, mRNA &amp; DNA</span></h1>
     <p class="lead">
-      Before touching any algorithms or computers, every bioinformatician starts with the simplest miracle in biology: <strong>your entire body runs on an alphabet of just 4 chemical letters — <code>A</code>, <code>T</code>, <code>C</code>, and <code>G</code>.</strong>
+      Zoom inside a living human cell, watch an <strong>mRNA instruction slip out of the nucleus</strong>, compare a <strong>brain neuron vs. muscle cell</strong>, and play with a live rotating <strong>DNA Double Helix</strong> built from just 4 letters: <code>A, T, C, G</code>.
     </p>
 
-    <!-- Section 1: Zoom Ladder -->
+    <!-- Section 1: Animated Visual Zoom Ladder -->
     <section class="section">
-      <h2>1. Zoom In: From a Cell Down to 4 Letters</h2>
+      <h2>1. Live Zoom: Inside a Cell Down to 4 Letters</h2>
       <div class="card">
-        <p style="color:var(--muted); margin-bottom:14px;">
-          Click each level below to zoom inside a single human cell:
-        </p>
         <div class="zoom-tabs" id="zoomTabs">
           <button class="ztab active" data-z="0">1. Cell</button>
-          <button class="ztab" data-z="1">2. Nucleus</button>
+          <button class="ztab" data-z="1">2. Nucleus &amp; mRNA</button>
           <button class="ztab" data-z="2">3. Chromosome</button>
           <button class="ztab" data-z="3">4. Gene</button>
           <button class="ztab" data-z="4">5. DNA (A/T/C/G)</button>
         </div>
 
-        <div class="zoom-detail" id="zoomDetail"></div>
+        <div class="zoom-grid">
+          <div class="svg-box">
+            <svg id="zoomSvg" viewBox="0 0 380 260" width="100%" aria-label="Interactive live zoom illustration from cell to DNA"></svg>
+          </div>
+          <div class="zoom-detail" id="zoomDetail"></div>
+        </div>
       </div>
     </section>
 
-    <!-- Section 2: Interactive DNA Double-Helix Builder -->
+    <!-- Section 2: How Instructions Flow (DNA -> mRNA -> Ribosome -> Protein) -->
     <section class="section">
-      <h2>2. Build a Complementary DNA Strand</h2>
+      <h2>2. How a Cell Actually Uses Its Instructions</h2>
       <div class="card">
-        <p style="color:var(--muted); margin-bottom:12px;">
-          DNA is a <strong>double-stranded zipper</strong>. Its letters always pair with their exact partner:
-          <strong><span style="color:var(--mint);">A</span> ↔ <span style="color:var(--amber);">T</span></strong> (2 hydrogen bonds, <code>=</code>) and
-          <strong><span style="color:var(--sky);">C</span> ↔ <span style="color:#a7f3d0;">G</span></strong> (3 hydrogen bonds, <code>≡</code>).
-          <strong>Click any letter on the top strand</strong> to mutate it — watch the opposite strand snap to its matching partner automatically!
+        <p style="color:var(--muted); margin-bottom:14px;">
+          The master DNA stays locked safely inside the <strong>nucleus</strong>. When the cell needs a part (like an enzyme or a neuron signal channel), it makes a temporary <strong>mRNA copy</strong> that exits through a nuclear pore straight to a <strong>ribosome</strong> factory!
         </p>
+        <div class="svg-box">
+          <svg viewBox="0 0 780 156" width="100%" aria-label="Animated mRNA instruction pipeline inside a cell">
+            <!-- Nucleus zone -->
+            <rect x="16" y="18" width="230" height="120" rx="22" fill="rgba(16,185,129,0.08)" stroke="#6ee7b7" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="131" y="38" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">NUCLEUS (SAFE VAULT)</text>
+
+            <!-- Cytoplasm zone -->
+            <rect x="274" y="18" width="490" height="120" rx="22" fill="rgba(245,158,11,0.05)" stroke="rgba(252,211,77,0.28)" stroke-dasharray="6 4"/>
+            <text x="519" y="38" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">CYTOPLASM (FACTORY FLOOR)</text>
+
+            <!-- Nuclear pore gap flow arrow -->
+            <line class="anim-flow" x1="204" y1="84" x2="314" y2="84" stroke="#fcd34d" stroke-width="3"/>
+            <polygon points="314,79 324,84 314,89" fill="#fcd34d"/>
+            <line class="anim-flow" x1="472" y1="84" x2="546" y2="84" stroke="#7dd3fc" stroke-width="3"/>
+            <polygon points="546,79 556,84 546,89" fill="#7dd3fc"/>
+
+            <!-- DNA box -->
+            <rect x="34" y="54" width="170" height="60" rx="14" fill="#0d261f" stroke="#10b981" stroke-width="2"/>
+            <text x="119" y="79" text-anchor="middle" fill="#6ee7b7" font-size="12.5" font-weight="700">DNA Gene (Master)</text>
+            <text x="119" y="98" text-anchor="middle" fill="#f3f7f5" font-size="10" font-family="ui-monospace,Menlo,monospace">ATG GCT ACG ...</text>
+
+            <!-- mRNA ribbon -->
+            <g class="anim-float">
+              <rect x="328" y="54" width="144" height="60" rx="14" fill="#1b1a0c" stroke="#fcd34d" stroke-width="2"/>
+              <text x="400" y="79" text-anchor="middle" fill="#fcd34d" font-size="12.5" font-weight="700">mRNA Copy</text>
+              <text x="400" y="98" text-anchor="middle" fill="#f3f7f5" font-size="10" font-family="ui-monospace,Menlo,monospace">AUG GCU ACG ...</text>
+            </g>
+
+            <!-- Ribosome -> Protein -->
+            <rect x="560" y="54" width="184" height="60" rx="14" fill="#0b1d28" stroke="#7dd3fc" stroke-width="2"/>
+            <text x="652" y="79" text-anchor="middle" fill="#7dd3fc" font-size="12.5" font-weight="700">Ribosome → Protein</text>
+            <text x="652" y="98" text-anchor="middle" fill="#98aea6" font-size="10">Builds the working machine!</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Same DNA, Different Cells (Neuron vs Muscle Cell) -->
+    <section class="section">
+      <h2>3. Same DNA Inside Every Cell — So Why Is a Neuron Different?</h2>
+      <div class="card">
+        <p style="color:var(--muted);">
+          A brain <strong>neuron</strong> and a heart <strong>muscle cell</strong> carry the <strong>exact same 3.1 billion DNA letters</strong>. What makes them completely different is simply <em>which genes are switched ON or OFF</em>!
+        </p>
+        <div class="cell-compare">
+          <div class="cell-card">
+            <svg viewBox="0 0 260 112" width="100%" aria-label="Brain neuron cell diagram">
+              <!-- Dendrites & axon -->
+              <line class="anim-flow" x1="100" y1="56" x2="236" y2="56" stroke="#fcd34d" stroke-width="3"/>
+              <circle class="anim-pulse" cx="236" cy="56" r="8" fill="rgba(252,211,77,0.3)" stroke="#fcd34d" stroke-width="1.5"/>
+              <path d="M52,56 L22,30 M52,56 L16,56 M52,56 L24,84 M68,36 L50,14 M68,76 L48,98" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="72" cy="56" r="24" fill="#0d261f" stroke="#6ee7b7" stroke-width="2"/>
+              <circle cx="72" cy="56" r="9" fill="rgba(252,211,77,0.55)"/>
+              <text x="168" y="42" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-weight="700">electrical signal →</text>
+            </svg>
+            <h3 style="color:var(--mint); font-size:1.02rem; margin:6px 0 4px;">Brain Neuron</h3>
+            <div class="gene-switch"><span>Synapse / Ion Gene</span><span class="pill-on">ON</span></div>
+            <div class="gene-switch"><span>Muscle Fiber Gene</span><span class="pill-off">OFF</span></div>
+            <div class="gene-switch"><span>Housekeeping Genes</span><span class="pill-on">ON</span></div>
+          </div>
+
+          <div class="cell-card">
+            <svg viewBox="0 0 260 112" width="100%" aria-label="Muscle cell fiber diagram">
+              <rect x="20" y="28" width="220" height="56" rx="28" fill="#0d261f" stroke="#10b981" stroke-width="2"/>
+              <line x1="48" y1="32" x2="48" y2="80" stroke="rgba(252,211,77,0.35)" stroke-width="2"/>
+              <line x1="88" y1="30" x2="88" y2="82" stroke="rgba(252,211,77,0.35)" stroke-width="2"/>
+              <line x1="128" y1="30" x2="128" y2="82" stroke="rgba(252,211,77,0.35)" stroke-width="2"/>
+              <line x1="168" y1="30" x2="168" y2="82" stroke="rgba(252,211,77,0.35)" stroke-width="2"/>
+              <line x1="208" y1="32" x2="208" y2="80" stroke="rgba(252,211,77,0.35)" stroke-width="2"/>
+              <ellipse cx="130" cy="56" rx="18" ry="10" fill="rgba(252,211,77,0.55)"/>
+              <text x="130" y="102" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="700">↔ strong contractile fibers ↔</text>
+            </svg>
+            <h3 style="color:var(--mint); font-size:1.02rem; margin:6px 0 4px;">Muscle Cell</h3>
+            <div class="gene-switch"><span>Synapse / Ion Gene</span><span class="pill-off">OFF</span></div>
+            <div class="gene-switch"><span>Muscle Fiber Gene</span><span class="pill-on">ON</span></div>
+            <div class="gene-switch"><span>Housekeeping Genes</span><span class="pill-on">ON</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Live Rotating 3D Double Helix + Interactive Strand Builder -->
+    <section class="section">
+      <h2>4. Live Rotating DNA Helix &amp; Strand Builder</h2>
+      <div class="card">
+        <div class="helix-stage" style="margin-bottom:20px;">
+          <div class="svg-box">
+            <svg id="helixSvg" viewBox="0 0 360 220" width="100%" aria-label="Animated rotating DNA double helix"></svg>
+          </div>
+          <div>
+            <h3 style="color:var(--amber); font-size:1.08rem; margin-bottom:8px;">Why a Double Helix?</h3>
+            <p style="font-size:0.9rem; color:var(--muted); margin-bottom:10px;">
+              Twisting into a spiral shields the fragile letters (<code>A, T, C, G</code>) inside while two sturdy sugar-phosphate backbones run along the outside in opposite directions (<code>5'→3'</code> and <code>3'→5'</code>).
+            </p>
+            <p style="font-size:0.9rem; color:var(--muted);">
+              Because <strong>A always pairs with T</strong> (2 bonds <code>=</code>) and <strong>C always pairs with G</strong> (3 bonds <code>≡</code>), your cell can unzip the helix and make exact backup copies whenever it divides!
+            </p>
+          </div>
+        </div>
 
         <div class="controls">
           <button class="pill" data-seq="ATGGCTACGATC">Start Gene (ATG…)</button>
@@ -413,7 +582,7 @@
         </div>
 
         <div class="svg-box">
-          <div style="text-align:center; font-family:ui-monospace,Menlo,monospace; font-size:0.74rem; color:var(--muted); margin-bottom:4px;">5' → Top (Coding) Strand — click any base to change it → 3'</div>
+          <div style="text-align:center; font-family:ui-monospace,Menlo,monospace; font-size:0.74rem; color:var(--muted); margin-bottom:4px;">5' → Top (Coding) Strand — click any base to mutate it → 3'</div>
           <div class="strand-row" id="dnaRow"></div>
           <div style="text-align:center; font-family:ui-monospace,Menlo,monospace; font-size:0.74rem; color:var(--muted); margin-top:4px;">3' ← Bottom (Complementary) Strand ← 5'</div>
         </div>
@@ -432,50 +601,33 @@
             <div class="val" id="lenVal">12 bp</div>
           </div>
         </div>
-
-        <div class="quote">
-          <strong>Why bioinformaticians care about GC%:</strong> Because <strong>C–G</strong> pairs have <strong>3 hydrogen bonds</strong> (vs. 2 for A–T), GC-rich DNA holds together tighter and melts at a higher temperature — super useful when designing PCR primers or spotting gene-rich regions!
-        </div>
       </div>
     </section>
 
-    <!-- Section 3: 4 Core Words -->
+    <!-- Section 5: 4 Core Words -->
     <section class="section">
-      <h2>3. The 4 Words You Just Learned</h2>
+      <h2>5. The 4 Words You Just Learned</h2>
       <div class="grid-2">
         <div class="mini">
           <div class="k">BASE / NUCLEOTIDE</div>
           <h3>The 4 Chemical Letters</h3>
-          <p><strong>A</strong> (Adenine), <strong>T</strong> (Thymine), <strong>C</strong> (Cytosine), and <strong>G</strong> (Guanine). Because they pair predictably (<code>A–T</code>, <code>C–G</code>), knowing one strand gives you the other!</p>
+          <p><strong>A, T, C, G</strong> — always pairing predictably (<code>A–T</code> = 2 bonds, <code>C–G</code> = 3 bonds).</p>
         </div>
         <div class="mini">
-          <div class="k">DOUBLE HELIX</div>
-          <h3>The Twisted Zipper</h3>
-          <p>Two complementary strands spiraling around each other, protected by sugar-phosphate backbones running in opposite directions (<code>5'→3'</code> and <code>3'→5'</code>).</p>
+          <div class="k">mRNA</div>
+          <h3>The Portable Message</h3>
+          <p>A temporary copy of one gene that leaves the nucleus so ribosomes know which protein to assemble.</p>
         </div>
         <div class="mini">
           <div class="k">CHROMOSOME</div>
-          <h3>Tightly Packed DNA Books</h3>
-          <p>Human cells store ~2 meters of DNA packed into <strong>46 chromosomes</strong> (23 pairs — one set from each parent). Roughly <strong>3.1 billion</strong> base pairs total.</p>
+          <h3>Packed DNA Volumes</h3>
+          <p>46 chromosomes (23 pairs) holding ~<strong>3.1 billion</strong> base pairs tightly coiled inside the nucleus.</p>
         </div>
         <div class="mini">
           <div class="k">GENE</div>
-          <h3>One Recipe Inside the Book</h3>
-          <p>A specific stretch of DNA with instructions to build a functional molecule (usually a protein). Humans have ~<strong>20,000 protein-coding genes</strong> — less than 2% of our total DNA!</p>
+          <h3>One Switchable Recipe</h3>
+          <p>A stretch of DNA coding for a protein. Turning different genes ON/OFF creates neurons, muscle, skin, and liver cells!</p>
         </div>
-      </div>
-    </section>
-
-    <!-- Section 4: Takeaway -->
-    <section class="section">
-      <div class="card" style="text-align:center;">
-        <h2 style="margin-bottom:8px;">4. Key Takeaway</h2>
-        <p style="color:var(--muted); max-width:58ch; margin:0 auto;">
-          DNA is just a <strong>long, double-stranded string of 4 letters</strong> (<code>A, T, C, G</code>) organized into chromosomes and genes. Every bioinformatics tool starts by reading, comparing, and translating this string.
-        </p>
-        <p style="color:var(--amber); margin-top:12px; font-size:0.9rem;">
-          Coming next: <strong>Lesson 2 — The Central Dogma: DNA → RNA → Amino Acids (with Live Codon Translator)</strong>
-        </p>
       </div>
     </section>
 
@@ -495,44 +647,102 @@
     }, { threshold: 0.1 });
     document.querySelectorAll(".section").forEach((s) => io.observe(s));
 
-    // ---- Section 1: Zoom Ladder ----
+    // ---- Section 1: Animated Visual Zoom Ladder ----
     const zoomData = [
       {
-        meta: "Scale: ~10–100 micrometers  •  ~37 trillion in a human",
-        title: "1. The Cell — Biology's Building Block",
-        desc: "Almost every cell in your body (skin, muscle, brain, liver) carries a full copy of the exact same DNA manual. What makes a neuron different from a muscle cell isn't different DNA — it's which chapters (genes) it turns ON or OFF."
+        meta: "Scale: ~10–100 µm  •  ~37 trillion cells in a human",
+        title: "1. The Living Cell",
+        desc: "A tiny self-contained city wrapped in a flexible membrane. Inside float energy plants (mitochondria), protein factories (ribosomes), and one protected library vault at the center: the nucleus.",
+        svg: `
+          <ellipse cx="190" cy="130" rx="154" ry="102" fill="rgba(16,185,129,0.09)" stroke="#6ee7b7" stroke-width="2.4"/>
+          <ellipse cx="190" cy="130" rx="146" ry="94" fill="none" stroke="rgba(110,231,183,0.22)" stroke-dasharray="6 5"/>
+          <g class="anim-float">
+            <ellipse cx="96" cy="96" rx="26" ry="13" fill="rgba(245,158,11,0.22)" stroke="#fcd34d" stroke-width="1.6" transform="rotate(-20 96 96)"/>
+            <text x="96" y="128" text-anchor="middle" fill="#fcd34d" font-size="9">mitochondria</text>
+          </g>
+          <g class="anim-float">
+            <ellipse cx="292" cy="168" rx="22" ry="11" fill="rgba(245,158,11,0.20)" stroke="#fcd34d" stroke-width="1.6" transform="rotate(18 292 168)"/>
+          </g>
+          <circle cx="190" cy="128" r="46" fill="#0d261f" stroke="#10b981" stroke-width="2.5"/>
+          <circle class="anim-pulse" cx="190" cy="128" r="18" fill="rgba(252,211,77,0.34)"/>
+          <text x="190" y="132" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Nucleus</text>
+          <circle cx="282" cy="86" r="5" fill="#7dd3fc"/><circle cx="298" cy="94" r="4" fill="#7dd3fc"/>
+          <circle cx="104" cy="172" r="4.5" fill="#7dd3fc"/><circle cx="122" cy="182" r="4" fill="#7dd3fc"/>
+          <text x="292" y="74" text-anchor="middle" fill="#7dd3fc" font-size="9">ribosomes</text>
+          <text x="190" y="248" text-anchor="middle" fill="#98aea6" font-size="10">Cell membrane protects everything inside</text>
+        `
       },
       {
-        meta: "Scale: ~6 micrometers  •  The protected vault",
-        title: "2. The Nucleus — Safe Storage",
-        desc: "Inside the cell sits the nucleus, a membrane-wrapped library vault that keeps your delicate DNA safe from damage while letting copies (mRNA) slip out to the cell's protein factories."
+        meta: "Scale: ~6 µm  •  Protected DNA vault",
+        title: "2. Nucleus & Escaping mRNA",
+        desc: "Your master DNA never leaves this safe vault. Instead, enzymes copy one gene into a slim mRNA messenger ribbon that slips out through nuclear pores to reach ribosomes.",
+        svg: `
+          <circle cx="164" cy="130" r="82" fill="rgba(16,185,129,0.12)" stroke="#6ee7b7" stroke-width="3" stroke-dasharray="28 12"/>
+          <path d="M118,128 Q140,86 164,128 T210,128" fill="none" stroke="#10b981" stroke-width="3.2"/>
+          <path d="M118,136 Q140,174 164,132 T210,132" fill="none" stroke="#6ee7b7" stroke-width="2.2"/>
+          <text x="164" y="88" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">Master DNA</text>
+          <path class="anim-flow" d="M204,128 C252,128 258,108 318,108" fill="none" stroke="#fcd34d" stroke-width="3.5"/>
+          <text x="292" y="96" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">mRNA leaves!</text>
+          <circle class="anim-pulse" cx="326" cy="108" r="14" fill="rgba(125,211,252,0.22)" stroke="#7dd3fc" stroke-width="2"/>
+          <text x="326" y="138" text-anchor="middle" fill="#7dd3fc" font-size="9.5">ribosome</text>
+          <text x="190" y="242" text-anchor="middle" fill="#98aea6" font-size="10">Gaps in the ring = nuclear pores letting mRNA exit</text>
+        `
       },
       {
-        meta: "Scale: 46 total (23 pairs)  •  ~3.1 billion base pairs",
-        title: "3. Chromosomes — Volumes of the Encyclopedia",
-        desc: "If you stretched one cell's DNA straight, it would be ~2 meters tall! Chromosomes coil that thread tightly around proteins (histones) into 23 pairs — one set inherited from mom, one from dad."
+        meta: "Scale: 46 total (23 pairs)  •  ~3.1 billion bp",
+        title: "3. Chromosomes (Tightly Coiled DNA)",
+        desc: "If you unspooled one cell's DNA straight, it would stretch ~2 meters! Chromosomes pack that giant thread into 23 neat X-shaped pairs (one from each parent).",
+        svg: `
+          <g class="anim-float">
+            <path d="M112,56 C138,104 138,154 112,202" fill="none" stroke="#6ee7b7" stroke-width="24" stroke-linecap="round"/>
+            <path d="M168,56 C142,104 142,154 168,202" fill="none" stroke="#10b981" stroke-width="24" stroke-linecap="round"/>
+            <circle cx="140" cy="129" r="14" fill="#fcd34d"/>
+          </g>
+          <path class="anim-flow" d="M174,170 C216,170 226,122 276,122 C314,122 326,144 352,144" fill="none" stroke="#fcd34d" stroke-width="3"/>
+          <text x="278" y="106" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700">unwinding chromatin thread</text>
+          <text x="140" y="238" text-anchor="middle" fill="#98aea6" font-size="10">Centromere pins the two arms together</text>
+        `
       },
       {
-        meta: "Scale: ~1,000 to 2,000,000 base pairs per gene",
-        title: "4. A Gene — One Instruction Recipe",
-        desc: "A gene is a specific span of DNA carrying instructions to build a protein (like hemoglobin for oxygen or insulin for blood sugar). Humans have ~20,000 protein-coding genes."
+        meta: "Scale: ~1,000 – 2,000,000 base pairs per gene",
+        title: "4. A Gene (One Switchable Recipe)",
+        desc: "A gene is one glowing segment along the DNA strand containing a Start signal (ATG), coding instructions (exons), and a Stop signal.",
+        svg: `
+          <line x1="20" y1="128" x2="360" y2="128" stroke="rgba(148,163,184,0.4)" stroke-width="8" stroke-linecap="round"/>
+          <rect x="64" y="106" width="52" height="44" rx="10" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7" stroke-width="2"/>
+          <text x="90" y="132" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">ATG</text>
+          <rect x="124" y="102" width="132" height="52" rx="12" fill="rgba(245,158,11,0.22)" stroke="#fcd34d" stroke-width="2.4"/>
+          <text x="190" y="126" text-anchor="middle" fill="#fcd34d" font-size="11.5" font-weight="700">ACTIVE GENE</text>
+          <text x="190" y="143" text-anchor="middle" fill="#f3f7f5" font-size="9">coding exons</text>
+          <rect x="264" y="106" width="52" height="44" rx="10" fill="rgba(251,113,133,0.22)" stroke="#fb7185" stroke-width="2"/>
+          <text x="290" y="132" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700">STOP</text>
+          <text x="190" y="196" text-anchor="middle" fill="#98aea6" font-size="10">Humans have ~20,000 protein-coding genes</text>
+        `
       },
       {
-        meta: "Scale: ~0.34 nanometers per letter  •  Alphabet: {A, T, C, G}",
-        title: "5. DNA Letters — Pure Digital Biology",
-        desc: "At the very bottom, it's just a sequence of 4 chemical bases: A, T, C, and G. That's why computers love biology — genomes are literally strings!"
+        meta: "Scale: 0.34 nm per letter  •  Alphabet: A, T, C, G",
+        title: "5. Pure Digital Letters",
+        desc: "Zoom all the way in and biology becomes a 4-letter string! Because A pairs with T and C pairs with G, one strand is always a mirror backup of the other.",
+        svg: `
+          <text x="190" y="54" text-anchor="middle" fill="#6ee7b7" font-size="24" font-family="ui-monospace,Menlo,monospace" font-weight="800" letter-spacing="6">ATGGCTACG</text>
+          <text x="190" y="104" text-anchor="middle" fill="#98aea6" font-size="18" font-family="ui-monospace,Menlo,monospace" letter-spacing="9">==≡≡≡==≡≡</text>
+          <text x="190" y="156" text-anchor="middle" fill="#fcd34d" font-size="24" font-family="ui-monospace,Menlo,monospace" font-weight="800" letter-spacing="6">TACCGATGC</text>
+          <text x="190" y="210" text-anchor="middle" fill="#98aea6" font-size="10">A = T (2 hydrogen bonds)  •  C ≡ G (3 hydrogen bonds)</text>
+        `
       }
     ];
 
+    const zoomSvg = document.getElementById("zoomSvg");
     const zoomDetail = document.getElementById("zoomDetail");
     function renderZoom(idx) {
       const z = zoomData[idx];
       document.querySelectorAll(".ztab").forEach((b) => {
         b.classList.toggle("active", parseInt(b.getAttribute("data-z"), 10) === idx);
       });
+      zoomSvg.innerHTML = z.svg;
       zoomDetail.innerHTML = `
         <div class="zoom-meta">${z.meta}</div>
-        <h3 style="font-size:1.12rem; color:#fff; margin-bottom:6px;">${z.title}</h3>
+        <h3 style="font-size:1.14rem; color:#fff; margin-bottom:8px;">${z.title}</h3>
         <p style="font-size:0.92rem; color:var(--muted); margin:0;">${z.desc}</p>
       `;
     }
@@ -541,7 +751,37 @@
     });
     renderZoom(0);
 
-    // ---- Section 2: Interactive DNA Double-Helix Builder ----
+    // ---- Section 4: Lightweight Rotating DNA Double Helix SVG ----
+    const helixSvg = document.getElementById("helixSvg");
+    let phase = 0;
+    const baseColors = ["#6ee7b7", "#fcd34d", "#7dd3fc", "#10b981"];
+    let lastHelix = 0;
+    function drawHelix(now) {
+      requestAnimationFrame(drawHelix);
+      if (now - lastHelix < 40) return; // gentle 25fps — fans stay silent!
+      lastHelix = now;
+      phase += 0.04;
+      const rungs = 13;
+      let html = "";
+      for (let i = 0; i < rungs; i++) {
+        const u = i / (rungs - 1);
+        const x = 34 + u * 292;
+        const ang = u * Math.PI * 3.4 - phase;
+        const yOff = Math.sin(ang) * 58;
+        const depth = (Math.cos(ang) + 1) * 0.5;
+        const y1 = 110 + yOff;
+        const y2 = 110 - yOff;
+        const col1 = baseColors[i % 4];
+        const col2 = baseColors[(i + 1) % 4];
+        html += `<line x1="${x.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(148,163,184,${(0.18 + depth * 0.25).toFixed(2)})" stroke-width="2"/>`;
+        html += `<circle cx="${x.toFixed(1)}" cy="${y1.toFixed(1)}" r="${(4.5 + depth * 3).toFixed(1)}" fill="${col1}"/>`;
+        html += `<circle cx="${x.toFixed(1)}" cy="${y2.toFixed(1)}" r="${(4.5 + (1 - depth) * 3).toFixed(1)}" fill="${col2}"/>`;
+      }
+      helixSvg.innerHTML = html;
+    }
+    requestAnimationFrame(drawHelix);
+
+    // ---- Section 4: Interactive DNA Strand Builder ----
     const order = ["A", "T", "C", "G"];
     const comp = { A: "T", T: "A", C: "G", G: "C" };
     const bonds = { A: 2, T: 2, C: 3, G: 3 };
@@ -568,8 +808,7 @@
       dnaRow.querySelectorAll(".base-btn").forEach((btn) => {
         btn.onclick = () => {
           const i = parseInt(btn.getAttribute("data-i"), 10);
-          const next = order[(order.indexOf(seq[i]) + 1) % order.length];
-          seq[i] = next;
+          seq[i] = order[(order.indexOf(seq[i]) + 1) % order.length];
           renderDna();
         };
       });
@@ -582,10 +821,7 @@
     }
 
     document.querySelectorAll("[data-seq]").forEach((btn) => {
-      btn.onclick = () => {
-        seq = btn.getAttribute("data-seq").split("");
-        renderDna();
-      };
+      btn.onclick = () => { seq = btn.getAttribute("data-seq").split(""); renderDna(); };
     });
     document.getElementById("randDnaBtn").onclick = () => {
       seq = Array.from({ length: 12 }, () => order[Math.floor(Math.random() * 4)]);
