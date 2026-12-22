@@ -345,6 +345,35 @@
       border-top: 1px solid var(--border);
     }
 
+    /* Comparison Table */
+    .cmp-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.30);
+      margin-top: 14px;
+    }
+    table.cmp {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 500px;
+    }
+    table.cmp th, table.cmp td {
+      padding: 10px 13px;
+      text-align: left;
+      border-bottom: 1px solid rgba(110, 231, 183, 0.12);
+    }
+    table.cmp th {
+      color: var(--amber);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    table.cmp tr:last-child td { border-bottom: none; }
+    table.cmp td:first-child { font-weight: 700; color: var(--mint); white-space: nowrap; }
+
     @media (max-width: 720px) {
       .grid-2 { grid-template-columns: 1fr; }
     }
@@ -401,9 +430,71 @@
       </div>
     </section>
 
+    <!-- Section 1B: DNA vs RNA Full Forms & Nucleotide Components -->
+    <section class="section">
+      <h2>2. DNA vs. RNA: Full Forms, Components &amp; Uracil (U)</h2>
+      <div class="card">
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="mini" style="background:rgba(0,0,0,0.28); border-color:rgba(110,231,183,0.34);">
+            <div class="k">DNA — FULL FORM</div>
+            <h3>Deoxyribonucleic Acid</h3>
+            <p><strong>"Deoxy-"</strong> means missing one oxygen atom on its sugar ring (<strong>deoxyribose</strong>). That makes DNA extra stable for lifelong master storage.</p>
+          </div>
+          <div class="mini" style="background:rgba(0,0,0,0.28); border-color:rgba(252,211,77,0.34);">
+            <div class="k">RNA — FULL FORM</div>
+            <h3>Ribonucleic Acid</h3>
+            <p>Uses <strong>ribose</strong> sugar (has an extra <code>-OH</code> oxygen). That makes RNA flexible and temporary — perfect for carrying quick mRNA messages!</p>
+          </div>
+        </div>
+
+        <p style="color:var(--muted); margin-bottom:10px; font-size:0.9rem;">
+          Every single DNA or RNA letter (<strong>nucleotide</strong>) is built from the exact same <strong>3 chemical parts</strong>:
+        </p>
+
+        <div class="svg-box" style="margin-bottom:14px;">
+          <svg viewBox="0 0 740 120" width="100%" aria-label="Three components of a nucleotide: Phosphate group, 5-carbon sugar, and Nitrogenous base">
+            <line x1="210" y1="60" x2="274" y2="60" stroke="#6ee7b7" stroke-width="3"/>
+            <line x1="464" y1="60" x2="528" y2="60" stroke="#fcd34d" stroke-width="3"/>
+
+            <circle cx="136" cy="60" r="40" fill="rgba(125,211,252,0.18)" stroke="#7dd3fc" stroke-width="2"/>
+            <text x="136" y="56" text-anchor="middle" fill="#7dd3fc" font-size="11.5" font-weight="700">1. Phosphate</text>
+            <text x="136" y="72" text-anchor="middle" fill="#98aea6" font-size="9">Group (PO₄)</text>
+
+            <polygon points="369,20 426,52 404,102 334,102 312,52" fill="rgba(16,185,129,0.22)" stroke="#6ee7b7" stroke-width="2"/>
+            <text x="369" y="57" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">2. Sugar</text>
+            <text x="369" y="73" text-anchor="middle" fill="#f3f7f5" font-size="8.5">Deoxyribose /</text>
+            <text x="369" y="85" text-anchor="middle" fill="#fcd34d" font-size="8.5">Ribose</text>
+
+            <rect x="528" y="28" width="176" height="64" rx="14" fill="rgba(245,158,11,0.18)" stroke="#fcd34d" stroke-width="2"/>
+            <text x="616" y="56" text-anchor="middle" fill="#fcd34d" font-size="11.5" font-weight="700">3. Base (Letter)</text>
+            <text x="616" y="74" text-anchor="middle" fill="#f3f7f5" font-size="9.5">A · C · G · T (or U)</text>
+          </svg>
+        </div>
+
+        <div class="cmp-wrap">
+          <table class="cmp">
+            <thead>
+              <tr><th>Feature</th><th>DNA</th><th>RNA</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Strands</td><td>Double-stranded helix</td><td>Mostly single-stranded</td></tr>
+              <tr><td>Sugar</td><td><strong>Deoxyribose</strong> (no extra O)</td><td><strong>Ribose</strong> (has extra <code>-OH</code>)</td></tr>
+              <tr><td>4 Bases</td><td><code>A, T, C, G</code> (<strong>Thymine</strong>)</td><td><code>A, U, C, G</code> (<strong>Uracil</strong>)</td></tr>
+              <tr><td>Where?</td><td>Locked inside the nucleus</td><td>Copies leave to cytoplasm / ribosomes</td></tr>
+              <tr><td>Main Job</td><td>Long-term master storage</td><td>Temporary message &amp; factory work</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="status-box" style="margin-top:14px; background:rgba(245,158,11,0.10); border-color:rgba(252,211,77,0.34); color:var(--amber);">
+          <strong>Why Uracil (U) instead of Thymine (T)?</strong> Uracil is chemically cheaper for the cell to make for short-lived RNA copies. In long-term DNA, Cytosine (<code>C</code>) can slowly mutate into Uracil by accident — so DNA uses <strong>Thymine (<code>T</code>)</strong> instead, making stray <code>U</code> errors super easy for repair enzymes to spot and fix!
+        </div>
+      </div>
+    </section>
+
     <!-- Section 2: Interactive Splicing -->
     <section class="section">
-      <h2>2. Splicing: Cutting Out Introns, Keeping Exons</h2>
+      <h2>3. Splicing: Cutting Out Introns, Keeping Exons</h2>
       <div class="card">
         <p style="color:var(--muted); margin-bottom:14px;">
           Freshly copied <strong>pre-mRNA</strong> contains both useful recipe pieces (<strong>exons</strong>) and non-coding filler (<strong>introns</strong>). Click below to watch the cell's spliceosome snip the introns out!
@@ -426,10 +517,10 @@
 
     <!-- Section 3: Live Codon Translator -->
     <section class="section">
-      <h2>3. Live Codon Translator (DNA → mRNA → Amino Acids)</h2>
+      <h2>4. Live Codon Translator (DNA → mRNA → Amino Acids)</h2>
       <div class="card">
         <p style="color:var(--muted); margin-bottom:10px;">
-          Type any DNA letters (<code>A, T, C, G</code>) or try the real **Sickle Cell (`HBB`)** preset below — change one single letter from <code>GAG</code> to <code>GTG</code> and watch **Glu** flip into **Val**!
+          Type any DNA letters (<code>A, T, C, G</code>) or try the real <strong>Sickle Cell (<code>HBB</code>)</strong> preset below — change one single letter from <code>GAG</code> to <code>GTG</code> and watch <strong>Glu</strong> flip into <strong>Val</strong>!
         </p>
 
         <input class="dna-input" id="dnaInput" value="ATGGTGCTGACTCCTGAAGAATAA" maxlength="45" aria-label="DNA sequence input" />
@@ -448,7 +539,7 @@
 
     <!-- Section 4: 4 Core Words -->
     <section class="section">
-      <h2>4. The 4 Words You Just Learned</h2>
+      <h2>5. The 4 Words You Just Learned</h2>
       <div class="grid-2">
         <div class="mini">
           <div class="k">TRANSCRIPTION</div>
