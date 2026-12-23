@@ -443,10 +443,17 @@
     <!-- Finale Box -->
     <section class="section">
       <div class="finale-box">
-        <h2>End of the 6-Step Research Series</h2>
+        <h2>End of the 6-Step Research Series → Final v5 Release</h2>
         <p>
-          From coding a 206K-parameter GPT from scratch on a laptop, to verifying 3D distances in crystal <code>PDB 3ZG6</code>, to catching silent upstream API bugs and releasing a transparent <strong>17-parameter (1.7 KB JSON) structural re-ranking head</strong> on Hugging Face that improves over raw frozen ESM-2 650M on both verified human ClinVar (<code>0.8097 → 0.8656</code>) and 27 non-human ProteinGym wet-lab assays (<code>+0.0311</code> mean / <code>+0.0108</code> median <code>ρ</code>) — while honestly documenting every limitation and gap to dedicated tools like AlphaMissense (<code>0.9471</code>).
+          After catching the silent <code>[CLNSIG]</code> bug above, we refit cleanly on 100% verified <code>2★+</code> ClinVar, replaced raw neighbor counts with exact <strong>Shrake-Rupley Burial (<code>1 − RSA</code>)</strong>, centered &amp; pruned the collinear interaction terms, and fixed probability calibration (<code>Balanced ECE = 0.081</code>) — producing our final <strong>10-parameter (<code>895-byte</code>) <code>v5</code> adapter</strong>.
         </p>
+        <p>
+          In a pre-registered, full-sequence, all-mutant ProteinGym audit (<strong><code>158,609</code> wet-lab mutations</strong>, zero sampling), <code>v5</code> beat <strong>ESM-2 15B (<code>+0.3224</code>)</strong>, <strong>SaProt 650M (<code>+0.4067</code>)</strong>, <strong>EVE (<code>+0.4180</code>)</strong>, and <strong>3B VespaG (<code>+0.4195</code>)</strong> across <strong>21 locked Low-MSA assays</strong> (<code>18/21</code> won, <code>p = 0.0015</code>) and matched full-MSA <strong>GEMME</strong> on human Low-MSA (<code>0.4367</code> vs. <code>0.4375</code>) — while trailing <code>ProSST (+0.5072)</code>, <code>RSALOR (+0.4674)</code>, and <code>GEMME (+0.4519)</code> on the combined Low-MSA bin and staying near-neutral on deep alignments (<code>median +0.0069</code>).
+        </p>
+        <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:16px 0 12px;">
+          <a class="btn primary" href="model.html">Open v5 Live Demo &amp; Speed Table →</a>
+          <a class="btn" href="https://huggingface.co/Josephhermis/esm2-650m-alphafold-v4" target="_blank" rel="noopener">🤗 Download v5 on Hugging Face ↗</a>
+        </div>
         <p style="font-size:0.86rem; color:var(--mint);">
           <strong>Reminder:</strong> All models and notebooks are <strong>open-source research &amp; educational prototypes only</strong> — never medical devices or clinical diagnostics.
         </p>

@@ -316,7 +316,7 @@
     <div class="badge">Open-Source Alignment-Free Adapter • v5 (ESM-2 650M + Shrake-Rupley RSA)</div>
     <h1>How the 10-Parameter <span class="grad">RSA Head</span> Scores &amp; Verified Benchmarks</h1>
     <p class="lead">
-      Built directly <strong>on top of frozen Meta ESM-2 650M</strong> and exact <strong>AlphaFold 3D Shrake-Rupley Burial (<code>1 − RSA</code>) + <code>pLDDT</code></strong>, <code>v5</code> is a clean, calibrated <strong>10-parameter (<code>895-byte</code> JSON) additive logistic head</strong> built for fast, local, <strong>alignment-free</strong> variant scoring on any species (yeast, mouse, crops, bacteria, viruses) where AlphaMissense does not exist.
+      With <strong>10 additive parameters (<code>895 bytes</code> JSON)</strong> on frozen <strong>Meta ESM-2 650M</strong> and exact AlphaFold <strong>Shrake-Rupley Burial (<code>1 − RSA</code>) + <code>pLDDT</code></strong> (zero sequence alignments at inference), <code>v5</code> beat <strong>ESM-2 15B (<code>+0.3224</code>)</strong>, <strong>SaProt 650M (<code>+0.4067</code>)</strong>, <strong>EVE (<code>+0.4180</code>)</strong>, and <strong>3B VespaG (<code>+0.4195</code>)</strong> across <strong>21 pre-registered Low-MSA ProteinGym assays</strong> (<code>64,045</code> wet-lab mutations, <code>18/21</code> won, <code>p = 0.0015</code>) — and matched full-MSA <strong>GEMME</strong> on human Low-MSA (<code>0.4367</code> vs. <code>0.4375</code>). Scaling ESM-2 23× (<code>650M → 15B</code>) adds only <code>+0.017</code> in Low-MSA, while these 10 parameters add <strong><code>+0.130</code></strong>. <strong>ProSST (<code>+0.5072</code>)</strong>, <strong>RSALOR (<code>+0.4674</code>)</strong>, and <strong>GEMME (<code>+0.4519</code>)</strong> remain ahead on the combined Low-MSA bin, and the lift is near-zero on deep alignments (<code>median +0.0069</code>).
     </p>
 
     <div style="display:flex; flex-wrap:wrap; gap:12px; margin:-10px 0 30px;">
@@ -459,8 +459,66 @@
         </div>
 
         <p style="font-size:0.82rem; color:var(--muted); margin-top:14px;">
-          <strong>Honest caveat:</strong> On the overall 27 non-human set, <code>16/27</code> improved (<code>Median Δρ = +0.0069</code>, <code>p = 0.44</code>) — full-seq ESM-2 is already strong on High-MSA bacteria, while <code>v5</code>'s big gains are concentrated in <strong>Low-MSA proteins</strong> (where it still trails <code>ProSST +0.507</code>, <code>RSALOR +0.467</code>, and <code>GEMME +0.452</code>). *Missing-AF exclusions logged explicitly: <code>POLG_DEN26</code>, <code>Q6WV12_9MAXI</code>.
+          <strong>When to use <code>v5</code> (honest guide):</strong> Use <code>v5</code> specifically on <strong>Low-MSA (<code>Neff/L</code> low) proteins</strong> where sequence-only ESM-2 degrades (<code>+0.3053 → +0.4354</code>, <code>18/21</code> won, <code>p = 0.0015</code>; note <code>87%</code> of mutations in this combined bin are human). On <strong>deep-MSA proteins at full sequence</strong>, <code>v5</code> is roughly neutral (all-27 <code>Median Δρ = +0.0069</code>, <code>16/27</code> won, <code>p = 0.44</code>). <code>ProSST (+0.5072)</code>, <code>RSALOR (+0.4674)</code>, and <code>GEMME (+0.4519)</code> remain ahead on the combined Low-MSA bin; <code>v5</code>'s unique strength is <strong>895 bytes / 10 parameters, zero MSAs/Foldseek, and ~30 ms/residue on a laptop</strong> (requiring an AlphaFold/PDB structure). *Missing-AF exclusions logged explicitly: <code>POLG_DEN26</code>, <code>Q6WV12_9MAXI</code>.
         </p>
+
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); overflow-x:auto;">
+          <div style="font-size:0.8rem; font-weight:700; color:var(--amber); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px;">Speed, Setup &amp; Dependencies (Honest Comparison)</div>
+          <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border); color:var(--mint); text-align:left;">
+                <th style="padding:8px 6px;">Model</th>
+                <th style="padding:8px 6px;">Dependencies &amp; Hardware</th>
+                <th style="padding:8px 6px;">Runtime</th>
+                <th style="padding:8px 6px; text-align:right;">Low-MSA ρ (21)</th>
+              </tr>
+            </thead>
+            <tbody style="color:var(--muted);">
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:7px 6px; color:var(--text);">EVE (ensemble)</td>
+                <td style="padding:7px 6px;">~100 GB DB + MSA + per-protein VAE</td>
+                <td style="padding:7px 6px;">Hours / protein</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4180</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:7px 6px; color:var(--text);">GEMME / RSALOR</td>
+                <td style="padding:7px 6px;">~100 GB DB + MSA pipeline</td>
+                <td style="padding:7px 6px;">Minutes / protein</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4519 / +0.4674</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:7px 6px; color:var(--text);">ESM-2 15B</td>
+                <td style="padding:7px 6px;">~30 GB VRAM (server GPU); sequence-only</td>
+                <td style="padding:7px 6px;">Heavy / slow</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.3224</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:7px 6px; color:var(--text);">SaProt 650M</td>
+                <td style="padding:7px 6px;">Needs AlphaFold/PDB + external Foldseek C++ binary</td>
+                <td style="padding:7px 6px;">Fast (post-setup)</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4067</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:7px 6px; color:var(--text);">VespaG</td>
+                <td style="padding:7px 6px;">ESM-2 3B (~6 GB); alignment-free at inference (trained on GEMME MSA labels)</td>
+                <td style="padding:7px 6px;">Very fast (1 pass)</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4195</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:7px 6px; color:var(--text);">ProSST (K=4096)</td>
+                <td style="padding:7px 6px;">Needs AlphaFold/PDB + structure-quantized PLM</td>
+                <td style="padding:7px 6px;">Fast (1 pass)</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:#a5b4fc; font-weight:700;">+0.5072</td>
+              </tr>
+              <tr style="background:rgba(16,185,129,0.09);">
+                <td style="padding:8px 6px; color:var(--mint); font-weight:700;">Our v5 (895 B, 10p)</td>
+                <td style="padding:8px 6px; color:var(--text);">Laptop (1.3 GB fp16), pure Python, ZERO MSA/Foldseek; <strong>needs AlphaFold/PDB</strong> (DB lookup, or fold yourself)</td>
+                <td style="padding:8px 6px; color:var(--mint);">~2–3s cold start, then ~30 ms/pos (~10s for 300-aa scan)</td>
+                <td style="padding:8px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:var(--mint); font-weight:700;">+0.4354</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
