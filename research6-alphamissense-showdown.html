@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Research Step 6 — Audited Frontier Showdown: Our 6.0 KB v4 vs. Google AlphaMissense</title>
+  <title>Research Step 6 — Audited Benchmark: ESM-2 650M + v4 Head vs. AlphaMissense</title>
   <style>
     :root {
       --bg: #050a09;
@@ -363,10 +363,10 @@
   </header>
 
   <main class="wrap">
-    <div class="badge">Research Series • Step 06 • Grand Finale 🏆</div>
-    <h1>Audited Frontier Showdown: <span class="grad">Our 6.0 KB v4</span> vs. <span class="grad">Google AlphaMissense</span></h1>
+    <div class="badge">Research Series • Step 06 • Audited Benchmark</div>
+    <h1>Audited Benchmark: <span class="grad">ESM-2 650M + v4 Head</span> vs. <span class="grad">AlphaMissense</span></h1>
     <p class="lead">
-      One final, zero-excuse audit: streaming Google DeepMind's official 216-million-row <strong>AlphaMissense</strong> table locally and comparing it head-to-head against <strong>Meta ESM-2 650M</strong> and our tiny <strong>6.0 KB (17-parameter) open-source v4</strong> across <strong>614 strictly conflict-free, never-seen variants</strong> (<code>0</code> train-gene overlap, <code>0</code> duplicates, exact tie-averaged ROC-AUC, 1,000 bootstraps).
+      A controlled, conflict-free benchmark comparing raw zero-shot <strong>Meta ESM-2 650M</strong> (<code>0.6904</code>), <strong>ESM-2 650M + our 17-parameter (6.0 KB) AlphaFold calibration head</strong> (<code>0.7228</code>), and Google DeepMind's precomputed <strong>AlphaMissense</strong> table (<code>0.7498</code>) across <strong>614 strictly held-out variants</strong> (<code>0</code> train-gene overlap, <code>0</code> duplicates, exact tie-averaged ROC-AUC, 1,000 bootstraps).
     </p>
 
     <!-- Section 1: Interactive Frontier Gene Explorer -->
@@ -379,8 +379,8 @@
 
         <div class="filter-row">
           <button class="f-btn active" data-f="overall">Overall Summary (n=614)</button>
-          <button class="f-btn" data-f="wins">Where v4 Beat / Tied DeepMind (5 genes)</button>
-          <button class="f-btn" data-f="gaps">Where DeepMind Pulled Ahead (6 genes)</button>
+          <button class="f-btn" data-f="wins">Higher or Tied AUC vs. AM (5 genes)</button>
+          <button class="f-btn" data-f="gaps">Where AlphaMissense Leads (6 genes)</button>
           <button class="f-btn" data-f="all">Show All 11 Genes</button>
         </div>
 
@@ -436,7 +436,7 @@
           </div>
           <div class="spec">
             <div class="v">Honesty #3 — Explaining Both Wins (KCNQ1/OTC/Top-10%) AND Gaps (RET/MYH7)</div>
-            <div class="k">Our <code>93.4%</code> Top-10% precision beat AM's <code>77.0%</code> partly because AM saturates near <code>0.999</code> at the top tail, while overall AUC still favors DeepMind by <code>+0.0270</code> — especially on huge multi-domain proteins like <code>RET (+0.2188)</code> and <code>MYH7 (+0.1033)</code> where full MSAs + end-to-end 3D geometry shine.</div>
+            <div class="k">While our <code>93.4%</code> Top-10% precision exceeded AM's <code>77.0%</code> on this pool (partly due to AM score saturation near <code>0.999</code> at the top tail), overall AUC still clearly favors AlphaMissense by <code>+0.0270</code> — especially on large multi-domain proteins like <code>RET (+0.2188)</code> and <code>MYH7 (+0.1033)</code> where full MSAs and end-to-end 3D geometry matter most.</div>
           </div>
         </div>
       </div>
@@ -445,9 +445,9 @@
     <!-- Finale Box -->
     <section class="section">
       <div class="finale-box">
-        <h2>You Made It Through All 6 Research Steps! 🎉</h2>
+        <h2>End of the 6-Step Research Series</h2>
         <p>
-          From coding a 206K-parameter GPT from scratch on a MacBook, to tracing 310M years of <em>SIRT6</em> evolution in crystal <code>PDB 3ZG6</code>, to catching silent bugs across 6 versions and building an open-source <strong>6.0 KB</strong> model that beats Meta ESM-2 650M (`100.0%` bootstrap win rate) and improves Google AlphaMissense in a 50/50 blend (`0.7572`).
+          From coding a 206K-parameter GPT from scratch on a laptop, to verifying 3D distances in crystal <code>PDB 3ZG6</code>, to auditing silent bugs across 6 iterations and building a transparent <strong>17-parameter (6.0 KB) calibration head</strong> on top of frozen ESM-2 650M that improves over raw zero-shot ESM-2 (<code>0.6904 → 0.7228</code>, <code>100.0%</code> bootstrap consistency) and adds modest complementary signal to AlphaMissense (<code>0.7498 → 0.7572</code>).
         </p>
         <p style="font-size:0.86rem; color:var(--mint);">
           <strong>Reminder:</strong> All models and notebooks are <strong>open-source research &amp; educational prototypes only</strong> — never medical devices or clinical diagnostics.
@@ -500,9 +500,9 @@
         const diff = r.v4 - r.am;
         const badgeCls = diff > 0.001 ? "win" : Math.abs(diff) <= 0.01 ? "tie" : "am";
         const badgeTxt = diff > 0.001
-          ? `v4 WON by +${diff.toFixed(4)}!`
+          ? `v4 +${diff.toFixed(4)} higher`
           : Math.abs(diff) <= 0.01
-          ? `Virtually Tied (${diff >= 0 ? "+" : ""}${diff.toFixed(4)})`
+          ? `Within 0.01 (${diff >= 0 ? "+" : ""}${diff.toFixed(4)})`
           : `AM +${(-diff).toFixed(4)}`;
 
         const hybHtml = r.hyb ? `
@@ -649,25 +649,25 @@ def roc_auc_exact(yt, ys):
       },
       f3: {
         file: "alphamissense_showdown_v2.ipynb (Cell 5 — Top-10% Forensics)",
-        animTitle: "Live Flow — Real Case Study: Two Benign KCNQ1 Variants Where Our 6 KB v4 Beat AlphaMissense!",
+        animTitle: "Live Flow — Case Study: Two Benign KCNQ1 Variants Where ESM-2 + v4 Avoided AM False Positives",
         anim: `
           <svg viewBox="0 0 760 165" width="100%" aria-label="KCNQ1 Benign Forensic Case Study">
             <!-- KCNQ1 F364L -->
             <g class="fade-in-1">
               <rect x="18" y="20" width="352" height="126" rx="16" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.5"/>
               <text x="194" y="44" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">KCNQ1 F364L  (ClinVar 2★+ BENIGN)</text>
-              <text x="34" y="76" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">Google AlphaMissense: 0.9996 (FALSE ALARM!)</text>
+              <text x="34" y="76" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">AlphaMissense: 0.9996 (False Positive)</text>
               <rect x="34" y="84" width="310" height="10" rx="5" fill="#fb7185" class="bar-grow"/>
-              <text x="34" y="114" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700">Our Open-Source v4  : 0.434  (BENIGN ✅)</text>
+              <text x="34" y="114" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700">ESM-2 + v4   : 0.434  (Benign ✓)</text>
               <rect x="34" y="122" width="135" height="10" rx="5" fill="#10b981" class="bar-grow"/>
             </g>
             <!-- KCNQ1 Q544H -->
             <g class="fade-in-3">
               <rect x="390" y="20" width="352" height="126" rx="16" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.5"/>
               <text x="566" y="44" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">KCNQ1 Q544H  (ClinVar 2★+ BENIGN)</text>
-              <text x="406" y="76" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">Google AlphaMissense: 0.9994 (FALSE ALARM!)</text>
+              <text x="406" y="76" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">AlphaMissense: 0.9994 (False Positive)</text>
               <rect x="406" y="84" width="310" height="10" rx="5" fill="#fb7185" class="bar-grow"/>
-              <text x="406" y="114" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700">Our Open-Source v4  : 0.433  (BENIGN ✅)</text>
+              <text x="406" y="114" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700">ESM-2 + v4   : 0.433  (Benign ✓)</text>
               <rect x="406" y="122" width="134" height="10" rx="5" fill="#10b981" class="bar-grow"/>
             </g>
           </svg>`,
@@ -684,7 +684,7 @@ for i in am_fp[:4]:
   Google AlphaMissense : 77.0% truly Pathogenic (14/61 Benign near 0.999!)
   KCNQ1 F364L (Benign) | AM=0.9996 | v4=0.434 ✅ | Meta -LLR=+1.01
   KCNQ1 Q544H (Benign) | AM=0.9994 | v4=0.433 ✅ | Meta -LLR=+0.58`,
-        note: "This explains WHY blending 50% v4 + 50% AlphaMissense beat AlphaMissense alone: our open model catches false alarms where DeepMind saturates at 0.999!"
+        note: "This illustrates why blending 50% (ESM-2 + v4) + 50% AlphaMissense gave a modest +0.0074 lift: ESM-2 + v4 adds complementary signal where AlphaMissense saturates near 0.999."
       },
       f4: {
         file: "hf_release/predict.py (1-Command Open-Source Release!)",

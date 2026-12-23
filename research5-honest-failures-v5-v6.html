@@ -344,7 +344,7 @@
 <body>
   <header>
     <div class="nav">
-      <a href="research4-v1-to-v4-champion.html">← Step 4 (v1–v4 Champion)</a>
+      <a href="research4-v1-to-v4-champion.html">← Step 4 (v1–v4 Calibration Head)</a>
       <a href="research.html">All Research Steps</a>
       <a href="index.html">Welcome</a>
     </div>
@@ -369,7 +369,7 @@
           <button class="stage-btn active" data-st="s1">1. Broken Run<span>0/23 PDBs • 0.5248</span></button>
           <button class="stage-btn" data-st="s2">2. Fixed 3Di API<span>69.5% 3Di • +0.050!</span></button>
           <button class="stage-btn" data-st="s3">3. Purged 1,022<span>n=700 Clean • 0.717</span></button>
-          <button class="stage-btn" data-st="s4">4. 70/30 Blend 🏆<span>0.7265 Champion!</span></button>
+          <button class="stage-btn" data-st="s4">4. 70/30 Blend<span>0.7265 Unseen AUC</span></button>
         </div>
 
         <div class="stage-panel">
@@ -452,11 +452,11 @@
           </div>
           <div class="spec">
             <div class="v">Bug #5 — Single Gene Missing Exact-Length Foldseek 3Di (BTD = 0.0%!)</div>
-            <div class="k">Cell 3 reported <code>22/23</code> exact-length 3Di strings; Cell 7 pinpointed <code>BTD</code> as the exact culprit (<code>0.8676 → 0.5711</code> drop), while real-3Di genes crushed both Meta &amp; v4 (<code>OTC 0.9524</code>, <code>F9 0.8561</code>, <code>G6PD 0.8214</code>, <code>RET 0.6102</code>)!</div>
+            <div class="k">Cell 3 reported <code>22/23</code> exact-length 3Di strings; Cell 7 pinpointed <code>BTD</code> as the exact culprit (<code>0.8676 → 0.5711</code> drop), while several real-3Di genes improved over raw ESM-2 and v4 (<code>OTC 0.9524</code>, <code>F9 0.8561</code>, <code>G6PD 0.8214</code>, <code>RET 0.6102</code>).</div>
           </div>
           <div class="spec">
             <div class="v">Bug #6 — Logistic Collinearity Flipped ESM_LLR Negative (-0.219!)</div>
-            <div class="k">Feeding correlated <code>ESM_LLR</code> + <code>LLR*pLDDT</code> + <code>SaProt_LLR</code> into an unconstrained logistic head flipped <code>ESM_LLR</code> to <code>-0.219</code> (<code>0.6958</code>). Replacing it with a clean non-negative blend (<strong>70% Meta + 30% SaProt</strong>) hit <strong>0.7265 AUC</strong> — beating Meta, SaProt, AND v4!</div>
+            <div class="k">Feeding correlated <code>ESM_LLR</code> + <code>LLR*pLDDT</code> + <code>SaProt_LLR</code> into an unconstrained logistic head flipped <code>ESM_LLR</code> to <code>-0.219</code> (<code>0.6958</code>). Replacing it with a simple fixed blend (<strong>70% ESM-2 + 30% SaProt</strong>) reached <strong>0.7265 AUC</strong> — improving modestly over raw ESM-2 (<code>0.7167</code>), raw SaProt (<code>0.6823</code>), and v4 (<code>0.7119</code>).</div>
           </div>
         </div>
       </div>
@@ -464,7 +464,7 @@
 
     <div class="nav-bottom">
       <a class="btn" href="research4-v1-to-v4-champion.html">← Step 4: v1–v4 Champion</a>
-      <a class="btn primary" href="research6-alphamissense-showdown.html">Next: Step 6 (AlphaMissense Showdown 🏆) →</a>
+      <a class="btn primary" href="research6-alphamissense-showdown.html">Next: Step 6 (AlphaMissense Benchmark) →</a>
     </div>
 
     <footer>
@@ -555,7 +555,7 @@
         out: `n = 1,165 strictly unseen variants (11 genes):
   Raw Meta ESM-2 650M : 0.6773 AUC
   v5 (gnomAD + z-sc)  : 0.6983 AUC (+0.0210 vs Meta | -0.0028 vs v4 | 97.4% Top-10%!)
-  v4 (12g, 16 feats)  : 0.7011 AUC (+0.0238 vs Meta)  <-- STILL CHAMPION!`,
+  v4 (12g, 16 feats)  : 0.7011 AUC (+0.0238 over raw -LLR)  <-- Best head`,
         note: "Key ML insight: Even real population controls hurt if half of them come from giant disordered proteins that don't match the folded clinical test distribution!"
       },
       a2: {

@@ -252,14 +252,14 @@
     <div class="eyebrow">Open Research Series • Step by Step</div>
     <h1>From a <span class="grad">Toy GPT</span> to an Audited Bio-AI Model.</h1>
     <p class="subtitle">
-      The complete, unfiltered walkthrough of our Bio-AI research — starting from building a 206K-parameter biological LLM from scratch, exploring evolution &amp; 3D crystal structures, all the way to auditing a 6.0 KB variant predictor against Google DeepMind AlphaMissense.
+      The complete, unfiltered walkthrough of this Bio-AI project — from coding a 206K-parameter biological GPT from scratch and analyzing 3D crystal structures, to training a 17-parameter (6.0 KB) calibration head on top of frozen Meta ESM-2 650M + AlphaFold 3D and auditing it against AlphaMissense.
     </p>
 
     <div class="stats">
       <div class="stat"><div class="stat-n">206K</div><div class="stat-l">BioEvoGPT built from scratch</div></div>
-      <div class="stat"><div class="stat-n">6.0 KB</div><div class="stat-l">Final open-source v4 head (17 params)</div></div>
-      <div class="stat"><div class="stat-n">0.7228</div><div class="stat-l">Audited unseen AUC (100% win vs Meta)</div></div>
-      <div class="stat"><div class="stat-n">0.7572</div><div class="stat-l">50/50 Hybrid with AlphaMissense</div></div>
+      <div class="stat"><div class="stat-n">650M + 17</div><div class="stat-l">Frozen ESM-2 + 6.0 KB v4 head</div></div>
+      <div class="stat"><div class="stat-n">0.7228</div><div class="stat-l">Unseen AUC (+0.0324 over raw -LLR)</div></div>
+      <div class="stat"><div class="stat-n">0.7572</div><div class="stat-l">50/50 blend with AlphaMissense</div></div>
     </div>
 
     <div class="lesson-list">
@@ -320,10 +320,10 @@
       <a class="lesson-card live" href="research6-alphamissense-showdown.html">
         <div class="step-badge">STEP 06</div>
         <div>
-          <h2>Audited Frontier Showdown: Our 6.0 KB v4 vs. Google AlphaMissense</h2>
-          <p>Exact tie-averaged ROC-AUC and 1,000-bootstrap CIs on 614 strictly unseen variants (0.7228 vs. 0.7498; 50/50 hybrid 0.7572; 93.4% Top-10% precision).</p>
+          <h2>Audited Benchmark: ESM-2 650M + v4 Head vs. AlphaMissense</h2>
+          <p>Exact tie-averaged ROC-AUC and 1,000-bootstrap CIs on 614 unseen variants: raw ESM-2 (0.6904), ESM-2 + v4 head (0.7228), AlphaMissense (0.7498), 50/50 blend (0.7572).</p>
         </div>
-        <span class="pill-cta open">Start Finale →</span>
+        <span class="pill-cta open">Read Step 6 →</span>
       </a>
     </div>
 

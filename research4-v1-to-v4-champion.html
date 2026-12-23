@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Research Step 4 — Why Big Fine-Tunes Failed (v1–v3) &amp; Creating the 6.0 KB v4 Champion</title>
+  <title>Research Step 4 — Why Big Fine-Tunes Overfit (v1–v3) &amp; the 17-Param v4 Calibration Head</title>
   <style>
     :root {
       --bg: #050a09;
@@ -363,9 +363,9 @@
 
   <main class="wrap">
     <div class="badge">Research Series • Step 04</div>
-    <h1>Why Big Fine-Tunes Failed (<span class="grad">v1–v3</span>) &amp; Creating the <span class="grad">6.0 KB v4</span> Champion</h1>
+    <h1>Why Big Fine-Tunes Overfit (<span class="grad">v1–v3</span>) &amp; the <span class="grad">17-Param v4</span> Calibration Head</h1>
     <p class="lead">
-      Everyone assumes making a model better means adding more trainable parameters. Our experiments proved the exact opposite: shrinking our trainable head <strong>125× smaller</strong> — from <code>750 KB</code> LoRA adapters down to just <strong>17 universal physics + AlphaFold 3D parameters (`6.0 KB`)</strong> — beat Meta ESM-2 650M on <strong>9/9 balanced unseen genes (`100.0%` bootstrap win rate)!</strong>
+      On ~1,100–1,400 clinical variants, adding more trainable parameters hurt unseen-gene generalization. Keeping <strong>Meta ESM-2 650M completely frozen</strong> and shrinking the trainable head <strong>125× smaller</strong> — from <code>750 KB</code> LoRA adapters down to a <strong>17-parameter (`6.0 KB`) calibration head</strong> combining ESM-2 physics with AlphaFold 3D features — consistently improved over raw zero-shot ESM-2 (<code>-LLR</code>) across <strong>9/9 balanced unseen genes</strong> (<code>100.0%</code> bootstrap consistency).
     </p>
 
     <!-- Section 1: Interactive v1 -> v4 Evolution Explorer -->
@@ -442,12 +442,12 @@
 
     <!-- Section 3: Why 17 Params Won -->
     <section class="section">
-      <h2>3. The v4 Champion Proof (Strictly Unseen Held-Out Genes)</h2>
+      <h2>3. v4 Calibration Results (Strictly Unseen Held-Out Genes)</h2>
       <div class="card">
         <div class="spec-grid">
           <div class="spec">
             <div class="v">9 / 9 Balanced Genes</div>
-            <div class="k">Beaten on every balanced never-seen gene (<code>BTD, MEN1, F9, RET, TTR, MYH7, KCNQ1, OTC, LMNA</code>).</div>
+            <div class="k">Improved over raw zero-shot ESM-2 650M (<code>-LLR</code>) on every balanced held-out gene (<code>BTD, MEN1, F9, RET, TTR, MYH7, KCNQ1, OTC, LMNA</code>).</div>
           </div>
           <div class="spec">
             <div class="v">100.0% Win Rate</div>
@@ -525,13 +525,13 @@
       v3: {
         title: "v3 — Frozen ESM-2 650M Physics + Knowledge Distillation to 35M",
         desc: "Upgraded to frozen 650M evolutionary physics (OOD jumped 0.6131 → 0.7125!) AND distilled 650M's soft targets into a tiny 35M Student (boosting 35M by +0.0893 In-Gene and +0.0485 OOD!).",
-        lesson: "Lesson: Frozen 650M features crushed 35M LoRA — AND a simple Logistic head beat deeper neural heads on unseen genes!",
+        lesson: "Lesson: Frozen 650M features outperformed 35M LoRA — and a simple logistic head generalized better than deeper MLPs on unseen genes.",
         iconic: "8 / 10", iconicW: 80, ood: "0.7125 OOD", oodW: 71, size: "336.0 KB", sizeW: 32
       },
       v4: {
         title: "v4 🏆 — ESM-2 650M + Live AlphaFold 3D + Biochemistry (17 Params!)",
         desc: "Fused 5 ESM-2 650M physics features + 3 AlphaFold 3D features (pLDDT, 8Å/12Å packing) + 6 biochemistry deltas + 2 interactions (LLR×pLDDT, LLR×Buried) trained on pure 2★+ ClinVar!",
-        lesson: "Winner: 125× smaller than v1 (6.0 KB!), 9/10 iconic, 9/9 balanced unseen genes beaten, 100.0% bootstrap win rate vs. Meta!",
+        lesson: "Best generalizing head: 125× smaller than v1 (6.0 KB on top of frozen 650M), 9/10 iconic, improved over raw ESM-2 -LLR on 9/9 balanced unseen genes (100% bootstrap).",
         iconic: "9 / 10 (90%!)", iconicW: 90, ood: "0.7639 OOD!", oodW: 86, size: "6.0 KB (17 params!)", sizeW: 5
       }
     };
@@ -676,7 +676,7 @@ loss = 0.4 * loss_cls + 0.4 * loss_kd + 0.2 * loss_llr`,
         note: "Distillation proved a tiny 35M model can absorb genuine evolutionary intuition from a 650M teacher — jumping nearly +0.09 AUC!"
       },
       t3: {
-        file: "esm2_650m_alphafold_v4.ipynb (Cells 2–4 — The 6.0 KB Champion!)",
+        file: "esm2_650m_alphafold_v4.ipynb (Cells 2–4 — 17-Parameter Calibration Head)",
         animTitle: "Live Flow — v4 Architecture: 5 ESM-2 Physics + 3 AlphaFold 3D + 8 Biochem/Interactions → 17 Params!",
         anim: `
           <svg viewBox="0 0 760 170" width="100%" aria-label="v4 16-Feature AlphaFold 3D Fusion Architecture">
@@ -783,7 +783,7 @@ print(f"Mean Gain: {np.mean(diffs):+.4f} | 95% CI [{lo:+.4f}, {hi:+.4f}] | Win R
         out: `Combined Unseen Pool (n = 883, 14 never-seen genes):
   Meta ESM-2 650M (-LLR) : 0.6328 AUC
   Our v4 (6.0 KB, 17 p)  : 0.6654 AUC  (+0.0328 | 95% CI [+0.0130, +0.0512] | 100.0% win, p < 0.001!)
-  Balanced Unseen Genes  : 9 / 9 BEATEN (BTD +0.065, MEN1 +0.057, F9 +0.050, RET +0.030, TTR +0.025...)
+  Balanced Unseen Genes  : 9 / 9 IMPROVED over raw -LLR (BTD +0.065, MEN1 +0.057, F9 +0.050, RET +0.030, TTR +0.025...)
   Top 10% Risk Triage    : 94.4% truly Pathogenic!`,
         note: "Notice our #1 and #3 learned weights are BOTH 3D × Evolution interactions (LLR×pLDDT and LLR×Buried) — proving AlphaFold 3D geometry genuinely amplifies Meta's 650M evolutionary brain!"
       }

@@ -313,16 +313,16 @@
   </header>
 
   <main class="wrap">
-    <div class="badge">Open-Source Model Card • v4 (6.0 KB) &amp; v6 (SaProt)</div>
-    <h1>How Our Model <span class="grad">Predicts</span> &amp; Its Audited Benchmarks</h1>
+    <div class="badge">Open-Source Calibration Head • v4 (ESM-2 650M + AlphaFold 3D)</div>
+    <h1>How the Calibration Head <span class="grad">Predicts</span> &amp; Audited Benchmarks</h1>
     <p class="lead">
-      Give it <strong>any protein</strong> and <strong>any single amino-acid swap</strong> — it combines Meta's frozen 650M evolutionary brain with live AlphaFold 3D geometry inside a tiny, transparent <strong>17-parameter (`6.0 KB`) head</strong> to output a calibrated pathogenicity probability and biophysical report.
+      Built directly <strong>on top of frozen Meta ESM-2 650M</strong> and live AlphaFold 3D structures, <code>v4</code> is a transparent <strong>17-parameter (`6.0 KB`) logistic calibration head</strong> that improves on raw zero-shot ESM-2 (<code>-LLR</code>) for single amino-acid missense swaps.
     </p>
 
     <div class="stats">
-      <div class="stat"><div class="stat-n">6.0 KB</div><div class="stat-l">17 trainable params (MIT Open)</div></div>
-      <div class="stat"><div class="stat-n">0.7228</div><div class="stat-l">Audited unseen AUC (n=614)</div></div>
-      <div class="stat"><div class="stat-n">100.0%</div><div class="stat-l">Bootstrap win vs. Meta 650M</div></div>
+      <div class="stat"><div class="stat-n">650M + 17</div><div class="stat-l">Frozen ESM-2 + 6.0 KB linear head</div></div>
+      <div class="stat"><div class="stat-n">0.7228</div><div class="stat-l">Unseen AUC (+0.0324 over raw -LLR)</div></div>
+      <div class="stat"><div class="stat-n">100.0%</div><div class="stat-l">Bootstrap gain over raw ESM-2 -LLR</div></div>
       <div class="stat"><div class="stat-n">93.4%</div><div class="stat-l">Top-10% Pathogenic precision</div></div>
     </div>
 
@@ -339,7 +339,7 @@
           <button class="mut-btn" data-m="p72r">TP53 P72R (Benign)</button>
           <button class="mut-btn" data-m="e7v">HBB E7V (Sickle • Unseen)</button>
           <button class="mut-btn" data-m="c43g">INS C43G (Diabetes • Unseen)</button>
-          <button class="mut-btn" data-m="f364l">KCNQ1 F364L (Beat AM!)</button>
+          <button class="mut-btn" data-m="f364l">KCNQ1 F364L (Benign Case)</button>
           <button class="mut-btn" data-m="m18t">BRCA1 M18T (Honest Miss)</button>
         </div>
 
@@ -371,35 +371,35 @@
 
     <!-- Section 2: Audited Benchmark Summary -->
     <section class="section">
-      <h2>2. Audited Benchmark Showdown (Zero Overlap · Zero Duplicates)</h2>
+      <h2>2. Audited Benchmark Comparison (Zero Overlap · Zero Duplicates)</h2>
       <div class="card">
         <p style="color:var(--muted); margin-bottom:16px;">
-          Evaluated on <strong>n = 614</strong> strictly conflict-free, balanced (<code>333P / 281B</code>) <code>2★+</code> ClinVar variants across <strong>11 never-seen genes</strong> (exact tie-averaged ROC-AUC, 1,000 bootstraps):
+          Evaluated on <strong>n = 614</strong> strictly conflict-free, balanced (<code>333P / 281B</code>) <code>2★+</code> ClinVar variants across <strong>11 never-seen genes</strong> (exact tie-averaged ROC-AUC, 1,000 bootstraps). <code>v4</code> requires frozen ESM-2 650M underneath it, improves over raw zero-shot ESM-2 (<code>+0.0324</code>), and trails AlphaMissense overall (<code>-0.0270</code>):
         </p>
 
         <div class="b-row">
-          <div class="b-lbl">Meta ESM-2 650M <span class="b-sub">Zero-shot -LLR (Open • Top-10%: 83.6%)</span></div>
+          <div class="b-lbl">Raw ESM-2 650M (-LLR) <span class="b-sub">Zero-shot baseline (Open • Top-10%: 83.6%)</span></div>
           <div class="bar-bg"><div class="bar-fill" style="width:69.04%; background:#64748b;"></div></div>
           <div class="b-val" style="color:#94a3b8;">0.6904</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl" style="color:var(--mint);">Our Open-Source v4 <span class="b-sub">6.0 KB, 17 params • 100.0% win vs Meta • Top-10%: 93.4%</span></div>
+          <div class="b-lbl" style="color:var(--mint);">ESM-2 650M + v4 Head <span class="b-sub">+6.0 KB AlphaFold head • +0.0324 over raw -LLR • Top-10%: 93.4%</span></div>
           <div class="bar-bg"><div class="bar-fill" style="width:72.28%; background:var(--emerald);"></div></div>
           <div class="b-val" style="color:var(--mint);">0.7228</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl" style="color:#a5b4fc;">Google AlphaMissense <span class="b-sub">Closed 71M human lookup DB (Top-10%: 77.0%)</span></div>
+          <div class="b-lbl" style="color:#a5b4fc;">Google AlphaMissense <span class="b-sub">Precomputed 71M human table (Top-10%: 77.0%)</span></div>
           <div class="bar-bg"><div class="bar-fill" style="width:74.98%; background:var(--indigo);"></div></div>
           <div class="b-val" style="color:#a5b4fc;">0.7498</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl" style="color:var(--amber);">50/50 Hybrid (v4 + AM) <span class="b-sub">94.2% bootstrap win over AlphaMissense alone!</span></div>
+          <div class="b-lbl" style="color:var(--amber);">50/50 Blend (v4 + AM) <span class="b-sub">+0.0074 complementary gain (94.2% bootstrap)</span></div>
           <div class="bar-bg"><div class="bar-fill" style="width:75.72%; background:var(--amber);"></div></div>
           <div class="b-val" style="color:var(--amber);">0.7572</div>
         </div>
 
         <p style="font-size:0.84rem; color:var(--muted); margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
-          <strong>Bonus multi-modal check (v6):</strong> Blending <strong>70% Meta ESM-2 + 30% SaProt 650M</strong> (Foldseek 3Di 3D-aware attention) reached <strong>0.7265 AUC</strong> on <code>n = 700</code> clean unseen variants (+0.0098 vs Meta, +0.0146 vs v4). Full 14-gene pool (<code>n = 883</code>): <strong>9/9 balanced unseen genes beaten</strong> (100.0% win rate, 94.4% Top-10% precision).
+          <strong>Multi-modal check (v6):</strong> Blending <strong>70% ESM-2 650M + 30% SaProt 650M</strong> (Foldseek 3Di structure tokens) reached <strong>0.7265 AUC</strong> on <code>n = 700</code> clean unseen variants (+0.0098 over raw ESM-2, +0.0146 over v4). Larger 14-gene pool (<code>n = 883</code>): improved over raw ESM-2 on <strong>9/9 balanced unseen genes</strong> (100.0% bootstrap consistency, 94.4% Top-10% precision).
         </p>
       </div>
     </section>
@@ -497,7 +497,7 @@
         gene: "KCNQ1 (Unseen!)", acc: "P51787", mut: "F364L",
         llr: "+1.01", plddt: "High", pack: "Tolerated Swap",
         prob: 43.4, truth: "BENIGN", pred: "BENIGN", ok: true,
-        why: "Real audit win over DeepMind! Google AlphaMissense screamed 0.9996 (FALSE ALARM) on this 2★+ Benign variant, while our 6.0 KB v4 calmly called 43.4% BENIGN!",
+        why: "Example of complementary signal: AlphaMissense scored this 2★+ Benign variant at 0.9996 (false positive), while ESM-2 + v4 scored 43.4% (Benign) due to low evolutionary penalty (-LLR +1.01).",
         out: `=== P51787 F364L (v4 vs. Google AlphaMissense Audit) ===
   ClinVar 2★+ Truth    : BENIGN
   Google AlphaMissense : 0.9996  -> FALSE POSITIVE ❌
