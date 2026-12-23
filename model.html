@@ -330,9 +330,9 @@
 
     <div class="stats">
       <div class="stat"><div class="stat-n">895 B · 10p</div><div class="stat-l">Clean additive RSA head (zero interactions)</div></div>
-      <div class="stat"><div class="stat-n">0.8962</div><div class="stat-l">Verified ClinVar (+0.0912 vs ESM-2)</div></div>
-      <div class="stat"><div class="stat-n">+0.4943 ρ</div><div class="stat-l">27 Non-Human DMS (+0.0509, 19/27 won)</div></div>
-      <div class="stat"><div class="stat-n">0.081 ECE</div><div class="stat-l">Balanced calibration ([0.10, 0.95])</div></div>
+      <div class="stat"><div class="stat-n">+0.4993 ρ</div><div class="stat-l">Full-seq 27 non-human (94.5K muts · >15B)</div></div>
+      <div class="stat"><div class="stat-n">18 / 21 won</div><div class="stat-l">Locked Low-MSA (64K muts · p=0.0015)</div></div>
+      <div class="stat"><div class="stat-n">0.8962</div><div class="stat-l">Verified ClinVar (+0.0912 · 0.081 ECE)</div></div>
     </div>
 
     <!-- Section 1: Interactive Live Prediction & Output Demo -->
@@ -411,45 +411,55 @@
       </div>
     </section>
 
-    <!-- Section 2B: Non-Human ProteinGym Wet-Lab Transfer -->
+    <!-- Section 2B: Pre-Registered Full-Sequence ProteinGym Audit -->
     <section class="section">
-      <h2>2B. Zero-Shot Cross-Species Proof: 27 Non-Human ProteinGym Wet-Lab Assays</h2>
+      <h2>2B. Pre-Registered Full-Sequence Audit: 158,609 Wet-Lab Mutations (Zero Cropping · Zero Sampling)</h2>
       <div class="card">
         <p style="color:var(--muted); margin-bottom:16px;">
-          Because Google AlphaMissense only covers precomputed <strong>human</strong> proteins (<code>N/A</code> on non-human species), we ran a strict <strong>exact-length AlphaFold 3D audit</strong> of our <strong>unmodified <code>v4</code> head</strong> (trained strictly on 12 human ClinVar genes, <strong>zero retraining</strong>) across <strong>27 unique non-human ProteinGym v1.3 wet-lab DMS assays</strong> (<code>8,100</code> real wet-lab mutations, 300/assay, protein-level 1,000-bootstrap 95% CIs):
+          Evaluated frozen <strong><code>v5</code> (10 params, <code>895 B</code>, zero retraining)</strong> on <strong>full protein sequences</strong> and <strong>all single-point mutants</strong> — 100% apples-to-apples against ProteinGym v1.3's official leaderboard (our full-seq ESM-2 650M matched official <code>ESM-2 650M</code> cleanly at <code>+0.4578</code> vs. <code>+0.4647</code>):
         </p>
 
         <div class="b-row">
-          <div class="b-lbl">Raw ESM-2 650M (-LLR) <span class="b-sub">Mean Spearman ρ across all 27 non-human proteins (Mean AUC: 0.7545)</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:44.34%; background:#64748b;"></div></div>
-          <div class="b-val" style="color:#94a3b8;">+0.4434</div>
+          <div class="b-lbl">Official ESM-2 (15B) <span class="b-sub">23× bigger sequence-only PLM (27 non-human assays, 94,564 muts)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:46.52%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#94a3b8;">+0.4652</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl" style="color:var(--mint);">ESM-2 + v5 RSA Head (10p) <span class="b-sub">Δρ = +0.0509 (95% CI [+0.0102, +0.1010], 99.7% boot) • 19/27 won • AUC: 0.7790</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:49.43%; background:var(--emerald);"></div></div>
-          <div class="b-val" style="color:var(--mint);">+0.4943</div>
+          <div class="b-lbl">Official SaProt (650M) <span class="b-sub">Alignment-free 650M Foldseek 3Di PLM (same 27 assays)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:48.07%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#cbd5e1;">+0.4807</div>
+        </div>
+        <div class="b-row">
+          <div class="b-lbl" style="color:var(--mint);">Full-Seq ESM-2 + v5 RSA (10p) <span class="b-sub">+0.0415 over full-seq ESM-2 (95% CI [+0.0015, +0.0904], 98.0% boot) • AUC: 0.7810</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:49.93%; background:var(--emerald);"></div></div>
+          <div class="b-val" style="color:var(--mint);">+0.4993</div>
+        </div>
+        <div class="b-row">
+          <div class="b-lbl" style="color:#a5b4fc;">Official GEMME / VespaG <span class="b-sub">MSA baseline (+0.5005) · 3B alignment-free SOTA (+0.5162)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:51.62%; background:var(--indigo);"></div></div>
+          <div class="b-val" style="color:#a5b4fc;">+0.5162</div>
         </div>
 
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
           <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(110,231,183,0.28); border-radius:12px; padding:14px;">
-            <div style="font-size:0.76rem; color:var(--mint); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Bacteria / Prokaryotes</div>
-            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.0267 Δρ · 12 / 17 won</div>
-            <p style="font-size:0.82rem; color:var(--muted);"><code>+0.4976 → +0.5243</code> (<code>Median +0.0226</code>). Exact Shrake-Rupley RSA turned prokaryotes from 47% (v4) to <strong>71% wins</strong>!</p>
+            <div style="font-size:0.76rem; color:var(--mint); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Locked Low-MSA (21/23 · 64K muts)</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.4354 ρ · 18 / 21 won</div>
+            <p style="font-size:0.82rem; color:var(--muted);"><code>+0.3053 → +0.4354</code> (<code>+0.1300</code>, <strong>100% boot, <code>p=0.0015</code></strong>). Beat <code>SaProt (+0.407)</code>, <code>EVE (+0.418)</code> &amp; <code>3B VespaG (+0.420)</code>!</p>
           </div>
           <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(252,211,77,0.28); border-radius:12px; padding:14px;">
-            <div style="font-size:0.76rem; color:var(--amber); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Non-Human Eukaryotes</div>
-            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.0520 Δρ · 5 / 8 won</div>
-            <p style="font-size:0.82rem; color:var(--muted);"><code>+0.4278 → +0.4798</code> across mouse, rat, yeast &amp; jellyfish (<code>Q8WTC7</code> jumped <code>+0.49</code>!) — AlphaMissense = <code>N/A</code>.</p>
+            <div style="font-size:0.76rem; color:var(--amber); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Non-Human Low-MSA (7/9*)</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.2767 Δρ · 6 / 7 won</div>
+            <p style="font-size:0.82rem; color:var(--muted);"><code>+0.1560 → +0.4327</code> (<code>Median +0.248</code>, AUC <code>0.593 → 0.757</code>). Even across all <code>9/9</code> incl. 2 missing-AF PDBs: <code>8/9</code> won (<code>p=0.039</code>).</p>
           </div>
           <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:12px; padding:14px;">
-            <div style="font-size:0.76rem; color:#cbd5e1; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Viruses</div>
-            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.2524 Δρ · 2 / 2 won</div>
-            <p style="font-size:0.82rem; color:var(--muted);">Influenza A (<code>PA</code>, <code>NCAP</code>): <code>+0.0444 → +0.2968</code>. <em>(Small sample: 2 assays; 3D folding rescues noisy viral ESM-2 scores.)</em></p>
+            <div style="font-size:0.76rem; color:#cbd5e1; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Unseen Human Low-MSA (14/14)</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.0567 Δρ · 12 / 14 won</div>
+            <p style="font-size:0.82rem; color:var(--muted);"><code>55,785</code> muts: <code>+0.3800 → +0.4367</code> (<code>p=0.013</code>). Beat <code>SaProt</code>, <code>VespaG</code>, <code>EVE</code> &amp; <code>RSALOR</code>; tied <code>GEMME (+0.4375)</code>.</p>
           </div>
         </div>
 
         <p style="font-size:0.82rem; color:var(--muted); margin-top:14px;">
-          <strong>Honest distribution &amp; ablation details:</strong> <strong>Mean <code>Δρ = +0.0509</code></strong> (<code>95% CI [+0.0102, +0.1010]</code>, <code>99.7%</code> bootstrap), <strong>Median <code>Δρ = +0.0226</code></strong>; <strong><code>19 / 27</code> (`70.4%`)</strong> improved (<code>p = 0.052</code> vs. coin flip). Base-model ablation: the same 10-param RSA head also lifted <code>ESM-1v_1</code> by <strong><code>+0.0601</code></strong> (<code>20/27</code> won, <code>p = 0.019</code>). Alignment-free <code>0.494</code> remains below MSA-based GEMME (<code>~0.516</code>), filling the fast, local, zero-MSA niche.
+          <strong>Honest caveat:</strong> On the overall 27 non-human set, <code>16/27</code> improved (<code>Median Δρ = +0.0069</code>, <code>p = 0.44</code>) — full-seq ESM-2 is already strong on High-MSA bacteria, while <code>v5</code>'s big gains are concentrated in <strong>Low-MSA proteins</strong> (where it still trails <code>ProSST +0.507</code>, <code>RSALOR +0.467</code>, and <code>GEMME +0.452</code>). *Missing-AF exclusions logged explicitly: <code>POLG_DEN26</code>, <code>Q6WV12_9MAXI</code>.
         </p>
       </div>
     </section>
