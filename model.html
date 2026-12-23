@@ -316,8 +316,17 @@
     <div class="badge">Open-Source Calibration Head • v4 (ESM-2 650M + AlphaFold 3D)</div>
     <h1>How the Calibration Head <span class="grad">Predicts</span> &amp; Audited Benchmarks</h1>
     <p class="lead">
-      Built directly <strong>on top of frozen Meta ESM-2 650M</strong> and live AlphaFold 3D structures, <code>v4</code> is a transparent <strong>17-parameter (<code>6.0 KB</code>) logistic calibration head</strong> that improves on raw zero-shot ESM-2 (<code>-LLR</code>) for single amino-acid missense swaps — including across 27 non-human species where AlphaMissense does not exist.
+      Built directly <strong>on top of frozen Meta ESM-2 650M</strong> and live AlphaFold 3D structures, <code>v4</code> is a transparent <strong>17-parameter (<code>1.4 KB</code> JSON) logistic calibration head</strong> that improves on raw zero-shot ESM-2 (<code>-LLR</code>) for single amino-acid missense swaps — including across 27 non-human species where AlphaMissense does not exist.
     </p>
+
+    <div style="display:flex; flex-wrap:wrap; gap:12px; margin:-10px 0 30px;">
+      <a href="https://huggingface.co/Josephhermis/esm2-650m-alphafold-v4" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:8px; padding:11px 20px; border-radius:12px; background:linear-gradient(120deg, var(--emerald), var(--amber)); color:#051310; font-weight:700; font-size:0.9rem;">
+        🤗 Download Weights &amp; Code on Hugging Face ↗
+      </a>
+      <a href="research.html" style="display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--mint); font-weight:600; font-size:0.88rem;">
+        Read the 6-Step Research Series →
+      </a>
+    </div>
 
     <div class="stats">
       <div class="stat"><div class="stat-n">650M + 17</div><div class="stat-l">Frozen ESM-2 + 6.0 KB linear head</div></div>
