@@ -363,25 +363,23 @@
   </header>
 
   <main class="wrap">
-    <div class="badge">Research Series • Step 06 • Audited Benchmark</div>
-    <h1>Audited Benchmark: <span class="grad">ESM-2 650M + v4 Head</span> vs. <span class="grad">AlphaMissense</span></h1>
+    <div class="badge">Research Series • Step 06 • Verified Audit + Erratum</div>
+    <h1>Verified Benchmark: <span class="grad">ESM-2 650M + v4 Head</span> vs. <span class="grad">AlphaMissense</span></h1>
     <p class="lead">
-      A controlled, conflict-free benchmark comparing raw zero-shot <strong>Meta ESM-2 650M</strong> (<code>0.6904</code>), <strong>ESM-2 650M + our 17-parameter (6.0 KB) AlphaFold calibration head</strong> (<code>0.7228</code>), and Google DeepMind's precomputed <strong>AlphaMissense</strong> table (<code>0.7498</code>) across <strong>614 strictly held-out variants</strong> (<code>0</code> train-gene overlap, <code>0</code> duplicates, exact tie-averaged ROC-AUC, 1,000 bootstraps).
+      A strictly verified, zero-VUS <code>2★+</code> ClinVar benchmark comparing a gene-fraction null model (<code>0.7097</code>), raw zero-shot <strong>Meta ESM-2 650M</strong> (<code>0.8097</code>), <strong>ESM-2 650M + our 17-parameter (1.7 KB JSON) structural re-ranking head</strong> (<code>0.8656</code>), and Google DeepMind's <strong>AlphaMissense</strong> (<code>0.9471</code>) across <strong>n = 719 strictly verified variants</strong> — including our transparent <strong>Audit Erratum</strong> documenting how we caught and fixed an NCBI <code>[CLNSIG]</code> API bug.
     </p>
 
     <!-- Section 1: Interactive Frontier Gene Explorer -->
     <section class="section">
-      <h2>1. Interactive Frontier Explorer: All 11 Never-Seen Genes (n = 614)</h2>
+      <h2>1. Strictly Verified Explorer: 11 Never-Seen Genes (n = 719 · Zero VUS)</h2>
       <div class="card">
         <p style="color:var(--muted); margin-bottom:14px;">
-          Filter the audited showdown below — compare <strong>Meta ESM-2 650M</strong> (gray), <strong>Our Open-Source v4</strong> (emerald), and <strong>Google DeepMind AlphaMissense</strong> (indigo):
+          Every single variant below was explicitly verified against NCBI <code>germline_classification</code> + <code>2★+ review_status</code> (<code>663P / 56B</code>, zero VUS). Compare <strong>Raw ESM-2 650M</strong> (gray), <strong>v4 Re-Ranking Head</strong> (emerald), and <strong>Google AlphaMissense</strong> (indigo):
         </p>
 
         <div class="filter-row">
-          <button class="f-btn active" data-f="overall">Overall Summary (n=614)</button>
-          <button class="f-btn" data-f="wins">Higher or Tied AUC vs. AM (5 genes)</button>
-          <button class="f-btn" data-f="gaps">Where AlphaMissense Leads (6 genes)</button>
-          <button class="f-btn" data-f="all">Show All 11 Genes</button>
+          <button class="f-btn active" data-f="overall">Pooled &amp; Macro Summary</button>
+          <button class="f-btn" data-f="all">All 6 Per-Gene Splits (≥3 per class)</button>
         </div>
 
         <div class="gene-table" id="geneTable"></div>
@@ -398,8 +396,8 @@
 
         <div class="nb-tabs">
           <button class="nb-tab active" data-nb="f1">01 · Streaming 216M AM Rows</button>
-          <button class="nb-tab" data-nb="f2">02 · 1,000-Bootstrap Forest Audit</button>
-          <button class="nb-tab" data-nb="f3">03 · KCNQ1 Forensic Catch</button>
+          <button class="nb-tab" data-nb="f2">02 · Verified 1,000-Bootstrap Audit</button>
+          <button class="nb-tab" data-nb="f3">03 · Catching the [CLNSIG] Bug!</button>
           <button class="nb-tab" data-nb="f4">04 · Open-Source 1-Command CLI</button>
         </div>
 
@@ -431,12 +429,12 @@
             <div class="k">Streaming Zenodo with <code>urllib.request</code> failed with <code>unable to get local issuer certificate</code> on macOS Python.org 3.14. <strong>Fix:</strong> Passed <code>ssl.create_default_context(cafile=certifi.where())</code> inside <code>alphamissense_showdown_v2.ipynb</code>.</div>
           </div>
           <div class="spec">
-            <div class="v">Audit #2 — Verified Exact Tie-Averaged ROC-AUC + Zero Overlap</div>
-            <div class="k">Before publishing a single metric, Cell 5 audited <code>train-gene overlap = 0</code>, <code>duplicate keys = 0</code>, balanced labels (<code>333P / 281B</code>), and replaced simple ranking with exact tie-averaged Mann-Whitney U — every single score held to 4 decimal places!</div>
+            <div class="v">Erratum #2 — Silent NCBI <code>[CLNSIG] → [All Fields]</code> Bug Caught &amp; Fixed!</div>
+            <div class="k">Our initial <code>n = 614</code> showdown had AlphaMissense at <code>0.7498</code> — suspiciously <code>0.19</code> below DeepMind's published <code>0.940</code>. Auditing NCBI's <code>querytranslation</code> revealed that <code>[CLNSIG]</code> is NOT a valid ClinVar search tag; NCBI silently converted it to <code>[All Fields]</code>, leaking VUS into our Benign bucket! Switching to official <code>[Properties]</code> tags and verifying <code>germline_classification["description"]</code> directly in <code>audit_verified_clinvar.py</code> restored AlphaMissense to <strong>0.9471</strong> (<code>0.9568</code> macro), retracted the artificial <code>50/50</code> blend gain, and confirmed a cleaner <strong>+0.0559</strong> pooled / <strong>+0.0450</strong> per-gene lift for <code>v4</code> over raw ESM-2 650M.</div>
           </div>
           <div class="spec">
-            <div class="v">Honesty #3 — Explaining Both Wins (KCNQ1/OTC/Top-10%) AND Gaps (RET/MYH7)</div>
-            <div class="k">While our <code>93.4%</code> Top-10% precision exceeded AM's <code>77.0%</code> on this pool (partly due to AM score saturation near <code>0.999</code> at the top tail), overall AUC still clearly favors AlphaMissense by <code>+0.0270</code> — especially on large multi-domain proteins like <code>RET (+0.2188)</code> and <code>MYH7 (+0.1033)</code> where full MSAs and end-to-end 3D geometry matter most.</div>
+            <div class="v">Honesty #3 — Real Gap to Dedicated Predictors &amp; L2 Shrinkage</div>
+            <div class="k">On clean human ClinVar, AlphaMissense (<code>0.9471</code>, plus free tools like REVEL and EVE) clearly leads our lightweight 17-parameter head (<code>0.8656</code>). We also fixed <code>predict.py</code> to report the uncalibrated linear rank score <code>z</code> rather than printing L2-compressed sigmoid scores (<code>~0.35–0.70</code>) as clinical probabilities.</div>
           </div>
         </div>
       </div>
@@ -447,7 +445,7 @@
       <div class="finale-box">
         <h2>End of the 6-Step Research Series</h2>
         <p>
-          From coding a 206K-parameter GPT from scratch on a laptop, to verifying 3D distances in crystal <code>PDB 3ZG6</code>, to auditing silent bugs across 6 iterations and building a transparent <strong>17-parameter (6.0 KB) calibration head</strong> on top of frozen ESM-2 650M that improves over raw zero-shot ESM-2 (<code>0.6904 → 0.7228</code>, <code>100.0%</code> bootstrap consistency) and adds modest complementary signal to AlphaMissense (<code>0.7498 → 0.7572</code>).
+          From coding a 206K-parameter GPT from scratch on a laptop, to verifying 3D distances in crystal <code>PDB 3ZG6</code>, to catching silent upstream API bugs and releasing a transparent <strong>17-parameter (1.7 KB JSON) structural re-ranking head</strong> on Hugging Face that improves over raw frozen ESM-2 650M on both verified human ClinVar (<code>0.8097 → 0.8656</code>) and 27 non-human ProteinGym wet-lab assays (<code>+0.0311</code> mean / <code>+0.0108</code> median <code>ρ</code>) — while honestly documenting every limitation and gap to dedicated tools like AlphaMissense (<code>0.9471</code>).
         </p>
         <p style="font-size:0.86rem; color:var(--mint);">
           <strong>Reminder:</strong> All models and notebooks are <strong>open-source research &amp; educational prototypes only</strong> — never medical devices or clinical diagnostics.
@@ -471,22 +469,18 @@
     }, { threshold: 0.08 });
     document.querySelectorAll(".section").forEach((s) => io.observe(s));
 
-    // Audited Per-Gene & Overall Data (Exact tie-averaged ROC-AUC, n = 614!)
+    // Strictly Verified Per-Gene & Overall Data (germline_classification verified, zero VUS, n = 719!)
     const OVERALL = [
-      { name: "ALL 11 UNSEEN GENES (Audited!)", n: 614, meta: 0.6904, v4: 0.7228, am: 0.7498, hyb: 0.7572, note: "50/50 Hybrid = 0.7572 (+0.0074 vs AM alone!)" }
+      { name: "POOLED VERIFIED 2★+ CLINVAR (Null = 0.7097)", n: 719, meta: 0.8097, v4: 0.8656, am: 0.9471 },
+      { name: "6-GENE WITHIN-GENE MACRO MEAN (Zero Gene Confound)", n: 497, meta: 0.8122, v4: 0.8572, am: 0.9568 }
     ];
     const GENES = [
-      { name: "KCNQ1 (Heart Long QT)", n: 59,  meta: 0.7023, v4: 0.7379, am: 0.6874, cat: "wins" },
-      { name: "OTC (Urea Cycle)",      n: 20,  meta: 0.8929, v4: 0.9048, am: 0.8690, cat: "wins" },
-      { name: "BTD (Biotinidase)",     n: 4,   meta: 1.0000, v4: 1.0000, am: 1.0000, cat: "wins" },
-      { name: "MEN1 (Endocrine TS)",   n: 30,  meta: 0.6607, v4: 0.7768, am: 0.7812, cat: "wins" },
-      { name: "LMNA (Nuclear Lamin)",  n: 118, meta: 0.6941, v4: 0.6950, am: 0.7031, cat: "wins" },
-      { name: "VHL (Kidney TS)",       n: 45,  meta: 0.9259, v4: 0.9239, am: 0.9650, cat: "gaps" },
-      { name: "F9 (Hemophilia B)",     n: 47,  meta: 0.8081, v4: 0.8561, am: 0.8990, cat: "gaps" },
-      { name: "G6PD (RBC Enzyme)",     n: 44,  meta: 0.6928, v4: 0.7996, am: 0.8736, cat: "gaps" },
-      { name: "TTR (Amyloidosis)",     n: 49,  meta: 0.7527, v4: 0.7455, am: 0.8297, cat: "gaps" },
-      { name: "MYH7 (Heart Motor)",    n: 97,  meta: 0.5493, v4: 0.5957, am: 0.6990, cat: "gaps" },
-      { name: "RET (Receptor Kinase)", n: 101, meta: 0.5545, v4: 0.5110, am: 0.7298, cat: "gaps" },
+      { name: "VHL (Kidney TS • 49P / 6B)",     n: 55,  meta: 0.9694, v4: 1.0000, am: 0.9932, cat: "all" },
+      { name: "OTC (Urea Cycle • 50P / 8B)",    n: 58,  meta: 0.8475, v4: 0.9100, am: 0.9225, cat: "all" },
+      { name: "KCNQ1 (Long QT • 116P / 7B)",    n: 123, meta: 0.8510, v4: 0.9150, am: 1.0000, cat: "all" },
+      { name: "F9 (Hemophilia B • 64P / 11B)",  n: 75,  meta: 0.8153, v4: 0.8622, am: 0.9759, cat: "all" },
+      { name: "RET (Receptor Kinase • 48P/11B)",n: 59,  meta: 0.8409, v4: 0.8352, am: 0.9867, cat: "all" },
+      { name: "MYH7 (Heart Motor • 119P / 8B)", n: 127, meta: 0.5494, v4: 0.6208, am: 0.8624, cat: "all" }
     ];
 
     function renderTable(filter) {
@@ -640,51 +634,48 @@ def roc_auc_exact(yt, ys):
         ranks[order[i:j + 1]] = 0.5 * (i + j) + 1.0; i = j + 1
     pos = yt == 1; n1, n0 = pos.sum(), (~pos).sum()
     return float((ranks[pos].sum() - n1 * (n1 + 1) / 2.0) / (n1 * n0))`,
-        out: `1. INTEGRITY: train-gene overlap=0 | duplicate keys=0 | n=614 (333P / 281B)
-2. EXACT TIE-AVERAGED AUC: Meta=0.6904 | Our v4=0.7228 | AlphaMissense=0.7498 | 50/50 Hybrid=0.7572
-3. BOOTSTRAP v4 vs Meta 650M     : mean=+0.0327 | 95% CI [+0.0156, +0.0507] | win=100.0%
-4. BOOTSTRAP AlphaMissense vs v4 : mean=+0.0268 | 95% CI [-0.0069, +0.0618] | win= 94.1%
-5. BOOTSTRAP 50/50 Hybrid vs AM  : mean=+0.0075 | 95% CI [-0.0018, +0.0169] | win= 94.2%`,
-        note: "Look at line 4 & 5: DeepMind's lead over our 6.0 KB open-source model isn't even statistically significant at p < 0.05 on these 614 variants, AND adding our 6 KB head improves AlphaMissense in 94.2% of bootstraps!"
+        out: `1. INTEGRITY: verified germline_classification | 0 VUS | 0 conflicts | n=719 (663P / 56B)
+2. EXACT TIE-AVERAGED AUC: Null=0.7097 | Meta=0.8097 | v4=0.8656 | AlphaMissense=0.9471 | 50/50 Blend=0.9389
+3. BOOTSTRAP v4 vs Meta 650M     : mean=+0.0560 | 95% CI [+0.0327, +0.0817] | win=100.0%
+4. BOOTSTRAP AlphaMissense vs v4 : mean=+0.0822 | 95% CI [+0.0495, +0.1155] | win=100.0%
+5. 6-GENE MACRO MEAN (≥3/class)  : Meta=0.8122 | v4=0.8572 (+0.0450, 5/6) | AlphaMissense=0.9568`,
+        note: "Once VUS leakage was removed, AlphaMissense matched its published ~0.94–0.95 benchmark cleanly, while v4's genuine ranking lift over raw ESM-2 650M grew to +0.0559 pooled (+0.0450 per-gene, 100% bootstrap consistency)."
       },
       f3: {
-        file: "alphamissense_showdown_v2.ipynb (Cell 5 — Top-10% Forensics)",
-        animTitle: "Live Flow — Case Study: Two Benign KCNQ1 Variants Where ESM-2 + v4 Avoided AM False Positives",
+        file: "audit_verified_clinvar.py (Erratum — Fixing the Silent NCBI [CLNSIG] Bug!)",
+        animTitle: "Live Flow — How Auditing a Suspicious Baseline Exposed a Silent NCBI Entrez API Bug",
         anim: `
-          <svg viewBox="0 0 760 165" width="100%" aria-label="KCNQ1 Benign Forensic Case Study">
-            <!-- KCNQ1 F364L -->
+          <svg viewBox="0 0 760 165" width="100%" aria-label="NCBI CLNSIG Bug Erratum">
             <g class="fade-in-1">
-              <rect x="18" y="20" width="352" height="126" rx="16" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.5"/>
-              <text x="194" y="44" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">KCNQ1 F364L  (ClinVar 2★+ BENIGN)</text>
-              <text x="34" y="76" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">AlphaMissense: 0.9996 (False Positive)</text>
-              <rect x="34" y="84" width="310" height="10" rx="5" fill="#fb7185" class="bar-grow"/>
-              <text x="34" y="114" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700">ESM-2 + v4   : 0.434  (Benign ✓)</text>
-              <rect x="34" y="122" width="135" height="10" rx="5" fill="#10b981" class="bar-grow"/>
+              <rect x="18" y="22" width="340" height="122" rx="16" fill="rgba(251,113,133,0.08)" stroke="#fb7185" stroke-width="1.5"/>
+              <text x="188" y="48" text-anchor="middle" fill="#fda4af" font-size="11.5" font-weight="700">OLD BUG: "benign"[CLNSIG]</text>
+              <text x="188" y="74" text-anchor="middle" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="10">NCBI rewrote -> "benign"[All Fields]</text>
+              <text x="188" y="98" text-anchor="middle" fill="#98aea6" font-size="10">Pulled VUS into Benign bucket!</text>
+              <text x="188" y="122" text-anchor="middle" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="10.5">AM collapsed to 0.7498 (artifact)</text>
             </g>
-            <!-- KCNQ1 Q544H -->
+            <line x1="362" y1="83" x2="398" y2="83" stroke="#fcd34d" stroke-width="2.4" class="flow-line"/>
             <g class="fade-in-3">
-              <rect x="390" y="20" width="352" height="126" rx="16" fill="#0b1814" stroke="#6ee7b7" stroke-width="1.5"/>
-              <text x="566" y="44" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700">KCNQ1 Q544H  (ClinVar 2★+ BENIGN)</text>
-              <text x="406" y="76" fill="#fda4af" font-family="ui-monospace,Menlo,monospace" font-size="11">AlphaMissense: 0.9994 (False Positive)</text>
-              <rect x="406" y="84" width="310" height="10" rx="5" fill="#fb7185" class="bar-grow"/>
-              <text x="406" y="114" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700">ESM-2 + v4   : 0.433  (Benign ✓)</text>
-              <rect x="406" y="122" width="134" height="10" rx="5" fill="#10b981" class="bar-grow"/>
+              <rect x="402" y="22" width="340" height="122" rx="16" fill="rgba(16,185,129,0.12)" stroke="#6ee7b7" stroke-width="1.5"/>
+              <text x="572" y="48" text-anchor="middle" fill="#6ee7b7" font-size="11.5" font-weight="700">FIXED: Verify germline_classification</text>
+              <text x="572" y="74" text-anchor="middle" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="10">"clinsig benign"[Properties] + esummary check</text>
+              <text x="572" y="98" text-anchor="middle" fill="#fcd34d" font-size="10">Zero VUS · Zero conflicts · 2★+ verified</text>
+              <text x="572" y="122" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace,Menlo,monospace" font-size="10.5">AM=0.9471 | v4=0.8656 | ESM2=0.8097 ✅</text>
             </g>
           </svg>`,
-        code: `# Top-10% Highest-Risk Triage Inspection (n = 61 out of 614 unseen variants)
-n10 = len(y) // 10
-am_top = np.argsort(s_am)[::-1][:n10]
-am_fp  = [i for i in am_top if y[i] == 0]
-for i in am_fp[:4]:
-    r = unseen_matched[i]
-    print(f"{r['gene']:6s} {r['mut_id']:7s} | AM={s_am[i]:.4f} | v4={p_v4[i]:.3f} | Meta -LLR={s_meta[i]:+.2f}")`,
-        out: `TOP 10% HIGHEST-RISK CALLS (n = 61):
-  Meta ESM-2 650M      : 83.6% truly Pathogenic
-  Our Open-Source v4   : 93.4% truly Pathogenic  <-- Highest triage precision!
-  Google AlphaMissense : 77.0% truly Pathogenic (14/61 Benign near 0.999!)
-  KCNQ1 F364L (Benign) | AM=0.9996 | v4=0.434 ✅ | Meta -LLR=+1.01
-  KCNQ1 Q544H (Benign) | AM=0.9994 | v4=0.433 ✅ | Meta -LLR=+0.58`,
-        note: "This illustrates why blending 50% (ESM-2 + v4) + 50% AlphaMissense gave a modest +0.0074 lift: ESM-2 + v4 adds complementary signal where AlphaMissense saturates near 0.999."
+        code: `# ALWAYS verify germline_classification + review_status directly from esummary!
+gc = rec.get("germline_classification", {}) or {}
+desc = (gc.get("description") or "").strip().lower()
+rev  = (gc.get("review_status") or "").strip().lower()
+if rev not in {"criteria provided, multiple submitters, no conflicts", "reviewed by expert panel"}:
+    continue
+if target_label == 1 and desc not in {"pathogenic", "likely pathogenic", "pathogenic/likely pathogenic"}:
+    continue
+if target_label == 0 and desc not in {"benign", "likely benign", "benign/likely benign"}:
+    continue`,
+        out: `Rule of thumb learned the hard way:
+  Whenever a trusted published baseline (AlphaMissense ~0.94) collapses by 0.19 on your benchmark,
+  DEBUG YOUR BENCHMARK FIRST! Verifying germline_classification fixed the labels cleanly.`,
+        note: "Publishing this correction openly is what separates honest science from benchmark cherry-picking."
       },
       f4: {
         file: "hf_release/predict.py (1-Command Open-Source Release!)",

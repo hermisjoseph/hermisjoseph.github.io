@@ -313,10 +313,10 @@
   </header>
 
   <main class="wrap">
-    <div class="badge">Open-Source Calibration Head • v4 (ESM-2 650M + AlphaFold 3D)</div>
-    <h1>How the Calibration Head <span class="grad">Predicts</span> &amp; Audited Benchmarks</h1>
+    <div class="badge">Open-Source Structural Re-Ranking Head • v4 (ESM-2 650M + AlphaFold 3D)</div>
+    <h1>How the Re-Ranking Head <span class="grad">Scores</span> &amp; Verified Benchmarks</h1>
     <p class="lead">
-      Built directly <strong>on top of frozen Meta ESM-2 650M</strong> and live AlphaFold 3D structures, <code>v4</code> is a transparent <strong>17-parameter (<code>1.4 KB</code> JSON) logistic calibration head</strong> that improves on raw zero-shot ESM-2 (<code>-LLR</code>) for single amino-acid missense swaps — including across 27 non-human species where AlphaMissense does not exist.
+      Built directly <strong>on top of frozen Meta ESM-2 650M</strong> and live AlphaFold 3D structures, <code>v4</code> is a transparent <strong>17-parameter (<code>1.7 KB</code> JSON) linear re-ranking head</strong> that nudges raw zero-shot ESM-2 (<code>-LLR</code>) scores using 3D burial/pLDDT — giving a modest ranking gain on verified human ClinVar and non-human ProteinGym wet-lab assays while trailing dedicated clinical predictors like AlphaMissense and REVEL.
     </p>
 
     <div style="display:flex; flex-wrap:wrap; gap:12px; margin:-10px 0 30px;">
@@ -329,10 +329,10 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><div class="stat-n">650M + 17</div><div class="stat-l">Frozen ESM-2 + 6.0 KB linear head</div></div>
-      <div class="stat"><div class="stat-n">0.7228</div><div class="stat-l">Unseen AUC (+0.0324 over raw -LLR)</div></div>
-      <div class="stat"><div class="stat-n">100.0%</div><div class="stat-l">Bootstrap gain over raw ESM-2 -LLR</div></div>
-      <div class="stat"><div class="stat-n">93.4%</div><div class="stat-l">Top-10% Pathogenic precision</div></div>
+      <div class="stat"><div class="stat-n">650M + 17</div><div class="stat-l">Frozen ESM-2 + 1.7 KB linear head</div></div>
+      <div class="stat"><div class="stat-n">0.8656</div><div class="stat-l">Verified ClinVar AUC (+0.0559 vs ESM-2)</div></div>
+      <div class="stat"><div class="stat-n">0.8572</div><div class="stat-l">6-Gene Macro AUC (AM = 0.9568)</div></div>
+      <div class="stat"><div class="stat-n">+0.0311 ρ</div><div class="stat-l">27 Non-Human DMS (Median +0.0108)</div></div>
     </div>
 
     <!-- Section 1: Interactive Live Prediction & Output Demo -->
@@ -340,7 +340,7 @@
       <h2>1. Watch How the Model Predicts — And Its Exact Output</h2>
       <div class="card">
         <p style="color:var(--muted); margin-bottom:14px;">
-          Click any real mutation below (including <strong>100% unseen genes</strong>, a <strong>benign win over AlphaMissense</strong>, and an <strong>honest miss</strong>) to trace how <code>predict.py</code> computes its exact score:
+          Click any real mutation below to trace how <code>predict.py</code> computes its <strong>uncalibrated linear rank score (<code>z</code>)</strong> and L2-compressed sigmoid score (<em>note: heavy L2 shrinkage compresses <code>σ(z)</code> into <code>~0.35–0.70</code>, so use it for relative ranking, NOT as a clinical probability</em>):
         </p>
 
         <div class="mut-tabs" id="mutTabs">
@@ -348,7 +348,7 @@
           <button class="mut-btn" data-m="p72r">TP53 P72R (Benign)</button>
           <button class="mut-btn" data-m="e7v">HBB E7V (Sickle • Unseen)</button>
           <button class="mut-btn" data-m="c43g">INS C43G (Diabetes • Unseen)</button>
-          <button class="mut-btn" data-m="f364l">KCNQ1 F364L (Benign Case)</button>
+          <button class="mut-btn" data-m="kcnj2">Mouse KCNJ2 G144S (Non-Human)</button>
           <button class="mut-btn" data-m="m18t">BRCA1 M18T (Honest Miss)</button>
         </div>
 
@@ -367,11 +367,11 @@
 
           <div class="gauge-card">
             <div>
-              <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">v4 Risk Score</div>
-              <div class="risk-big" id="riskBig">67.9%</div>
+              <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;">Uncalibrated Rank Score σ(z)</div>
+              <div class="risk-big" id="riskBig">0.632</div>
             </div>
-            <div class="bar-bg"><div class="bar-fill" id="riskBar" style="width:67.9%;"></div></div>
-            <span class="verdict-pill" id="verdictPill">PATHOGENIC ✓</span>
+            <div class="bar-bg"><div class="bar-fill" id="riskBar" style="width:63.2%;"></div></div>
+            <span class="verdict-pill" id="verdictPill">HIGH RELATIVE RANK</span>
             <p id="whyBox" style="font-size:0.86rem; color:var(--muted);"></p>
           </div>
         </div>
@@ -380,35 +380,38 @@
 
     <!-- Section 2: Audited Benchmark Summary -->
     <section class="section">
-      <h2>2. Audited Benchmark Comparison (Zero Overlap · Zero Duplicates)</h2>
+      <h2>2. Strictly Verified 2★+ ClinVar Benchmark (Zero VUS · Zero Conflicts)</h2>
       <div class="card">
+        <div style="padding:12px 16px; border-radius:12px; border:1px solid rgba(252,211,77,0.38); background:rgba(245,158,11,0.08); font-size:0.84rem; color:var(--muted); margin-bottom:18px;">
+          <strong style="color:var(--amber);">Transparent Audit Erratum:</strong> An earlier version of this page reported AlphaMissense at <code>0.7498</code> and a <code>50/50</code> blend at <code>0.7572</code>. Independent review caught a silent NCBI Entrez bug (<code>[CLNSIG]</code> fell back to <code>[All Fields]</code>, leaking VUS into our Benign bucket). Re-querying with official <code>[Properties]</code> tags and verifying <code>germline_classification</code> + <code>2★+ review_status</code> on every record restored AlphaMissense to <strong>0.9471</strong> (retracting the old blend lift) and confirmed a cleaner <strong>+0.0559</strong> pooled / <strong>+0.0450</strong> per-gene lift for <code>v4</code> over raw ESM-2 650M!
+        </div>
         <p style="color:var(--muted); margin-bottom:16px;">
-          Evaluated on <strong>n = 614</strong> strictly conflict-free, balanced (<code>333P / 281B</code>) <code>2★+</code> ClinVar variants across <strong>11 never-seen genes</strong> (exact tie-averaged ROC-AUC, 1,000 bootstraps). <code>v4</code> requires frozen ESM-2 650M underneath it, improves over raw zero-shot ESM-2 (<code>+0.0324</code>), and trails AlphaMissense overall (<code>-0.0270</code>):
+          Evaluated on <strong>n = 719</strong> strictly verified <code>2★+</code> ClinVar missense variants (<code>663P / 56B</code>, zero VUS, zero conflicts) across <strong>11 never-seen genes</strong> (exact tie-averaged ROC-AUC, 1,000 bootstraps):
         </p>
 
         <div class="b-row">
-          <div class="b-lbl">Raw ESM-2 650M (-LLR) <span class="b-sub">Zero-shot baseline (Open • Top-10%: 83.6%)</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:69.04%; background:#64748b;"></div></div>
-          <div class="b-val" style="color:#94a3b8;">0.6904</div>
+          <div class="b-lbl">Gene-Fraction Null Model <span class="b-sub">Gene pathogenic rate only (no variant signal)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:70.97%; background:#475569;"></div></div>
+          <div class="b-val" style="color:#94a3b8;">0.7097</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl" style="color:var(--mint);">ESM-2 650M + v4 Head <span class="b-sub">+6.0 KB AlphaFold head • +0.0324 over raw -LLR • Top-10%: 93.4%</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:72.28%; background:var(--emerald);"></div></div>
-          <div class="b-val" style="color:var(--mint);">0.7228</div>
+          <div class="b-lbl">Raw ESM-2 650M (-LLR) <span class="b-sub">Zero-shot baseline (6-gene macro AUC: 0.8122)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:80.97%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#94a3b8;">0.8097</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl" style="color:#a5b4fc;">Google AlphaMissense <span class="b-sub">Precomputed 71M human table (Top-10%: 77.0%)</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:74.98%; background:var(--indigo);"></div></div>
-          <div class="b-val" style="color:#a5b4fc;">0.7498</div>
+          <div class="b-lbl" style="color:var(--mint);">ESM-2 650M + v4 Head <span class="b-sub">+1.7 KB head • +0.0559 vs raw ESM-2 (100% bootstrap) • Macro: 0.8572 (5/6 genes)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:86.56%; background:var(--emerald);"></div></div>
+          <div class="b-val" style="color:var(--mint);">0.8656</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl" style="color:var(--amber);">50/50 Blend (v4 + AM) <span class="b-sub">+0.0074 complementary gain (94.2% bootstrap)</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:75.72%; background:var(--amber);"></div></div>
-          <div class="b-val" style="color:var(--amber);">0.7572</div>
+          <div class="b-lbl" style="color:#a5b4fc;">Google AlphaMissense <span class="b-sub">Precomputed 71M human table (6-gene macro AUC: 0.9568)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:94.71%; background:var(--indigo);"></div></div>
+          <div class="b-val" style="color:#a5b4fc;">0.9471</div>
         </div>
 
         <p style="font-size:0.84rem; color:var(--muted); margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
-          <strong>Multi-modal check (v6):</strong> Blending <strong>70% ESM-2 650M + 30% SaProt 650M</strong> (Foldseek 3Di structure tokens) reached <strong>0.7265 AUC</strong> on <code>n = 700</code> clean unseen variants (+0.0098 over raw ESM-2, +0.0146 over v4). Larger 14-gene pool (<code>n = 883</code>): improved over raw ESM-2 on <strong>9/9 balanced unseen genes</strong> (100.0% bootstrap consistency, 94.4% Top-10% precision).
+          <strong>Honest takeaway:</strong> On clean human ClinVar, AlphaMissense (<code>0.9471</code>, plus free tools like REVEL and EVE) clearly outperforms our 17-parameter head (<code>0.8656</code>; <code>50/50</code> blend = <code>0.9389</code>, no lift over AM). Only <code>56</code> verified <code>2★+</code> Benign missense variants exist across these 11 disease genes; within-gene macro AUC across the 6 genes with <code>≥3</code> per class confirms <code>0.8122 → 0.8572</code> (<code>5/6</code> genes) vs. AM <code>0.9568</code>.
         </p>
       </div>
     </section>
@@ -451,7 +454,7 @@
         </div>
 
         <p style="font-size:0.82rem; color:var(--muted); margin-top:14px;">
-          <strong>Audit rigor:</strong> Strict 1-to-1 length filter (<code>26/27</code> proteins exact <code>L == PDB</code>; <code>PSAE_PICP2</code> 68 vs. 70 aa, which slightly hurt <code>v4</code> at <code>-0.0145</code>). Domain-offset PDBs (<code>PHOT_CHLRE</code>, <code>R1AB_SARS2</code>) were excluded automatically. Overall <code>16/27</code> assays improved, with both Spearman <code>ρ</code> (<code>98.7%</code>) and ROC-AUC (<code>97.7%</code>) strictly above zero at 95% CI.
+          <strong>Honest distribution details:</strong> <strong>Mean <code>Δρ = +0.0311</code></strong> (<code>95% CI [+0.0040, +0.0666]</code>, <code>98.7%</code> bootstrap), <strong>Median <code>Δρ = +0.0108</code></strong>; <strong><code>16/27</code></strong> improved (two-sided binomial <code>p = 0.44</code>; <code>11/27</code> decreased). The mean is strongly lifted by 3 structural rescues where raw ESM-2 was near zero (<code>Q8WTC7 +0.293</code>, <code>A0A247D711 +0.225</code>, <code>PA_I34A1 +0.192</code>); remaining 24 proteins average <code>+0.0054</code>. Mean <code>ρ = 0.480</code> remains below MSA-based unsupervised models like GEMME (<code>~0.516</code>), but confirms <code>v4</code>'s modest reweighting transfers across kingdoms rather than being a ClinVar artifact.
         </p>
       </div>
     </section>
@@ -496,78 +499,82 @@
         cmd: "$ python predict.py --uniprot P04637 --mut R248W",
         gene: "TP53", acc: "P04637", mut: "R248W",
         llr: "+12.99", plddt: "97%", pack: "Rigid DNA Core",
-        prob: 67.9, truth: "PATHOGENIC", pred: "PATHOGENIC", ok: true,
-        why: "Massive evolutionary surprise (+12.99) locked inside a 97% rigid 3D DNA-contact pocket lights up both #1 (LLR×pLDDT) and #3 (LLR×Buried) weights!",
-        out: `=== P04637 R248W (v4 ESM-2 650M + AlphaFold 3D) ===
-  ESM-2 650M -LLR      : +12.99  (extremely rare in evolution!)
-  AlphaFold pLDDT      : 97.0%   (ordered 3D DNA-binding core)
-  Biochem shock        : Arg(+) -> Trp(bulky hydrophobic)
-  P(Pathogenic)        : 67.9%   -> PATHOGENIC (High Risk) ✅
+        prob: 63.2, truth: "PATHOGENIC", pred: "HIGH RANK", ok: true,
+        why: "Massive evolutionary surprise (+12.99) inside a 97.2% rigid 3D DNA-contact pocket yields linear rank z = +0.541 (σ(z) = 0.632 — compressed near 0.5 by L2 shrinkage, not a clinical probability).",
+        out: `=== P04637 R248W (v4 Structural Re-Ranking Head on Frozen ESM-2 650M) ===
+  3D Structure          : Exact 3D match (PDB 393 aa)
+  ESM-2 650M -LLR       : +12.99  (higher = rarer in evolution)
+  AlphaFold pLDDT       : 97.2%   (>=70% = ordered 3D core)
+  Rank Score (linear z) : +0.541  (higher = more disruptive)
+  Squashed Score σ(z)   : 0.632   (UNcalibrated rank score — NOT a clinical probability)
   NOTE: Research & educational prototype ONLY.`
       },
       p72r: {
         cmd: "$ python predict.py --uniprot P04637 --mut P72R",
         gene: "TP53", acc: "P04637", mut: "P72R",
         llr: "+2.95", plddt: "48%", pack: "Floppy Surface Loop",
-        prob: 44.3, truth: "BENIGN", pred: "BENIGN", ok: true,
-        why: "Even though -LLR is +2.95, AlphaFold reveals a 48% disordered surface loop — so LLR×pLDDT stays low and v4 calmly calls it BENIGN!",
-        out: `=== P04637 P72R (v4 ESM-2 650M + AlphaFold 3D) ===
-  ESM-2 650M -LLR      : +2.95   (moderate evolutionary change)
-  AlphaFold pLDDT      : 48.0%   (disordered Proline-rich loop)
-  Biochem shock        : Surface-exposed polymorphism
-  P(Pathogenic)        : 44.3%   -> BENIGN / LOW RISK ✅
+        prob: 44.3, truth: "BENIGN", pred: "LOW RANK", ok: true,
+        why: "AlphaFold reveals a 48% disordered surface loop, pulling linear rank z negative (-0.229, σ(z) = 0.443) — clearly ranked below buried core mutations.",
+        out: `=== P04637 P72R (v4 Structural Re-Ranking Head on Frozen ESM-2 650M) ===
+  3D Structure          : Exact 3D match (PDB 393 aa)
+  ESM-2 650M -LLR       : +2.95   (moderate evolutionary change)
+  AlphaFold pLDDT       : 48.0%   (disordered Proline-rich loop)
+  Rank Score (linear z) : -0.229  (lower = more tolerated)
+  Squashed Score σ(z)   : 0.443   (UNcalibrated rank score — NOT a clinical probability)
   NOTE: Research & educational prototype ONLY.`
       },
       e7v: {
         cmd: "$ python predict.py --uniprot P68871 --mut E7V",
         gene: "HBB (Unseen!)", acc: "P68871", mut: "E7V",
         llr: "+3.76", plddt: "95%", pack: "Ordered Helix (HbS)",
-        prob: 52.1, truth: "PATHOGENIC", pred: "PATHOGENIC", ok: true,
-        why: "HBB was 100% UNSEEN during training! Swapping polar Glutamate(-) to hydrophobic Valine in a 95% ordered fold creates the sticky Sickle Cell patch.",
-        out: `=== P68871 E7V (v4 ESM-2 650M + AlphaFold 3D) ===
-  ESM-2 650M -LLR      : +3.76   (Sickle Cell HbS; clinical E6V)
-  AlphaFold pLDDT      : 95.0%   (ordered hemoglobin fold)
-  Biochem shock        : Charge loss (-1 -> 0) + Hydrophobic flip!
-  P(Pathogenic)        : 52.1%   -> PATHOGENIC (High Risk) ✅
+        prob: 52.1, truth: "PATHOGENIC", pred: "ELEVATED RANK", ok: true,
+        why: "HBB was 100% unseen during training. Polar Glutamate to hydrophobic Valine in a 95% ordered fold gives positive rank z = +0.084 (σ(z) = 0.521).",
+        out: `=== P68871 E7V (v4 Structural Re-Ranking Head on Frozen ESM-2 650M) ===
+  ESM-2 650M -LLR       : +3.76   (Sickle Cell HbS; clinical E6V)
+  AlphaFold pLDDT       : 95.0%   (ordered hemoglobin fold)
+  Rank Score (linear z) : +0.084  (elevated relative rank)
+  Squashed Score σ(z)   : 0.521   (UNcalibrated rank score — NOT a clinical probability)
   NOTE: Research & educational prototype ONLY.`
       },
       c43g: {
         cmd: "$ python predict.py --uniprot P01308 --mut C43G",
         gene: "INS (Unseen!)", acc: "P01308", mut: "C43G",
         llr: "+14.02", plddt: "92%", pack: "Disulfide Core",
-        prob: 72.1, truth: "PATHOGENIC", pred: "PATHOGENIC", ok: true,
-        why: "INS was 100% UNSEEN during training! Breaking a core Cysteine disulfide bridge in Insulin triggers extreme -LLR (+14.02), Cys flag, and 92% pLDDT.",
-        out: `=== P01308 C43G (v4 ESM-2 650M + AlphaFold 3D) ===
-  ESM-2 650M -LLR      : +14.02  (100% conserved Cysteine!)
-  AlphaFold pLDDT      : 92.0%   (ordered Insulin B-chain core)
-  Biochem shock        : Cys disulfide bond broken + Gly kink!
-  P(Pathogenic)        : 72.1%   -> PATHOGENIC (High Risk) ✅
+        prob: 72.1, truth: "PATHOGENIC", pred: "HIGH RANK", ok: true,
+        why: "Breaking a conserved Cysteine disulfide bridge in Insulin triggers extreme -LLR (+14.02) inside a 92% ordered core -> z = +0.949 (σ(z) = 0.721).",
+        out: `=== P01308 C43G (v4 Structural Re-Ranking Head on Frozen ESM-2 650M) ===
+  ESM-2 650M -LLR       : +14.02  (conserved Cysteine!)
+  AlphaFold pLDDT       : 92.0%   (ordered Insulin B-chain core)
+  Rank Score (linear z) : +0.949  (top-tail disruptive rank)
+  Squashed Score σ(z)   : 0.721   (UNcalibrated rank score — NOT a clinical probability)
   NOTE: Research & educational prototype ONLY.`
       },
-      f364l: {
-        cmd: "$ python predict.py --uniprot P51787 --mut F364L",
-        gene: "KCNQ1 (Unseen!)", acc: "P51787", mut: "F364L",
-        llr: "+1.01", plddt: "High", pack: "Tolerated Swap",
-        prob: 43.4, truth: "BENIGN", pred: "BENIGN", ok: true,
-        why: "Example of complementary signal: AlphaMissense scored this 2★+ Benign variant at 0.9996 (false positive), while ESM-2 + v4 scored 43.4% (Benign) due to low evolutionary penalty (-LLR +1.01).",
-        out: `=== P51787 F364L (v4 vs. Google AlphaMissense Audit) ===
-  ClinVar 2★+ Truth    : BENIGN
-  Google AlphaMissense : 0.9996  -> FALSE POSITIVE ❌
-  ESM-2 650M -LLR      : +1.01   (evolution tolerates F -> L!)
-  Our Open-Source v4   : 43.4%   -> BENIGN / LOW RISK ✅
+      kcnj2: {
+        cmd: "$ python predict.py --uniprot P35561 --mut G144S",
+        gene: "Mouse KCNJ2", acc: "P35561", mut: "G144S",
+        llr: "+9.85", plddt: "93%", pack: "Selectivity Pore",
+        prob: 58.5, truth: "DISRUPTIVE", pred: "HIGH RANK", ok: true,
+        why: "Non-human Mouse potassium channel (AlphaMissense = N/A!). Mutating the conserved selectivity-filter Gly144 in a 93.4% rigid pore yields z = +0.343 (σ(z) = 0.585).",
+        out: `=== P35561 G144S (v4 Structural Re-Ranking Head on Frozen ESM-2 650M) ===
+  3D Structure          : Exact 3D match (PDB 428 aa, Mouse KCNJ2)
+  ESM-2 650M -LLR       : +9.85   (conserved pore Glycine)
+  AlphaFold pLDDT       : 93.4%   (ordered channel core)
+  Rank Score (linear z) : +0.343  (high relative disruption rank)
+  Squashed Score σ(z)   : 0.585   (UNcalibrated rank score — AlphaMissense = N/A)
   NOTE: Research & educational prototype ONLY.`
       },
       m18t: {
         cmd: "$ python predict.py --uniprot P38398 --mut M18T",
         gene: "BRCA1", acc: "P38398", mut: "M18T",
         llr: "+3.40", plddt: "91%", pack: "BARD1 Interface",
-        prob: 45.4, truth: "PATHOGENIC", pred: "BENIGN", ok: false,
-        why: "Honest limitation! M18T breaks BRCA1's docking interface to partner protein BARD1 — because single-chain models don't see BARD1, v4 under-scored it at 45.4%.",
+        prob: 45.4, truth: "PATHOGENIC", pred: "UNDER-RANKED", ok: false,
+        why: "Honest limitation! M18T breaks BRCA1's docking interface to partner protein BARD1 — because single-chain models cannot see BARD1, v4 under-ranks it at z = -0.185 (σ(z) = 0.454).",
         out: `=== P38398 M18T (Honest Blind-Spot Disclosure) ===
-  ClinVar 2★+ Truth    : PATHOGENIC (breaks BRCA1-BARD1 binding!)
-  ESM-2 650M -LLR      : +3.40   (single chain cannot see BARD1)
-  AlphaFold pLDDT      : 91.0%   (RING domain)
-  Our Open-Source v4   : 45.4%   -> BENIGN (FALSE NEGATIVE ❌)
+  ClinVar 2★+ Truth     : PATHOGENIC (breaks BRCA1-BARD1 binding!)
+  ESM-2 650M -LLR       : +3.40   (single chain cannot see BARD1)
+  AlphaFold pLDDT       : 91.0%   (RING domain)
+  Rank Score (linear z) : -0.185  (UNDER-RANKED — FALSE NEGATIVE ❌)
+  Squashed Score σ(z)   : 0.454   (UNcalibrated rank score)
   LESSON: Multi-chain protein complexes need partner-aware models!`
       }
     };
@@ -576,7 +583,7 @@
       const c = CASES[key];
       document.getElementById("termCmd").textContent = c.cmd;
       document.getElementById("termBody").textContent = c.out;
-      document.getElementById("riskBig").textContent = c.prob.toFixed(1) + "%";
+      document.getElementById("riskBig").textContent = (c.prob / 100).toFixed(3);
       document.getElementById("riskBig").style.color = c.prob >= 50 ? "#fda4af" : "#6ee7b7";
       document.getElementById("riskBar").style.width = c.prob + "%";
       document.getElementById("riskBar").style.background = c.prob >= 50
@@ -584,12 +591,12 @@
         : "linear-gradient(90deg, #10b981, #6ee7b7)";
 
       const pill = document.getElementById("verdictPill");
-      if (c.ok && c.pred === "PATHOGENIC") {
+      if (c.ok && c.prob >= 50) {
         pill.style.background = "rgba(251,113,133,0.18)"; pill.style.color = "#fda4af";
-        pill.textContent = "PREDICTED PATHOGENIC • CORRECT ✓";
+        pill.textContent = "HIGH RELATIVE RANK (UNCALIBRATED)";
       } else if (c.ok) {
         pill.style.background = "rgba(16,185,129,0.2)"; pill.style.color = "#6ee7b7";
-        pill.textContent = "PREDICTED BENIGN • CORRECT ✓";
+        pill.textContent = "LOW RELATIVE RANK (UNCALIBRATED)";
       } else {
         pill.style.background = "rgba(245,158,11,0.2)"; pill.style.color = "#fcd34d";
         pill.textContent = "HONEST MISS (BARD1 INTERFACE) ✗";
@@ -622,8 +629,8 @@
 
           <rect x="598" y="20" width="152" height="74" rx="12" fill="rgba(0,0,0,0.45)" stroke="${outCol}" stroke-width="2"/>
           <text x="674" y="44" text-anchor="middle" fill="${outCol}" font-size="10" font-weight="700">4. 17-PARAM v4</text>
-          <text x="674" y="67" text-anchor="middle" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700">${c.prob.toFixed(1)}%</text>
-          <text x="674" y="84" text-anchor="middle" fill="${outCol}" font-size="10" font-weight="700">${c.pred}</text>
+          <text x="674" y="67" text-anchor="middle" fill="#fff" font-family="ui-monospace,Menlo,monospace" font-size="15" font-weight="700">σ=${(c.prob/100).toFixed(3)}</text>
+          <text x="674" y="84" text-anchor="middle" fill="${outCol}" font-size="9.5" font-weight="700">${c.pred}</text>
         </svg>`;
     }
 
