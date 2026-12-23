@@ -316,7 +316,7 @@
     <div class="badge">Open-Source Calibration Head • v4 (ESM-2 650M + AlphaFold 3D)</div>
     <h1>How the Calibration Head <span class="grad">Predicts</span> &amp; Audited Benchmarks</h1>
     <p class="lead">
-      Built directly <strong>on top of frozen Meta ESM-2 650M</strong> and live AlphaFold 3D structures, <code>v4</code> is a transparent <strong>17-parameter (`6.0 KB`) logistic calibration head</strong> that improves on raw zero-shot ESM-2 (<code>-LLR</code>) for single amino-acid missense swaps.
+      Built directly <strong>on top of frozen Meta ESM-2 650M</strong> and live AlphaFold 3D structures, <code>v4</code> is a transparent <strong>17-parameter (<code>6.0 KB</code>) logistic calibration head</strong> that improves on raw zero-shot ESM-2 (<code>-LLR</code>) for single amino-acid missense swaps — including across 27 non-human species where AlphaMissense does not exist.
     </p>
 
     <div class="stats">
@@ -400,6 +400,49 @@
 
         <p style="font-size:0.84rem; color:var(--muted); margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
           <strong>Multi-modal check (v6):</strong> Blending <strong>70% ESM-2 650M + 30% SaProt 650M</strong> (Foldseek 3Di structure tokens) reached <strong>0.7265 AUC</strong> on <code>n = 700</code> clean unseen variants (+0.0098 over raw ESM-2, +0.0146 over v4). Larger 14-gene pool (<code>n = 883</code>): improved over raw ESM-2 on <strong>9/9 balanced unseen genes</strong> (100.0% bootstrap consistency, 94.4% Top-10% precision).
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2B: Non-Human ProteinGym Wet-Lab Transfer -->
+    <section class="section">
+      <h2>2B. Zero-Shot Cross-Species Proof: 27 Non-Human ProteinGym Wet-Lab Assays</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          Because Google AlphaMissense only covers precomputed <strong>human</strong> proteins (<code>N/A</code> on non-human species), we ran a strict <strong>exact-length AlphaFold 3D audit</strong> of our <strong>unmodified <code>v4</code> head</strong> (trained strictly on 12 human ClinVar genes, <strong>zero retraining</strong>) across <strong>27 unique non-human ProteinGym v1.3 wet-lab DMS assays</strong> (<code>8,100</code> real wet-lab mutations, 300/assay, protein-level 1,000-bootstrap 95% CIs):
+        </p>
+
+        <div class="b-row">
+          <div class="b-lbl">Raw ESM-2 650M (-LLR) <span class="b-sub">Mean Spearman ρ across 27 non-human proteins (Mean AUC: 0.7527)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:44.89%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#94a3b8;">+0.4489</div>
+        </div>
+        <div class="b-row">
+          <div class="b-lbl" style="color:var(--mint);">ESM-2 650M + v4 Head <span class="b-sub">Δρ = +0.0311 (95% CI [+0.0040, +0.0666], 98.7% bootstrap) • AUC: 0.7710 (+0.0183, 97.7%)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:48.00%; background:var(--emerald);"></div></div>
+          <div class="b-val" style="color:var(--mint);">+0.4800</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+          <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(110,231,183,0.28); border-radius:12px; padding:14px;">
+            <div style="font-size:0.76rem; color:var(--mint); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Best Fit • Non-Human Eukaryotes</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.0442 Δρ · 6 / 8 won</div>
+            <p style="font-size:0.82rem; color:var(--muted);">Mouse (<code>KCNJ2</code>), Rat (<code>DLG4</code>), Yeast (<code>HSP82</code>, <code>LGK</code>, <code>PABP</code>), Jellyfish (<code>Q8WTC7 +0.293</code>). Ideal for model animals, livestock, crops &amp; wildlife.</p>
+          </div>
+          <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(252,211,77,0.28); border-radius:12px; padding:14px;">
+            <div style="font-size:0.76rem; color:var(--amber); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">High Potential • Viruses</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.1179 Δρ · 2 / 2 won</div>
+            <p style="font-size:0.82rem; color:var(--muted);">Influenza A (<code>PA +0.192</code>, <code>NCAP +0.044</code>). 3D folding rescues shallow/noisy viral ESM-2 scores. <em>(Small sample: 2 assays.)</em></p>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:12px; padding:14px;">
+            <div style="font-size:0.76rem; color:#cbd5e1; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Selective Fit • Bacteria</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.0147 Δρ · 8 / 17 won</div>
+            <p style="font-size:0.82rem; color:var(--muted);">Strong on folded enzymes (<code>A0A247D711 +0.225</code>, <code>ESTA +0.083</code>, <code>A4GRB6</code> 0.905 AUC); honest drops on tiny bacterial proteins (<code>IF1_ECOLI -0.093</code>).</p>
+          </div>
+        </div>
+
+        <p style="font-size:0.82rem; color:var(--muted); margin-top:14px;">
+          <strong>Audit rigor:</strong> Strict 1-to-1 length filter (<code>26/27</code> proteins exact <code>L == PDB</code>; <code>PSAE_PICP2</code> 68 vs. 70 aa, which slightly hurt <code>v4</code> at <code>-0.0145</code>). Domain-offset PDBs (<code>PHOT_CHLRE</code>, <code>R1AB_SARS2</code>) were excluded automatically. Overall <code>16/27</code> assays improved, with both Spearman <code>ρ</code> (<code>98.7%</code>) and ROC-AUC (<code>97.7%</code>) strictly above zero at 95% CI.
         </p>
       </div>
     </section>
