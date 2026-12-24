@@ -624,9 +624,35 @@
       </div>
     </section>
 
-    <!-- Section 3: What It CAN vs CANNOT Predict -->
+    <!-- Section 3: 5 Practical Use Cases + What It CAN vs CANNOT Predict -->
     <section class="section">
-      <h2>3. What Our Model CAN vs. CANNOT Predict (100% Honest)</h2>
+      <h2>3. Five Practical Use Cases &amp; Honest Boundaries</h2>
+      <div class="card" style="margin-bottom:18px;">
+        <div style="font-size:0.78rem; font-weight:700; color:var(--amber); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:12px;">Where Scientists &amp; ML Researchers Actually Use v5 Today</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px;">
+          <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(110,231,183,0.28); border-radius:12px; padding:14px;">
+            <div style="font-size:0.76rem; color:var(--mint); font-weight:700;">1. MINIMAL STRUCTURE-AWARE BASELINE</div>
+            <p style="font-size:0.83rem; color:var(--muted); margin-top:5px;">An <strong style="color:var(--text);">895-byte, zero-setup control</strong> (<code>+0.4637</code> on <code>148</code> singles) that any new 3D PLM or multimodal variant predictor can benchmark against: <em>does a 600M-parameter architecture beat 10 numbers?</em></p>
+          </div>
+          <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(252,211,77,0.3); border-radius:12px; padding:14px;">
+            <div style="font-size:0.76rem; color:var(--amber); font-weight:700;">2. VIRAL VARIANT SCORING (27/31 WON)</div>
+            <p style="font-size:0.83rem; color:var(--muted); margin-top:5px;">Strongest cohort by far (<strong style="color:var(--text);">median <code>+0.1204</code>, mean <code>+0.1681</code>, <code>p = 3.4 × 10⁻⁵</code></strong>). Rescues sequence-only PLMs on escape mutants, influenza, HIV, and SARS-CoV-2 surveillance.</p>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:12px; padding:14px;">
+            <div style="font-size:0.76rem; color:var(--mint); font-weight:700;">3. SHALLOW-MSA &amp; ORPHAN PROTEINS (30/36)</div>
+            <p style="font-size:0.83rem; color:var(--muted); margin-top:5px;"><strong style="color:var(--text);">Median <code>+0.0704</code>, <code>p = 7.0 × 10⁻⁵</code></strong> on newly sequenced genes, orphan proteins, and designed sequences where homology searches fail to build usable MSAs.</p>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:12px; padding:14px;">
+            <div style="font-size:0.76rem; color:var(--mint); font-weight:700;">4. INSTANT LAPTOP WET-LAB TRIAGE</div>
+            <p style="font-size:0.83rem; color:var(--muted); margin-top:5px;">Rank thousands of mutagenesis candidates in seconds (<code>predict.py --scan</code> / <code>--csv</code>) to discard core-collapsing swaps (<code>54/66</code> stability, <code>15/18</code> expression won) before ordering DNA.</p>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:12px; padding:14px;">
+            <div style="font-size:0.76rem; color:var(--mint); font-weight:700;">5. NON-MODEL ORGANISMS</div>
+            <p style="font-size:0.83rem; color:var(--muted); margin-top:5px;">AlphaMissense covers only the human proteome. Crops, livestock, bacteria, fungi, and engineered sequences run locally on any AlphaFold/PDB structure under MIT.</p>
+          </div>
+        </div>
+      </div>
+
       <div class="two-col">
         <div class="col-card yes">
           <h3 style="color:var(--mint);">What It CAN Predict</h3>
