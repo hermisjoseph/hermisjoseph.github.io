@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Model Summary, Live Predictor &amp; Audited Benchmarks — v4 / v6</title>
+  <title>Model Summary, Live Predictor &amp; Audited ProteinGym 217 Benchmarks — v5 RSA</title>
   <style>
     :root {
       --bg: #040807;
@@ -316,7 +316,7 @@
     <div class="badge">Open-Source Alignment-Free Adapter • v5 (ESM-2 650M + Shrake-Rupley RSA)</div>
     <h1>How the 10-Parameter <span class="grad">RSA Head</span> Scores &amp; Verified Benchmarks</h1>
     <p class="lead">
-      With <strong>10 additive parameters (<code>895 bytes</code> JSON)</strong> on frozen <strong>Meta ESM-2 650M</strong> and exact AlphaFold <strong>Shrake-Rupley Burial (<code>1 − RSA</code>) + <code>pLDDT</code></strong> (zero sequence alignments at inference), <code>v5</code> beat <strong>ESM-2 15B (<code>+0.3224</code>)</strong>, <strong>SaProt 650M (<code>+0.4067</code>)</strong>, <strong>EVE (<code>+0.4180</code>)</strong>, and <strong>3B VespaG (<code>+0.4195</code>)</strong> across <strong>21 pre-registered Low-MSA ProteinGym assays</strong> (<code>64,045</code> wet-lab mutations, <code>18/21</code> won, <code>p = 0.0015</code>) — and matched full-MSA <strong>GEMME</strong> on human Low-MSA (<code>0.4367</code> vs. <code>0.4375</code>). Scaling ESM-2 23× (<code>650M → 15B</code>) adds only <code>+0.017</code> in Low-MSA, while these 10 parameters add <strong><code>+0.130</code></strong>. <strong>ProSST (<code>+0.5072</code>)</strong>, <strong>RSALOR (<code>+0.4674</code>)</strong>, and <strong>GEMME (<code>+0.4519</code>)</strong> remain ahead on the combined Low-MSA bin, and the lift is near-zero on deep alignments (<code>median +0.0069</code>).
+      <strong>Primary ProteinGym v1.3 Result (<code>148</code> Pure Single-Mutant Assays · <code>625,683</code> Wet-Lab Mutations):</strong> Adding a <strong>10-parameter (<code>895-byte</code>) ClinVar-supervised additive RSA head</strong> (trained on <code>1,626</code> human variants across <code>18</code> genes; <em>not itself a zero-shot model</em>) on frozen <strong>Meta ESM-2 650M</strong> lifts mean Spearman <code>ρ</code> from <code>+0.4104</code> to <strong><code>+0.4637</code></strong> (<strong>mean <code>Δρ = +0.0533</code></strong>, <strong>10%-trim <code>+0.0361</code></strong>, <strong>median <code>+0.0205</code></strong>, <code>102/148</code> won, <code>p = 4.8 × 10⁻⁶</code>, <strong><code>0</code> losses <code>&lt;-0.10</code></strong>) — jumping <strong><code>+35</code> positions (<code>#43 → #8 / 97</code>)</strong> against ProteinGym's <code>96</code> official zero-shot models, whereas scaling ESM-2 <strong>23× (<code>650M → 15B</code>)</strong> slips to <code>+0.4038</code>. On zero training-gene overlap (<code>140</code> pure singles), it holds <strong><code>#8 / 97</code> (<code>+0.4599</code>, <code>+36</code> spots)</strong>. Across all <strong><code>217 / 217</code> assays (<code>2,465,767</code> mutations)</strong>: unweighted <code>+0.4970</code> (<code>#9 / 97</code>) and 5-category-weighted <code>+0.4830</code> (<code>#8 / 97</code>).
     </p>
 
     <div style="display:flex; flex-wrap:wrap; gap:12px; margin:-10px 0 30px;">
@@ -329,10 +329,10 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><div class="stat-n">895 B · 10p</div><div class="stat-l">Clean additive RSA head (zero interactions)</div></div>
-      <div class="stat"><div class="stat-n">+0.4993 ρ</div><div class="stat-l">Full-seq 27 non-human (94.5K muts · >15B)</div></div>
-      <div class="stat"><div class="stat-n">18 / 21 won</div><div class="stat-l">Locked Low-MSA (64K muts · p=0.0015)</div></div>
-      <div class="stat"><div class="stat-n">0.8962</div><div class="stat-l">Verified ClinVar (+0.0912 · 0.081 ECE)</div></div>
+      <div class="stat"><div class="stat-n">895 B · 10p</div><div class="stat-l">Additive RSA head (zero MSA · zero Foldseek)</div></div>
+      <div class="stat"><div class="stat-n">+0.4637 ρ</div><div class="stat-l">148 pure singles (#8/97 vs zero-shot · +35 spots)</div></div>
+      <div class="stat"><div class="stat-n">156 / 217</div><div class="stat-l">All 2.46M muts won (0 losses &lt;-0.10 · p=8.8e-11)</div></div>
+      <div class="stat"><div class="stat-n">0.8962</div><div class="stat-l">Verified ClinVar (+0.0912 · 0.081 Bal-ECE)</div></div>
     </div>
 
     <!-- Section 1: Interactive Live Prediction & Output Demo -->
@@ -360,7 +360,7 @@
           <div class="terminal">
             <div class="term-head">
               <span id="termCmd">$ python predict.py --uniprot P04637 --mut R248W</span>
-              <span>exact v4 output</span>
+              <span>exact v5 output (also supports --csv &amp; --scan)</span>
             </div>
             <div class="term-body" id="termBody"></div>
           </div>
@@ -411,55 +411,149 @@
       </div>
     </section>
 
-    <!-- Section 2B: Pre-Registered Full-Sequence ProteinGym Audit -->
+    <!-- Section 2B: Complete 217 / 217 ProteinGym v1.3 Benchmark -->
     <section class="section">
-      <h2>2B. Pre-Registered Full-Sequence Audit: 158,609 Wet-Lab Mutations (Zero Cropping · Zero Sampling)</h2>
+      <h2>2B. Complete 217 / 217 Official ProteinGym v1.3 Audit (2,465,767 Wet-Lab Mutations)</h2>
       <div class="card">
         <p style="color:var(--muted); margin-bottom:16px;">
-          Evaluated frozen <strong><code>v5</code> (10 params, <code>895 B</code>, zero retraining)</strong> on <strong>full protein sequences</strong> and <strong>all single-point mutants</strong> — 100% apples-to-apples against ProteinGym v1.3's official leaderboard (our full-seq ESM-2 650M matched official <code>ESM-2 650M</code> cleanly at <code>+0.4578</code> vs. <code>+0.4647</code>):
+          Evaluated frozen <strong><code>v5</code> (10-parameter ClinVar-supervised head, <code>895 B</code>, zero retraining on DMS)</strong> across <strong>all <code>217 / 217</code> ProteinGym v1.3 substitution assays</strong> using official <code>ProteinGym_AF2_structures.zip</code> PDBs (<code>0</code> missing; exact protocol parity with official <code>ESM2 (650M)</code>, median <code>|diff| = 0.00028</code>). <strong>Category disclosure:</strong> <code>v5</code> is a tiny <em>supervised</em> head (<code>1,626</code> human ClinVar variants), <strong>not zero-shot</strong>; below we compare it against ProteinGym's <code>96</code> official zero-shot models with full coverage, leading with the <strong><code>148</code> pure single-mutant assays</strong> (zero multi-mutant aggregation):
         </p>
 
+        <div style="font-size:0.78rem; font-weight:700; color:var(--amber); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">Primary Result — 148 Pure Single-Mutant Assays (625,683 Mutations · Zero Multi-Mutant Effect)</div>
         <div class="b-row">
-          <div class="b-lbl">Official ESM-2 (15B) <span class="b-sub">23× bigger sequence-only PLM (27 non-human assays, 94,564 muts)</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:46.52%; background:#64748b;"></div></div>
-          <div class="b-val" style="color:#94a3b8;">+0.4652</div>
+          <div class="b-lbl">Official ESM-2 (15B) <span class="b-sub">23× larger sequence-only PLM (#48/97)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:40.38%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#94a3b8;">+0.4038</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl">Official SaProt (650M) <span class="b-sub">Alignment-free 650M Foldseek 3Di PLM (same 27 assays)</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:48.07%; background:#64748b;"></div></div>
-          <div class="b-val" style="color:#cbd5e1;">+0.4807</div>
+          <div class="b-lbl">Official ESM-2 (650M) <span class="b-sub">Our frozen base (#43/96 base • ours: +0.4104)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:40.91%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#94a3b8;">+0.4091</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl" style="color:var(--mint);">Full-Seq ESM-2 + v5 RSA (10p) <span class="b-sub">+0.0415 over full-seq ESM-2 (95% CI [+0.0015, +0.0904], 98.0% boot) • AUC: 0.7810</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:49.93%; background:var(--emerald);"></div></div>
-          <div class="b-val" style="color:var(--mint);">+0.4993</div>
+          <div class="b-lbl">SaProt 650M / ESM3 1.4B <span class="b-sub">Alignment-free 3D foundation models (+0.4338 / +0.4305)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:43.38%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#cbd5e1;">+0.4338</div>
         </div>
         <div class="b-row">
-          <div class="b-lbl" style="color:#a5b4fc;">Official GEMME / VespaG <span class="b-sub">MSA baseline (+0.5005) · 3B alignment-free SOTA (+0.5162)</span></div>
-          <div class="bar-bg"><div class="bar-fill" style="width:51.62%; background:var(--indigo);"></div></div>
-          <div class="b-val" style="color:#a5b4fc;">+0.5162</div>
+          <div class="b-lbl">RSALOR / GEMME <span class="b-sub">Full-MSA baselines (+0.4449 / +0.4475 • EVE: +0.4365)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:44.75%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#cbd5e1;">+0.4475</div>
+        </div>
+        <div class="b-row">
+          <div class="b-lbl">VespaG (3B) / ProSST (K=4096) <span class="b-sub">Alignment-free zero-shot (+0.4581 / +0.4541)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:45.81%; background:#64748b;"></div></div>
+          <div class="b-val" style="color:#cbd5e1;">+0.4581</div>
+        </div>
+        <div class="b-row">
+          <div class="b-lbl" style="color:var(--mint);">Our v5 (895 B, 10p Supervised) <span class="b-sub">#8/97 vs zero-shot (+35 spots) • Mean +0.0533 • 10%-Trim +0.0361 • Med +0.0205 • Zero-Overlap (140): +0.4599 (#8)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:46.37%; background:var(--emerald);"></div></div>
+          <div class="b-val" style="color:var(--mint);">+0.4637</div>
+        </div>
+        <div class="b-row">
+          <div class="b-lbl" style="color:#a5b4fc;">ProSST (K=2048) / AIDO 16B <span class="b-sub">Zero-shot leaders still ahead (+0.4755 #5 · VenusREM +0.4944 · AIDO 16B +0.5047 #1)</span></div>
+          <div class="bar-bg"><div class="bar-fill" style="width:50.47%; background:var(--indigo);"></div></div>
+          <div class="b-val" style="color:#a5b4fc;">+0.5047</div>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+        <!-- Per-Assay Delta-Rho Distribution Histogram SVG (All 217 Assays) -->
+        <div style="margin-top:22px; padding:16px; border-radius:14px; background:rgba(3,7,6,0.85); border:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <span style="font-size:0.8rem; font-weight:700; color:var(--amber); text-transform:uppercase; letter-spacing:0.06em;">Per-Assay Δρ Distribution Across All 217 Assays (v5 − ESM-2 650M)</span>
+            <span style="font-family:ui-monospace,Menlo,monospace; font-size:0.76rem; color:var(--mint);">156/217 won (71.9%) · 42 wins &gt;+0.10 · 0 losses &lt;-0.10</span>
+          </div>
+          <svg viewBox="0 0 760 205" width="100%" role="img" aria-label="Histogram of per-assay Spearman delta across all 217 ProteinGym assays">
+            <!-- Horizontal grid lines -->
+            <line x1="48" y1="158" x2="736" y2="158" stroke="rgba(110,231,183,0.25)" stroke-width="1"/>
+            <line x1="48" y1="118" x2="736" y2="118" stroke="rgba(110,231,183,0.10)" stroke-dasharray="3 4"/>
+            <line x1="48" y1="78"  x2="736" y2="78"  stroke="rgba(110,231,183,0.10)" stroke-dasharray="3 4"/>
+            <line x1="48" y1="38"  x2="736" y2="38"  stroke="rgba(110,231,183,0.10)" stroke-dasharray="3 4"/>
+            <text x="40" y="161" text-anchor="end" fill="#98aea6" font-size="10" font-family="ui-monospace,Menlo,monospace">0</text>
+            <text x="40" y="121" text-anchor="end" fill="#98aea6" font-size="10" font-family="ui-monospace,Menlo,monospace">20</text>
+            <text x="40" y="81"  text-anchor="end" fill="#98aea6" font-size="10" font-family="ui-monospace,Menlo,monospace">40</text>
+            <text x="40" y="41"  text-anchor="end" fill="#98aea6" font-size="10" font-family="ui-monospace,Menlo,monospace">60</text>
+
+            <!-- Bars (scale: 2px per assay; y = 158 - 2*count) -->
+            <!-- [-0.10,-0.06): 9 -->
+            <rect x="58"  y="140" width="60" height="18" rx="4" fill="rgba(251,113,133,0.65)"/>
+            <text x="88"  y="134" text-anchor="middle" fill="#fda4af" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">9</text>
+            <text x="88"  y="174" text-anchor="middle" fill="#98aea6" font-size="9.5" font-family="ui-monospace,Menlo,monospace">-0.10..-0.06</text>
+
+            <!-- [-0.06,-0.03): 15 -->
+            <rect x="132" y="128" width="60" height="30" rx="4" fill="rgba(251,113,133,0.52)"/>
+            <text x="162" y="122" text-anchor="middle" fill="#fda4af" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">15</text>
+            <text x="162" y="174" text-anchor="middle" fill="#98aea6" font-size="9.5" font-family="ui-monospace,Menlo,monospace">-0.06..-0.03</text>
+
+            <!-- [-0.03,0.00): 37 -->
+            <rect x="206" y="84"  width="60" height="74" rx="4" fill="rgba(148,163,184,0.50)"/>
+            <text x="236" y="78"  text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">37</text>
+            <text x="236" y="174" text-anchor="middle" fill="#98aea6" font-size="9.5" font-family="ui-monospace,Menlo,monospace">-0.03..0</text>
+
+            <!-- Zero divider -->
+            <line x1="273" y1="20" x2="273" y2="162" stroke="#fcd34d" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <text x="273" y="14" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">Δρ = 0</text>
+
+            <!-- [0.00,+0.03): 59 -->
+            <rect x="280" y="40"  width="60" height="118" rx="4" fill="#10b981"/>
+            <text x="310" y="34"  text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">59</text>
+            <text x="310" y="174" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-family="ui-monospace,Menlo,monospace">0..+0.03</text>
+
+            <!-- [+0.03,+0.06): 36 -->
+            <rect x="354" y="86"  width="60" height="72" rx="4" fill="#10b981"/>
+            <text x="384" y="80"  text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">36</text>
+            <text x="384" y="174" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-family="ui-monospace,Menlo,monospace">+0.03..0.06</text>
+
+            <!-- [+0.06,+0.10): 19 -->
+            <rect x="428" y="120" width="60" height="38" rx="4" fill="#34d399"/>
+            <text x="458" y="114" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">19</text>
+            <text x="458" y="174" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-family="ui-monospace,Menlo,monospace">+0.06..0.10</text>
+
+            <!-- [+0.10,+0.15): 15 -->
+            <rect x="502" y="128" width="60" height="30" rx="4" fill="#f59e0b"/>
+            <text x="532" y="122" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">15</text>
+            <text x="532" y="174" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-family="ui-monospace,Menlo,monospace">+0.10..0.15</text>
+
+            <!-- [+0.15,+0.25): 11 -->
+            <rect x="576" y="136" width="60" height="22" rx="4" fill="#f59e0b"/>
+            <text x="606" y="130" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">11</text>
+            <text x="606" y="174" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-family="ui-monospace,Menlo,monospace">+0.15..0.25</text>
+
+            <!-- [+0.25,+0.60): 16 -->
+            <rect x="650" y="126" width="60" height="32" rx="4" fill="#fcd34d"/>
+            <text x="680" y="120" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,monospace">16</text>
+            <text x="680" y="174" text-anchor="middle" fill="#fcd34d" font-size="9.5" font-family="ui-monospace,Menlo,monospace">+0.25..0.58</text>
+
+            <!-- Summary callout badges -->
+            <rect x="58" y="20" width="194" height="24" rx="6" fill="rgba(251,113,133,0.12)" stroke="rgba(251,113,133,0.38)"/>
+            <text x="155" y="36" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700" font-family="ui-monospace,Menlo,monospace">0 losses &lt; -0.10 (min -0.095)</text>
+
+            <rect x="466" y="20" width="244" height="24" rx="6" fill="rgba(245,158,11,0.12)" stroke="rgba(252,211,77,0.42)"/>
+            <text x="588" y="36" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700" font-family="ui-monospace,Menlo,monospace">42 big wins &gt; +0.10 (max +0.578)</text>
+
+            <text x="392" y="196" text-anchor="middle" fill="#98aea6" font-size="10" font-family="ui-monospace,Menlo,monospace">Median Δρ = +0.0209 · 10%-Trimmed Mean = +0.0354 · Mean = +0.0580 (95% CI [+0.0427, +0.0745])</text>
+          </svg>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-top:18px;">
           <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(110,231,183,0.28); border-radius:12px; padding:14px;">
-            <div style="font-size:0.76rem; color:var(--mint); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Locked Low-MSA (21/23 · 64K muts)</div>
-            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.4354 ρ · 18 / 21 won</div>
-            <p style="font-size:0.82rem; color:var(--muted);"><code>+0.3053 → +0.4354</code> (<code>+0.1300</code>, <strong>100% boot, <code>p=0.0015</code></strong>). Beat <code>SaProt (+0.407)</code>, <code>EVE (+0.418)</code> &amp; <code>3B VespaG (+0.420)</code>!</p>
+            <div style="font-size:0.75rem; color:var(--mint); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Low-MSA (36 Assays · 861K muts)</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.12rem; font-weight:700; color:#fff; margin:4px 0;">+0.1153 Δρ · 30 / 36 won</div>
+            <p style="font-size:0.81rem; color:var(--muted);"><code>+0.3610 → +0.4763</code> (<code>Median +0.0704</code>, <code>83.3%</code> won). On High-MSA (<code>72</code> assays): <code>+0.0302</code> (<code>Med +0.0180</code>).</p>
           </div>
           <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(252,211,77,0.28); border-radius:12px; padding:14px;">
-            <div style="font-size:0.76rem; color:var(--amber); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Non-Human Low-MSA (7/9*)</div>
-            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.2767 Δρ · 6 / 7 won</div>
-            <p style="font-size:0.82rem; color:var(--muted);"><code>+0.1560 → +0.4327</code> (<code>Median +0.248</code>, AUC <code>0.593 → 0.757</code>). Even across all <code>9/9</code> incl. 2 missing-AF PDBs: <code>8/9</code> won (<code>p=0.039</code>).</p>
+            <div style="font-size:0.75rem; color:var(--amber); font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Viruses (31 Assays · 225K muts)</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.12rem; font-weight:700; color:#fff; margin:4px 0;">+0.1681 Δρ · 27 / 31 won</div>
+            <p style="font-size:0.81rem; color:var(--muted);"><code>+0.2693 → +0.4374</code> (<code>Median +0.1204</code>, <code>87.1%</code> won). Stability: <code>54/66</code> (<code>81.8%</code>); Expression: <code>15/18</code> (<code>83.3%</code>).</p>
           </div>
           <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:12px; padding:14px;">
-            <div style="font-size:0.76rem; color:#cbd5e1; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Unseen Human Low-MSA (14/14)</div>
-            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.15rem; font-weight:700; color:#fff; margin:4px 0;">+0.0567 Δρ · 12 / 14 won</div>
-            <p style="font-size:0.82rem; color:var(--muted);"><code>55,785</code> muts: <code>+0.3800 → +0.4367</code> (<code>p=0.013</code>). Beat <code>SaProt</code>, <code>VespaG</code>, <code>EVE</code> &amp; <code>RSALOR</code>; tied <code>GEMME (+0.4375)</code>.</p>
+            <div style="font-size:0.75rem; color:#cbd5e1; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">All 217 / 217 (2.46M muts)</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.12rem; font-weight:700; color:#fff; margin:4px 0;">+0.4970 Unw · +0.4830 5-Cat</div>
+            <p style="font-size:0.81rem; color:var(--muted);">Multi-mutants (<code>69</code> assays) aggregated via in-distribution <code>Σ softplus(z_i)</code> (<code>#13/97</code>); <code>207</code> zero-overlap: <code>+0.4963</code> (<code>#9/97</code>).</p>
           </div>
         </div>
 
         <p style="font-size:0.82rem; color:var(--muted); margin-top:14px;">
-          <strong>When to use <code>v5</code> (honest guide):</strong> Use <code>v5</code> specifically on <strong>Low-MSA (<code>Neff/L</code> low) proteins</strong> where sequence-only ESM-2 degrades (<code>+0.3053 → +0.4354</code>, <code>18/21</code> won, <code>p = 0.0015</code>; note <code>87%</code> of mutations in this combined bin are human). On <strong>deep-MSA proteins at full sequence</strong>, <code>v5</code> is roughly neutral (all-27 <code>Median Δρ = +0.0069</code>, <code>16/27</code> won, <code>p = 0.44</code>). <code>ProSST (+0.5072)</code>, <code>RSALOR (+0.4674)</code>, and <code>GEMME (+0.4519)</code> remain ahead on the combined Low-MSA bin; <code>v5</code>'s unique strength is <strong>895 bytes / 10 parameters, zero MSAs/Foldseek, and ~30 ms/residue on a laptop</strong> (requiring an AlphaFold/PDB structure). *Missing-AF exclusions logged explicitly: <code>POLG_DEN26</code>, <code>Q6WV12_9MAXI</code>.
+          <strong>Honest comparison &amp; usage guide:</strong> <code>v5</code> acts as an alignment-free PLM counterpart to <code>RSALOR</code> (Tsishyn et al., <em>Bioinformatics</em> 2025) — beating <code>RSALOR</code> (<code>+0.4449</code>), <code>GEMME</code> (<code>+0.4475</code>), <code>EVE</code> (<code>+0.4365</code>), <code>SaProt 650M</code> (<code>+0.4338</code>), <code>ESM3 1.4B</code> (<code>+0.4305</code>), and <code>VespaG</code> (<code>+0.4581</code>) on <code>148</code> pure single mutants without MSAs, while <code>AIDO 16B</code>, <code>VenusREM</code>, <code>S3F/S2F-MSA</code>, <code>ProSST K=2048</code>, <code>ESCOTT</code>, and <code>PoET</code> remain ahead. Best used for <strong>non-human, viral, Low-MSA, and protein-engineering screening</strong> via <code>predict.py --scan</code> or <code>--csv</code>.
         </p>
 
         <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); overflow-x:auto;">
@@ -470,7 +564,8 @@
                 <th style="padding:8px 6px;">Model</th>
                 <th style="padding:8px 6px;">Dependencies &amp; Hardware</th>
                 <th style="padding:8px 6px;">Runtime</th>
-                <th style="padding:8px 6px; text-align:right;">Low-MSA ρ (21)</th>
+                <th style="padding:8px 6px; text-align:right;">148 Singles ρ</th>
+                <th style="padding:8px 6px; text-align:right;">217 5-Cat ρ</th>
               </tr>
             </thead>
             <tbody style="color:var(--muted);">
@@ -478,43 +573,50 @@
                 <td style="padding:7px 6px; color:var(--text);">EVE (ensemble)</td>
                 <td style="padding:7px 6px;">~100 GB DB + MSA + per-protein VAE</td>
                 <td style="padding:7px 6px;">Hours / protein</td>
-                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4180</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4365</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4386</td>
               </tr>
               <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
                 <td style="padding:7px 6px; color:var(--text);">GEMME / RSALOR</td>
                 <td style="padding:7px 6px;">~100 GB DB + MSA pipeline</td>
                 <td style="padding:7px 6px;">Minutes / protein</td>
-                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4519 / +0.4674</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4475 / +0.4449</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4533 / +0.4652</td>
               </tr>
               <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
                 <td style="padding:7px 6px; color:var(--text);">ESM-2 15B</td>
                 <td style="padding:7px 6px;">~30 GB VRAM (server GPU); sequence-only</td>
                 <td style="padding:7px 6px;">Heavy / slow</td>
-                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.3224</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4038</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4045</td>
               </tr>
               <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
                 <td style="padding:7px 6px; color:var(--text);">SaProt 650M</td>
                 <td style="padding:7px 6px;">Needs AlphaFold/PDB + external Foldseek C++ binary</td>
                 <td style="padding:7px 6px;">Fast (post-setup)</td>
-                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4067</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4338</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4610</td>
               </tr>
               <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-                <td style="padding:7px 6px; color:var(--text);">VespaG</td>
-                <td style="padding:7px 6px;">ESM-2 3B (~6 GB); alignment-free at inference (trained on GEMME MSA labels)</td>
+                <td style="padding:7px 6px; color:var(--text);">VespaG (3B)</td>
+                <td style="padding:7px 6px;">ESM-2 3B (~6 GB); alignment-free at inference (distilled from GEMME)</td>
                 <td style="padding:7px 6px;">Very fast (1 pass)</td>
-                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4195</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4581</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">+0.4609</td>
               </tr>
               <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-                <td style="padding:7px 6px; color:var(--text);">ProSST (K=4096)</td>
+                <td style="padding:7px 6px; color:var(--text);">ProSST (K=2048 / 4096)</td>
                 <td style="padding:7px 6px;">Needs AlphaFold/PDB + structure-quantized PLM</td>
                 <td style="padding:7px 6px;">Fast (1 pass)</td>
-                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:#a5b4fc; font-weight:700;">+0.5072</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:#a5b4fc; font-weight:700;">+0.4755 / +0.4541</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:#a5b4fc; font-weight:700;">+0.5120 / +0.5048</td>
               </tr>
               <tr style="background:rgba(16,185,129,0.09);">
-                <td style="padding:8px 6px; color:var(--mint); font-weight:700;">Our v5 (895 B, 10p)</td>
+                <td style="padding:8px 6px; color:var(--mint); font-weight:700;">Our v5 (895 B, 10p*)</td>
                 <td style="padding:8px 6px; color:var(--text);">Laptop (1.3 GB fp16), pure Python, ZERO MSA/Foldseek; <strong>needs AlphaFold/PDB</strong> (DB lookup, or fold yourself)</td>
-                <td style="padding:8px 6px; color:var(--mint);">~2–3s cold start, then ~30 ms/pos (~10s for 300-aa scan)</td>
-                <td style="padding:8px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:var(--mint); font-weight:700;">+0.4354</td>
+                <td style="padding:8px 6px; color:var(--mint);">~3s cold start, then ~30–70 ms/site (full <code>--scan</code> in ~5–20s!)</td>
+                <td style="padding:8px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:var(--mint); font-weight:700;">+0.4637</td>
+                <td style="padding:8px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:var(--mint); font-weight:700;">+0.4830</td>
               </tr>
             </tbody>
           </table>
@@ -529,10 +631,10 @@
         <div class="col-card yes">
           <h3 style="color:var(--mint);">What It CAN Predict</h3>
           <ul>
-            <li><strong>Missense disruption risk (0–100%):</strong> Scores any single amino-acid swap (e.g., <code>TP53 R248W</code>, <code>HBB E7V</code>).</li>
-            <li><strong>High-precision wet-lab triage:</strong> Ranks the <strong>Top 10%</strong> riskiest VUS mutations (<strong>93.4–94.4%</strong> truly pathogenic) so labs test the right candidates first.</li>
-            <li><strong>Transparent biophysical breakdown:</strong> Prints exact evolutionary surprise (<code>-LLR</code>), 3D fold confidence (<code>pLDDT</code>), core burial (<code>8Å/12Å</code>), and chemistry deltas.</li>
-            <li><strong>Any species or custom protein:</strong> Runs openly on dogs, mice, elephants, viruses, or engineered enzymes — and fine-tunes on custom lab data in 2 seconds!</li>
+            <li><strong>Missense &amp; multi-mutant screening:</strong> Scores single swaps (<code>--mut R248W</code>), multi-mutants (<code>R248W:P72R</code> via <code>Σ softplus(z_i)</code>), batch <code>--csv</code> files, or full-protein saturation <code>--scan</code> in seconds.</li>
+            <li><strong>Non-human, viral &amp; Low-MSA rescue:</strong> Runs openly on bacteria, yeast, plants, mice, viruses (<code>27/31</code> won), and engineered enzymes — everywhere AlphaMissense has no predictions.</li>
+            <li><strong>Transparent biophysical breakdown:</strong> Prints exact evolutionary surprise (<code>-LLR</code>), 3D fold confidence (<code>pLDDT</code>), Shrake-Rupley burial (<code>1 − RSA</code>), and chemistry deltas.</li>
+            <li><strong>Zero-regression drop-in upgrade:</strong> Lifts frozen <code>ESM-2 650M</code> <code>+35</code> spots on <code>148</code> pure single-mutant assays with <code>0 / 217</code> losses worse than <code>-0.10</code>.</li>
           </ul>
         </div>
         <div class="col-card no">
@@ -552,7 +654,7 @@
     </section>
 
     <footer>
-      Open-Source Bio-AI Model Card • MIT License (v4 weights &amp; code) • hermisjoseph.github.io
+      Open-Source Bio-AI Model Card • MIT License (v5 RSA weights &amp; code) • hermisjoseph.github.io
     </footer>
   </main>
 

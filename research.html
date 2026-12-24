@@ -252,22 +252,22 @@
     <div class="eyebrow">Open Research Series • Step by Step</div>
     <h1>From a <span class="grad">Toy GPT</span> to an Audited Bio-AI Model.</h1>
     <p class="subtitle">
-      The complete, unfiltered walkthrough of this Bio-AI project — from coding a 206K-parameter biological GPT from scratch and analyzing 3D crystal structures, to training a 17-parameter (6.0 KB) calibration head on top of frozen Meta ESM-2 650M + AlphaFold 3D and auditing it against AlphaMissense.
+      The complete, unfiltered walkthrough of this Bio-AI project — from coding a 206K-parameter biological GPT from scratch and analyzing 3D crystal structures, to building a calibrated 10-parameter (895-byte) Shrake-Rupley RSA head on frozen Meta ESM-2 650M and auditing it across all 217 ProteinGym v1.3 assays (2.46M wet-lab mutations).
     </p>
 
     <div class="stats">
       <div class="stat"><div class="stat-n">206K</div><div class="stat-l">BioEvoGPT built from scratch</div></div>
       <div class="stat"><div class="stat-n">895 B · 10p</div><div class="stat-l">Clean v5 RSA head on ESM-2 650M</div></div>
-      <div class="stat"><div class="stat-n">+0.4993 ρ</div><div class="stat-l">Full-seq 27 non-human (94.5K muts)</div></div>
-      <div class="stat"><div class="stat-n">18 / 21 won</div><div class="stat-l">Locked Low-MSA (64K muts · p=0.0015)</div></div>
+      <div class="stat"><div class="stat-n">+0.4637 ρ</div><div class="stat-l">148 pure singles (#8/97 vs zero-shot · +35 spots)</div></div>
+      <div class="stat"><div class="stat-n">156 / 217</div><div class="stat-l">All 2.46M muts won (0 losses &lt;-0.10)</div></div>
     </div>
 
     <div class="lesson-list">
       <a class="lesson-card live" href="model.html">
         <div class="step-badge">MODEL ★</div>
         <div>
-          <h2>Model Summary, Live Predictor Demo &amp; Audited Benchmarks</h2>
-          <p>Watch how our v4 head predicts real mutations (exact CLI output + risk gauge), ClinVar vs. AlphaMissense + 27-protein non-human ProteinGym audit, and honest CAN / CANNOT guide.</p>
+          <h2>Model Summary, Live Predictor Demo &amp; 217-Assay ProteinGym Audit</h2>
+          <p>Watch how our v5 RSA head predicts real mutations (exact CLI output + risk gauge), complete 217/217 ProteinGym v1.3 leaderboard + Δρ histogram (2.46M muts), verified ClinVar vs. AlphaMissense, and honest CAN / CANNOT guide.</p>
         </div>
         <span class="pill-cta open">Open Model Card →</span>
       </a>
@@ -276,7 +276,7 @@
         <div class="step-badge">HF HUB 🤗</div>
         <div>
           <h2>Download Open-Source Weights &amp; Code on Hugging Face (v5 RSA)</h2>
-          <p>Official model repo (<code>Josephhermis/esm2-650m-alphafold-v4</code>) — calibrated 895-byte (10-param) Shrake-Rupley RSA JSON weights, 1-command alignment-free <code>predict.py</code>, MIT license.</p>
+          <p>Official model repo (<code>Josephhermis/esm2-650m-alphafold-v4</code>) — calibrated 895-byte (10-param) Shrake-Rupley RSA JSON weights, 1-command <code>predict.py</code> with batch <code>--csv</code> &amp; full-protein <code>--scan</code>, MIT license.</p>
         </div>
         <span class="pill-cta open">Hugging Face ↗</span>
       </a>
