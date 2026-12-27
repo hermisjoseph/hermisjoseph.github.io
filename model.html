@@ -321,7 +321,10 @@
 
     <div style="display:flex; flex-wrap:wrap; gap:12px; margin:-10px 0 30px;">
       <a href="https://huggingface.co/Josephhermis/esm2-650m-alphafold-v4" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:8px; padding:11px 20px; border-radius:12px; background:linear-gradient(120deg, var(--emerald), var(--amber)); color:#051310; font-weight:700; font-size:0.9rem;">
-        🤗 Download Weights &amp; Code on Hugging Face ↗
+        🤗 v5 All-Species (895 B) ↗
+      </a>
+      <a href="https://huggingface.co/Josephhermis/esm-alphafold-mtr3d-v6-human" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:8px; padding:11px 20px; border-radius:12px; border:1px solid rgba(252,211,77,0.55); background:rgba(245,158,11,0.14); color:var(--amber); font-weight:700; font-size:0.9rem;">
+        🧬 NEW: v6-Human Disease Model (2.1 KB) ↗
       </a>
       <a href="research.html" style="display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--mint); font-weight:600; font-size:0.88rem;">
         Read the 6-Step Research Series →
@@ -621,6 +624,103 @@
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- Section 2C: Dedicated v6-Human Sister Model & 28-Model Disease Leaderboard -->
+    <section class="section">
+      <h2>2C. NEW Sister Model: v6-Human (14 Params · 2.1 KB) &amp; 28-Model Human Disease Leaderboard</h2>
+      <div class="card">
+        <p style="color:var(--muted); margin-bottom:16px;">
+          For dedicated <strong>human missense pathogenicity</strong> (~20,000 human genes, ~4,500–5,000 Mendelian disease genes), our new sister model <a href="https://huggingface.co/Josephhermis/esm-alphafold-mtr3d-v6-human" target="_blank" rel="noopener" style="color:var(--amber); text-decoration:underline;"><strong><code>Josephhermis/esm-alphafold-mtr3d-v6-human</code></strong></a> fuses <strong>Dual Evolution</strong> (<code>ESM-2 650M</code> + <code>ESM-1v 650M</code>), <strong>AlphaFold 3D RSA + pLDDT</strong>, and <strong>Leave-One-Site-Out 3D <code>gnomAD v4</code> Tolerance (<code>MTR3D</code>, strictly <code>pos_j ≠ pos_i</code>)</strong> — trained on <code>49</code> verified <code>2★+</code> ClinVar genes (<code>3,214</code> variants, <strong>zero overlap</strong> with all <code>11</code> locked test genes) and ships with a live <strong>UniProt / ClinVar Gene-Disease Reference Card</strong> (<code>predict_human.py</code>).
+        </p>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:18px;">
+          <div style="background:rgba(16,185,129,0.09); border:1px solid rgba(110,231,183,0.3); border-radius:12px; padding:12px;">
+            <div style="font-size:0.72rem; color:var(--mint); font-weight:700; text-transform:uppercase;">11-Gene Macro AUC</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.25rem; font-weight:700; color:#fff;">0.9312</div>
+            <div style="font-size:0.76rem; color:var(--muted);">vs AlphaMissense 0.9417 (#3/15 non-leaked)</div>
+          </div>
+          <div style="background:rgba(245,158,11,0.09); border:1px solid rgba(252,211,77,0.3); border-radius:12px; padding:12px;">
+            <div style="font-size:0.72rem; color:var(--amber); font-weight:700; text-transform:uppercase;">Pooled / Benign AUPRC</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.25rem; font-weight:700; color:#fff;">0.9143 / 0.554</div>
+            <div style="font-size:0.76rem; color:var(--muted);">#2/15 non-leaked (2nd only to AM!)</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:12px; padding:12px;">
+            <div style="font-size:0.72rem; color:#cbd5e1; font-weight:700; text-transform:uppercase;">49-Gene 5-Fold OOF</div>
+            <div style="font-family:ui-monospace,Menlo,monospace; font-size:1.25rem; font-weight:700; color:#fff;">0.9266 AUC</div>
+            <div style="font-size:0.76rem; color:var(--muted);">3,214 2★+ variants • Bal-ECE = 0.040</div>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--amber); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">28-Model Human Disease Leaderboard (Exact Same 11 Unseen Genes via dbNSFP v4 · Ranked by Per-Gene Macro AUC)</div>
+          <table style="width:100%; border-collapse:collapse; font-size:0.81rem;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border); color:var(--mint); text-align:left;">
+                <th style="padding:7px 6px;">Rank</th>
+                <th style="padding:7px 6px;">Model</th>
+                <th style="padding:7px 6px;">Category</th>
+                <th style="padding:7px 6px; text-align:right;">Macro AUC</th>
+                <th style="padding:7px 6px; text-align:right;">Pooled AUC</th>
+                <th style="padding:7px 6px; text-align:right;">Benign PR</th>
+              </tr>
+            </thead>
+            <tbody style="color:var(--muted);">
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:6px;">#1–#6</td>
+                <td style="padding:6px; color:var(--text);">ClinPred / MetaRNN / REVEL / MutPred2</td>
+                <td style="padding:6px;">Clinical-Meta (trained on ClinVar/HGMD incl. these 11 genes*)</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.957–0.994</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.897–0.987</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.602–0.879</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:6px; color:#a5b4fc; font-weight:700;">#7 (#1/15)</td>
+                <td style="padding:6px; color:#a5b4fc; font-weight:700;">Google AlphaMissense</td>
+                <td style="padding:6px;">Unsupervised / Pop-Tuned (human-only table)</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:#a5b4fc;">0.9417</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:#a5b4fc;">0.9431</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:#a5b4fc;">0.6077</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:6px;">#12 (#2/15)</td>
+                <td style="padding:6px; color:var(--text);">PROVEAN</td>
+                <td style="padding:6px;">Unsupervised MSA</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.9335</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.9091</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.4207</td>
+              </tr>
+              <tr style="background:rgba(16,185,129,0.10); border-bottom:1px solid rgba(110,231,183,0.28);">
+                <td style="padding:7px 6px; color:var(--mint); font-weight:700;">#13 (#3/15)</td>
+                <td style="padding:7px 6px; color:var(--mint); font-weight:700;">Our v6-Human (14p · 2.1 KB)</td>
+                <td style="padding:7px 6px; color:var(--text);">49 disjoint ClinVar genes · ZERO test overlap · MIT</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:var(--mint); font-weight:700;">0.9312</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:var(--mint); font-weight:700;">0.9143 (#2/15)</td>
+                <td style="padding:7px 6px; text-align:right; font-family:ui-monospace,Menlo,monospace; color:var(--mint); font-weight:700;">0.5536 (#2/15)</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:6px;">#14–#16</td>
+                <td style="padding:6px; color:var(--text);">VEST4 / gMVP / SIFT4G</td>
+                <td style="padding:6px;">HGMD meta / Unsupervised MSA</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.921–0.924</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.862–0.911</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.385–0.524</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                <td style="padding:6px;">#19 / #23 / #25</td>
+                <td style="padding:6px; color:var(--text);">PrimateAI / ESM1b / SIFT / PhyloP</td>
+                <td style="padding:6px;">Self-supervised / PLM / MSA / Conservation</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.862–0.900</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.825–0.857</td>
+                <td style="padding:6px; text-align:right; font-family:ui-monospace,Menlo,monospace;">0.320–0.389</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.8rem; color:var(--muted); margin-top:12px;">
+          Live unseen checks (~5s on Apple Silicon): <code>CFTR G551D</code> (Cystic Fibrosis) = <strong><code>90.7%</code></strong> · <code>INS C96Y</code> (Neonatal Diabetes) = <strong><code>95.9%</code></strong> · <code>COMT V158M</code> (Benign core control) = <strong><code>30.1%</code></strong>. Full 28-model CSV &amp; MIT weights on <a href="https://huggingface.co/Josephhermis/esm-alphafold-mtr3d-v6-human" target="_blank" rel="noopener" style="color:var(--mint); text-decoration:underline;">Hugging Face ↗</a>.
+        </p>
       </div>
     </section>
 
