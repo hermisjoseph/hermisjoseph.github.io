@@ -792,8 +792,14 @@
           </table>
         </div>
         <p style="font-size:0.8rem; color:var(--muted); margin-top:12px;">
-          <strong>Key discovery:</strong> On deep intronic <code>WT → ALT</code> mutations (<code>&gt;10 bp</code>), <strong>50/50 Dual-Mode</strong> (enabled by <code>40%</code> Modality Dropout) outperforms both <code>DNA-Only</code> and <code>DNA+Evo</code> alone — coming within <code>0.0065</code> AUPRC of the 5-model <code>OpenSpliceAI-10k</code> ensemble with a single 50.6 MB MIT model. Raw verifiable CSV, <code>predict_lariat.py</code>, &amp; MIT weights on <a href="https://huggingface.co/Josephhermis/lariat-12m" target="_blank" rel="noopener" style="color:var(--mint); text-decoration:underline;">Hugging Face ↗</a>.
+          <strong>Key discovery:</strong> On deep intronic <code>WT → ALT</code> mutations (<code>&gt;10 bp</code>), <strong>50/50 Dual-Mode</strong> (enabled by <code>40%</code> Modality Dropout) outperforms both <code>DNA-Only</code> and <code>DNA+Evo</code> alone — coming within <code>0.0065</code> AUPRC of the 5-model <code>OpenSpliceAI-10k</code> ensemble with a single 50.6 MB MIT model.
         </p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;">
+          <a href="https://huggingface.co/Josephhermis/lariat-12m/resolve/main/lariat_12m_v1.pt" style="display:inline-flex; align-items:center; gap:6px; padding:10px 16px; border-radius:10px; background:linear-gradient(120deg, var(--emerald), #059669); color:#04120d; font-weight:700; font-size:0.84rem;">⬇ Download Lariat-12M Weights (50.6 MB .pt)</a>
+          <a href="https://huggingface.co/Josephhermis/lariat-12m" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:6px; padding:10px 16px; border-radius:10px; border:1px solid rgba(252,211,77,0.45); background:rgba(245,158,11,0.12); color:var(--amber); font-weight:700; font-size:0.84rem;">Hugging Face Model Card ↗</a>
+          <a href="https://huggingface.co/Josephhermis/lariat-12m/resolve/main/predict_lariat.py" style="display:inline-flex; align-items:center; gap:6px; padding:10px 16px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.04); color:var(--mint); font-weight:600; font-size:0.84rem;">Download predict_lariat.py</a>
+          <a href="https://huggingface.co/Josephhermis/lariat-12m/resolve/main/spliceformer_vs_openspliceai_clinvar_300.csv" style="display:inline-flex; align-items:center; gap:6px; padding:10px 16px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.04); color:#cbd5e1; font-weight:600; font-size:0.84rem;">Verifiable Benchmark CSV (n=300)</a>
+        </div>
       </div>
     </section>
 
